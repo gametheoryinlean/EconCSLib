@@ -122,6 +122,7 @@ lemma utilitarianWelfare_mono
     utilitarianWelfare v A ≤ utilitarianWelfare v B :=
   SocialChoice.FairDivision.utilitarianWelfare_mono v.val A B h
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The utilitarian welfare of an allocation with a unique agent equals that agent's value. -/
 @[simp]
 lemma utilitarianWelfare_unique [Unique N]

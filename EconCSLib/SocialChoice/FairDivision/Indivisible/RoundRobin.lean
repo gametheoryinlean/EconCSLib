@@ -73,6 +73,9 @@ The EF1 correctness proofs use two-part invariants maintained across rounds:
 -/
 
 open Finset BigOperators
+-- Proofs here use that `Allocation N G` unfolds to `N → Finset G` when matching implicit
+-- arguments (for example in `Function.update`), which Lean v4.36 no longer does by default.
+set_option backward.isDefEq.respectTransparency false
 
 namespace SocialChoice
 namespace FairDivision

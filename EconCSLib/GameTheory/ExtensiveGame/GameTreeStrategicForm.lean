@@ -57,6 +57,7 @@ theorem profileStrategy_deviate_variant (σ : N → PlayerStrategy N U)
   intro m h t hmi
   simp [profileStrategy, hmi]
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Any global `i`-variant tree strategy can be represented by deviating player
     `i`'s normal-form contingent plan. -/
 theorem profileStrategy_deviate_eq_of_variant (σ : N → PlayerStrategy N U)

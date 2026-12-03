@@ -60,7 +60,7 @@ noncomputable def total_card (card : I → ℕ+) : ℕ+ := ⟨(Finset.univ : Fin
   · exact Finset.univ_nonempty⟩
 
 /-- The big simplex on `total_card card` coordinates. -/
-abbrev BigSimplex := stdSimplex ℝ (Fin (total_card card))
+noncomputable abbrev BigSimplex := stdSimplex ℝ (Fin (total_card card))
 
 /-- The product of simplices indexed by `I`. -/
 abbrev ProductSimplices := (i : I) → stdSimplex ℝ (Fin (card i))
@@ -96,7 +96,6 @@ lemma index_split_existence (k : Fin (total_card card)) : ∃ (p : Σ i, Fin (ca
     have := WellFounded.min_le wellFounded_lt hj
     exact not_le_of_gt hlt this
   have h_lt : k.val < prefix_sum card i₀ + (card i₀ : ℕ) := by
-    simp at i₀_in_S
     change k.val < (∑ j ∈ Finset.univ.filter (· ≤ i₀), (card j : ℕ)) at i₀_in_S
     have : (∑ j ∈ Finset.univ.filter (· ≤ i₀), (card j : ℕ)) =
             (∑ j ∈ Finset.univ.filter (· < i₀), (card j : ℕ)) + (card i₀ : ℕ) := by
@@ -643,7 +642,7 @@ lemma pushTowardsZ_continuous : Continuous (pushTowardsZ card) := by
     hone_minus_t.mul hxk
   have hterm2 : Continuous (fun x => (tPush card x) * (z_uniform card).1 k) :=
     (tPush_continuous card).mul continuous_const
-  simpa [pushTowardsZ] using hterm1.add hterm2
+  simpa [pushTowardsZ, Pi.add_def] using hterm1.add hterm2
 
 /-- Continuity of `project_to_product`. -/
 lemma project_continuous : Continuous (project_to_product card) := by
@@ -691,13 +690,7 @@ lemma embed_continuous : Continuous (embed_from_product card) := by
     · exact continuous_const
   · exact continuous_const
   · intro y
-    simp only [total_card]
-    norm_cast
-    apply ne_of_gt
-    apply Finset.sum_pos
-    · intro i _
-      exact PNat.pos (card i)
-    · exact Finset.univ_nonempty
+    exact Nat.cast_ne_zero.mpr (PNat.ne_zero _)
 
 /-- Brouwer fixed point theorem for a product of simplices, via a retraction. -/
 theorem Brouwer_Product

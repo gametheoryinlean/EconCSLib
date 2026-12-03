@@ -872,7 +872,7 @@ private lemma measurable_virtualValue_reportProfile_of_measurable_virtualValue
   by_cases hji : j = i
   · subst hji
     simp
-  · simpa [reportProfile, hji] using
+  · simpa [reportProfile, hji, Function.comp_def] using
       (hvirt j).comp (measurable_pi_apply (⟨j, hji⟩ : {j // j ≠ i}))
 
 private lemma measurable_reportProfile_prod (i : I) :
@@ -883,7 +883,7 @@ private lemma measurable_reportProfile_prod (i : I) :
   by_cases hji : j = i
   · simpa [reportProfile, hji] using
       (measurable_snd : Measurable fun p : OpponentTypeProfile I i × ℝ => p.2)
-  · simpa [reportProfile, hji] using
+  · simpa [reportProfile, hji, Function.comp_def] using
       ((measurable_pi_apply (⟨j, hji⟩ : {j // j ≠ i})).comp
         (measurable_fst : Measurable fun p : OpponentTypeProfile I i × ℝ => p.1))
 
@@ -966,7 +966,7 @@ private lemma aestronglyMeasurable_virtualSurplusMaximizingAuction_interimPaymen
         (fun t : OpponentTypeProfile I i =>
           ∫ z in 0..z_i, A.virtualSurplusMaximizingAllocationRule (reportProfile i z t) i)
         (A.opponentPrior i) := by
-    simpa [intervalIntegral] using hleft.sub hright
+    simpa [intervalIntegral, Pi.sub_def] using hleft.sub hright
   have hpay :
       AEStronglyMeasurable
         (fun t : OpponentTypeProfile I i =>
@@ -1215,7 +1215,7 @@ theorem virtualSurplusMaximizingMechanism_isDSIC_of_isRegular
     (A : BayesianSingleItemAuction I) (hA : A.IsRegular) :
     (A.virtualSurplusMaximizingMechanism).IsDSIC := by
   simpa [virtualSurplusMaximizingMechanism, virtualSurplusMaximizingPaymentRule,
-    virtualSurplusMaximizingAllocationRule] using
+    virtualSurplusMaximizingAllocationRule, SingleParameterMechanism.withMyersonPayment] using
     (SingleParameterMechanism.withMyersonPayment_isDSIC_of_isMonotone
       (x := A.virtualSurplusMaximizingAllocationRule)
       (A.virtualSurplusMaximizingAllocationRule_isMonotone_of_isRegular hA))
@@ -1386,7 +1386,8 @@ theorem virtualSurplusMaximizingMechanism_quasiLinearUtility_eq
     (A.virtualSurplusMaximizingMechanism).quasiLinearUtility b v i =
       (v i - b i) * A.virtualSurplusMaximizingAllocationRule b i +
         ∫ z in 0..b i, A.virtualSurplusMaximizingAllocationRule (Function.update b i z) i := by
-  simpa [virtualSurplusMaximizingMechanism, virtualSurplusMaximizingPaymentRule] using
+  simpa [virtualSurplusMaximizingMechanism, virtualSurplusMaximizingPaymentRule,
+    SingleParameterMechanism.withMyersonPayment] using
     SingleParameterMechanism.withMyersonPayment_quasiLinearUtility_eq
       A.virtualSurplusMaximizingAllocationRule v b i
 
@@ -1581,7 +1582,7 @@ theorem typeMeasure_isProbabilityMeasure_of_cdf_absolutelyContinuous_of_density_
     exact hinterval
   have hlintegral :
       (∫⁻ v, ENNReal.ofReal (A.typeDensity i v) ∂volume.restrict s) = 1 := by
-    rw [← ofReal_integral_eq_lintegral_ofReal hint (by simpa [s] using hdens_ae),
+    rw [← ofReal_integral_eq_lintegral_ofReal hint (by simpa [s, Filter.EventuallyLE] using hdens_ae),
       hintegral]
     norm_num
   simpa [typeMeasure, s] using hlintegral

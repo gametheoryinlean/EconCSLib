@@ -106,7 +106,8 @@ private lemma cut_exists_real (μ : Measure ℝ) [IsFiniteMeasure μ] [NullSingl
         ext x; simp only [mem_iInter, mem_Iic, mem_empty_iff_false, iff_false]
         exact fun h => absurd (h (x - 1)) (by linarith)
       simp only [h_empty, measure_empty] at h0; exact h0
-    simpa using (ENNReal.continuousAt_toReal ENNReal.zero_ne_top).tendsto.comp h_conv
+    simpa [f, Function.comp_def] using
+      (ENNReal.continuousAt_toReal ENNReal.zero_ne_top).tendsto.comp h_conv
   have hf_cont : Continuous f := cdfRealContinuous μ
   -- ── IVT: c ∈ (0, M) lies in the range of f ──────────────────────────────────
   have h₁ : ∃ a, f a ≤ c :=

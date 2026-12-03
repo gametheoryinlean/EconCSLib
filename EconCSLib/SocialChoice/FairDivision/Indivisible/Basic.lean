@@ -68,8 +68,8 @@ variable {allGoods : Finset G} {A : Allocation N G}
 lemma mem_biUnion (h : IsAllocation allGoods A) (g : G) (hg : g ∈ allGoods) :
     ∃ i : N, g ∈ A i := by
   rw [h.complete] at hg
-  simp [Finset.mem_biUnion] at hg
-  exact hg
+  obtain ⟨i, -, hi⟩ := Finset.mem_biUnion.1 hg
+  exact ⟨i, hi⟩
 
 end IsAllocation
 

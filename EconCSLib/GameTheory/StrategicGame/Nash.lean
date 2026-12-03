@@ -185,13 +185,11 @@ private lemma evaluate_at_mixed_update_cont (i : N) (a : G.strategy i) :
 private lemma g_function_cont (i : N) (a : G.strategy i) :
     Continuous (fun σ : MixedS G => g_function G i σ a) := by
   unfold g_function
-  apply Continuous.add
-  · have h1 : Continuous (fun σ : MixedS G => σ i) := continuous_apply i
-    have h2 : Continuous (fun x : stdSimplex ℝ (G.strategy i) => x.val a) :=
-      (continuous_apply a).comp continuous_subtype_val
-    exact h2.comp h1
-  · apply Continuous.max continuous_const
-    exact (evaluate_at_mixed_update_cont G i a).sub (evaluate_at_mixed_cont G i)
+  have h1 : Continuous (fun σ : MixedS G => σ i) := continuous_apply i
+  have h2 : Continuous (fun x : stdSimplex ℝ (G.strategy i) => x.val a) :=
+    (continuous_apply a).comp continuous_subtype_val
+  exact (h2.comp h1).add (continuous_const.max
+    ((evaluate_at_mixed_update_cont G i a).sub (evaluate_at_mixed_cont G i)))
 
 /-- `nash_map G` is a continuous self-map of the product simplex. -/
 theorem nash_map_cont : Continuous (nash_map G) := by

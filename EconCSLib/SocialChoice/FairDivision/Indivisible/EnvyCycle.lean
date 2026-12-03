@@ -87,6 +87,9 @@ count is bounded and the loop terminates.
 -/
 
 open Finset
+-- Proofs here use that `Allocation N G` unfolds to `N → Finset G` when matching implicit
+-- arguments (for example in `Function.update`), which Lean v4.36 no longer does by default.
+set_option backward.isDefEq.respectTransparency false
 
 namespace SocialChoice
 namespace FairDivision
@@ -331,7 +334,6 @@ lemma rotateBundles_isAllocation [Fintype N]
         obtain ⟨ a, ha ⟩ := this; simp_all +decide [ sub_eq_iff_eq_add ] ;
         exact False.elim ( hij ( by rw [ ← hk₁, ← hm₁ ] ; exact congr_arg _ ( Fin.ext ( by nlinarith [ show a = 0 by nlinarith [ Fin.is_lt k, Fin.is_lt m ] ] ) ) ) );
       · have := hA.disjoint ( l[↑k'] ) ( l[↑m'] ) ; simp_all +decide [ Fin.ext_iff ] ;
-        exact this ( by intro h; have := List.nodup_iff_injective_get.mp hnd h; aesop );
     · obtain ⟨ _, _, k', _, _ ⟩ := rotateBundles_mem A l i hi;
       have := hA.disjoint ( l.get k' ) j; aesop;
     · obtain ⟨ _, _, k', _, _ ⟩ := rotateBundles_mem A l j hj;
@@ -808,7 +810,7 @@ private lemma additive_val_erase_le
   -- Since $S \setminus \{g\}$ is a subset of $S$, we can apply the monotonicity of the sum.
   have h_subset : S \ {g} ⊆ S := by
     exact Finset.sdiff_subset
-  convert Finset.sum_le_sum_of_subset_of_nonneg h_subset fun x hx _ => hnn i x
+  convert Finset.sum_le_sum_of_subset_of_nonneg h_subset fun x hx _ => hnn i x <;> rfl
 
 end
 
@@ -917,6 +919,7 @@ private theorem rawEnvyCycleElimination_isEF1
     · apply_rules [ update_source_ef1 ];
       convert eliminateAllCycles_preserves_ef1 w hnn _ _ using 1;
       convert ih ( List.nodup_append.mp hnd |>.1 ) using 1
+      rfl
 
 end Correctness
 

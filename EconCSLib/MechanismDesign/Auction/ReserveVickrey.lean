@@ -275,9 +275,9 @@ noncomputable def game (reserve : U) (v : I → U) : StrategicGame I U where
 /-- Truthful bidding is a weakly dominant strategy in the reserve second-price auction. -/
 theorem truthful_weakly_dominant (reserve : U) (v : I → U) (i : I) :
     IsWeaklyDominant (game reserve v) i (v i) := by
-  intro s' b
+  intro (s' : U) (b : I → U)
   simpa [game, StrategicGame.deviate, Function.update_idem] using
-    valuation_is_dominant reserve v i (StrategicGame.deviate b i s')
+    valuation_is_dominant reserve v i (Function.update b i s')
 
 /-! ### Mechanism design formulation -/
 
@@ -344,6 +344,7 @@ lemma game_eq_toStrategicGame (reserve : U) (v : I → U) :
   simp [utility]
   split_ifs <;> rfl
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The reserve second-price auction satisfies dominant-strategy incentive compatibility. -/
 theorem mechanism_isDSIC (reserve : U) :
     (mechanism reserve).isDSIC

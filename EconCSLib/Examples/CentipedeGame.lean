@@ -202,6 +202,7 @@ theorem centipedePrefix_has_nash_at :
   obtain ⟨σ, hspe⟩ := centipedePrefix_has_spe_on
   exact ⟨σ, hspe.toNashAt⟩
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The finite no-chance Arena prefix extracts to the corresponding
     perfect-information `GameTree`. -/
 theorem centipedePrefixArena_extracts_tree :

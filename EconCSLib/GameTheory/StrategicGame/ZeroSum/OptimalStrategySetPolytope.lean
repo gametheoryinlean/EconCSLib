@@ -128,7 +128,8 @@ theorem optimalRowSet_isClosed : IsClosed A.optimalRowSet := by
   intro j
   -- {f | A.value ≤ ∑ i, f i * A.g i j} is closed: preimage of [A.value, ∞)
   -- under the continuous functional f ↦ ∑ i, f i * A.g i j.
-  refine IsClosed.preimage ?_ isClosed_Ici
+  refine IsClosed.preimage (f := fun f : I → ℝ => ∑ i, f i * A.g i j) ?_
+    (isClosed_Ici (a := A.value))
   exact continuous_finsetSum _ (fun i _ => (continuous_apply i).mul continuous_const)
 
 theorem optimalRowSet_isCompact : IsCompact A.optimalRowSet := by

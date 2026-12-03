@@ -21,6 +21,8 @@ Rock-Paper-Scissors: complete analysis of pure and mixed equilibria.
 Core finite checks are verified by `native_decide` over `ℚ`.
 -/
 
+-- The derived `Fintype` instance needs the pre-v4.36 defeq check for implicit arguments.
+set_option backward.isDefEq.respectTransparency false in
 inductive RPSMove | Rock | Paper | Scissors
   deriving DecidableEq, Repr, Fintype
 
@@ -77,6 +79,7 @@ private lemma sum_rps (f : RPSMove → ℚ) :
   simp
   ring
 
+set_option backward.isDefEq.respectTransparency false in
 private lemma eu0_dev_rock (p : MixedProfile RPS) :
     expectedPayoff RPS (deviateMixed RPS p 0 Rock) 0 = p 1 Scissors - p 1 Paper := by
   unfold expectedPayoff
@@ -87,6 +90,7 @@ private lemma eu0_dev_rock (p : MixedProfile RPS) :
   change -((p 1) Paper) + (p 1) Scissors = (p 1) Scissors - (p 1) Paper
   ring_nf
 
+set_option backward.isDefEq.respectTransparency false in
 private lemma eu0_dev_paper (p : MixedProfile RPS) :
     expectedPayoff RPS (deviateMixed RPS p 0 Paper) 0 = p 1 Rock - p 1 Scissors := by
   unfold expectedPayoff
@@ -99,6 +103,7 @@ private lemma eu0_dev_paper (p : MixedProfile RPS) :
     (p 1).val Rock + -((p 1).val Scissors)
   rfl
 
+set_option backward.isDefEq.respectTransparency false in
 private lemma eu0_dev_scissors (p : MixedProfile RPS) :
     expectedPayoff RPS (deviateMixed RPS p 0 Scissors) 0 = p 1 Paper - p 1 Rock := by
   unfold expectedPayoff
@@ -109,6 +114,7 @@ private lemma eu0_dev_scissors (p : MixedProfile RPS) :
   change -((p 1) Rock) + (p 1) Paper = (p 1) Paper - (p 1) Rock
   ring_nf
 
+set_option backward.isDefEq.respectTransparency false in
 private lemma eu1_dev_rock (p : MixedProfile RPS) :
     expectedPayoff RPS (deviateMixed RPS p 1 Rock) 1 = p 0 Scissors - p 0 Paper := by
   unfold expectedPayoff
@@ -121,6 +127,7 @@ private lemma eu1_dev_rock (p : MixedProfile RPS) :
     (p 0).val Scissors + -((p 0).val Paper)
   rfl
 
+set_option backward.isDefEq.respectTransparency false in
 private lemma eu1_dev_paper (p : MixedProfile RPS) :
     expectedPayoff RPS (deviateMixed RPS p 1 Paper) 1 = p 0 Rock - p 0 Scissors := by
   unfold expectedPayoff
@@ -131,6 +138,7 @@ private lemma eu1_dev_paper (p : MixedProfile RPS) :
   change -((p 0) Scissors) + (p 0) Rock = (p 0) Rock - (p 0) Scissors
   ring_nf
 
+set_option backward.isDefEq.respectTransparency false in
 private lemma eu1_dev_scissors (p : MixedProfile RPS) :
     expectedPayoff RPS (deviateMixed RPS p 1 Scissors) 1 = p 0 Paper - p 0 Rock := by
   unfold expectedPayoff

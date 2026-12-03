@@ -640,6 +640,7 @@ theorem exists_strategic_game_nash_equilibrium :
                     (A.toMixedProfile xx yy) 0 s') 1
                 = yy := by
       simp [StrategicGame.deviateMixed, Function.update]
+      rfl
     rw [hdev0, hdev1, toMixedProfile_zero, toMixedProfile_one]
     exact hxx (StrategicGame.pureToMixed s')
   · -- Player 1 (column): deviating to pure s' ∈ J cannot improve player 1's payoff.
@@ -648,6 +649,7 @@ theorem exists_strategic_game_nash_equilibrium :
                     (A.toMixedProfile xx yy) 1 s') 0
                 = xx := by
       simp [StrategicGame.deviateMixed, Function.update]
+      rfl
     have hdev1 : (StrategicGame.deviateMixed A.toStrategicGame
                     (A.toMixedProfile xx yy) 1 s') 1
                 = StrategicGame.pureToMixed s' := by

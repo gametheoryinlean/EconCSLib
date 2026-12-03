@@ -751,7 +751,8 @@ private lemma strom_cellOpen_open (M : ℕ) (α : Fin n → ℝ) (j : Fin n)
   let g : (Fin n → ℝ) → ℝ := fun x => (M : ℝ) * (x ⟨k.1, by omega⟩ - α j)
   have hg : Continuous g := by
     fun_prop
-  simpa [g] using (isOpen_lt continuous_const hg).inter (isOpen_lt hg continuous_const)
+  rw [Set.ofPred_and]
+  exact (isOpen_lt continuous_const hg).inter (isOpen_lt hg continuous_const)
 
 omit [∀ i, IsFiniteMeasure (μ i)] [∀ i, NullSingletonClass (μ i)] in
 private lemma strom_B'_open (M : ℕ) (α : Fin n → ℝ) (i j : Fin n) :
@@ -989,7 +990,7 @@ private lemma strom_face_avoidance_U'_large_M (α : Fin n → ℝ)
           ∃ δ > 0, ∀ x ∈ simplexFaceOpp i, ∀ y ∈ strom_A n μ i j ∩ stdSimplex ℝ (Fin n), δ ≤ dist x y := by
             have h_compact : IsCompact (simplexFaceOpp i) := by
               refine' IsCompact.inter_left _ _;
-              · exact CompactIccSpace.isCompact_Icc.of_isClosed_subset ( isClosed_Ici.preimage continuous_id' |> IsClosed.inter <| isClosed_eq ( continuous_finsetSum _ fun _ _ => continuous_apply _ ) continuous_const ) fun x hx => ⟨ fun _ => hx.1 _, fun _ => hx.2 ▸ Finset.single_le_sum ( fun a _ => hx.1 a ) ( Finset.mem_univ _ ) ⟩;
+              · exact isCompact_stdSimplex ℝ (Fin n);
               · exact isClosed_eq ( continuous_apply i ) continuous_const
             have h_closed : IsClosed (strom_A n μ i j ∩ stdSimplex ℝ (Fin n)) := by
               exact IsClosed.inter ( strom_A_closed n μ i j ) ( isClosed_stdSimplex ℝ (Fin n) )
@@ -1014,7 +1015,7 @@ private lemma strom_face_avoidance_U'_large_M (α : Fin n → ℝ)
       obtain ⟨δ, hδ_pos, hδ⟩ : ∃ δ > 0, ∀ i j, ∀ x ∈ simplexFaceOpp i, ∀ y ∈ strom_A n μ i j ∩ stdSimplex ℝ (Fin n), δ ≤ dist x y := by
         choose! δ hδ_pos hδ using h_dist_pos;
         rcases n with ( _ | n ) <;> norm_num at *;
-        exact ⟨ Finset.min' ( Finset.univ.image fun p : Fin ( n + 1 ) × Fin ( n + 1 ) => δ p.1 p.2 ) ⟨ _, Finset.mem_image_of_mem _ ( Finset.mem_univ ( 0, 0 ) ) ⟩, by have := Finset.min'_mem ( Finset.univ.image fun p : Fin ( n + 1 ) × Fin ( n + 1 ) => δ p.1 p.2 ) ⟨ _, Finset.mem_image_of_mem _ ( Finset.mem_univ ( 0, 0 ) ) ⟩ ; aesop, fun i j x hx y hy hy' => Finset.min'_le _ _ ( Finset.mem_image_of_mem _ ( Finset.mem_univ ( i, j ) ) ) |> le_trans <| hδ i j x hx y hy hy' ⟩;
+        exact ⟨ Finset.min' ( Finset.univ.image fun p : Fin ( n + 1 ) × Fin ( n + 1 ) => δ p.1 p.2 ) ⟨ _, Finset.mem_image_of_mem _ ( Finset.mem_univ ( 0, 0 ) ) ⟩, by have := Finset.min'_mem ( Finset.univ.image fun p : Fin ( n + 1 ) × Fin ( n + 1 ) => δ p.1 p.2 ) ⟨ _, Finset.mem_image_of_mem _ ( Finset.mem_univ ( 0, 0 ) ) ⟩ ; obtain ⟨ p, -, hp ⟩ := Finset.mem_image.1 this ; rw [ ← hp ] ; exact hδ_pos _ _, fun i j x hx y hy hy' => Finset.min'_le _ _ ( Finset.mem_image_of_mem _ ( Finset.mem_univ ( i, j ) ) ) |> le_trans <| hδ i j x hx y hy hy' ⟩;
       -- Choose M₀ > n/δ.
       obtain ⟨M₀, hM₀⟩ : ∃ M₀ : ℕ, 0 < M₀ ∧ ∀ M ≥ M₀, n / (M : ℝ) < δ := by
         exact ⟨ ⌊n / δ⌋₊ + 1, Nat.succ_pos _, fun M hM => by rw [ div_lt_iff₀ ] <;> nlinarith [ Nat.lt_floor_add_one ( n / δ ), show ( M : ℝ ) ≥ ⌊n / δ⌋₊ + 1 by exact_mod_cast hM, mul_div_cancel₀ ( n : ℝ ) hδ_pos.ne' ] ⟩;
@@ -1122,16 +1123,15 @@ private lemma strom_ef_from_pref_point
     · intro i; split_ifs <;> [ exact MeasurableSet.union ( measurableSet_Ico ) ( MeasurableSet.union ( measurableSet_Iio ) ( measurableSet_Ici ) ) ; exact measurableSet_Ico ] ;
     · intro i j hij; split_ifs <;> simp +decide [ *, Set.disjoint_left ] ;
       · grind;
-      · intro a ha hb;
-        rcases ha with ( ha | ha | ha );
+      · refine ⟨ fun a ha hb => ?_, fun a ha hb => ?_, fun a ha hb => ?_ ⟩;
         · have := strom_piece_partition n x hx;
           exact Set.disjoint_left.mp ( this.2.1 _ _ ( by simpa [ ‹i = ⟨ 0, hn ⟩ › ] using hij ) ) ha hb;
         · unfold strom_piece at hb; norm_num at hb; linarith [ show 0 ≤ ∑ k ∈ Finset.univ.filter ( fun k => k < e.symm j ), x k from Finset.sum_nonneg fun _ _ => hx.1 _ ] ;
         · contrapose! ha;
           refine' lt_of_lt_of_le hb.2 _;
           exact hx.2 ▸ Finset.sum_le_sum_of_subset_of_nonneg ( Finset.subset_univ _ ) fun _ _ _ => hx.1 _;
-      · intro a ha; have := strom_piece_partition n x hx; simp +decide [ *, Set.disjoint_left ] at this ⊢;
-        exact ⟨ this.2.1 _ _ ( by simp [*] ) ha, by have := this.2.2.subset ( Set.mem_iUnion_of_mem ( e.symm i ) ha ) ; exact this.1, by have := this.2.2.subset ( Set.mem_iUnion_of_mem ( e.symm i ) ha ) ; exact this.2 ⟩;
+      · have := strom_piece_partition n x hx; simp +decide [ *, Set.disjoint_left ] at this;
+        exact ⟨ fun a ha => this.2.1 _ _ ( by simp [*] ) ha, fun a ha => by have := this.2.2.subset ( Set.mem_iUnion_of_mem ( e.symm i ) ha ) ; exact this.1, fun a ha => by have := this.2.2.subset ( Set.mem_iUnion_of_mem ( e.symm i ) ha ) ; exact this.2 ⟩;
       · intro a ha hb; have := strom_piece_partition n x hx; simp +decide [ Set.disjoint_left ] at this;
         exact this.2.1 _ _ ( by simp [ e.symm.injective.ne hij ] ) ha hb;
     · ext y;
@@ -1308,9 +1308,10 @@ theorem ef_exists
     · exact Filter.Eventually.of_forall fun x => x.2.1;
     · exact measurable_subtype_coe.aemeasurable;
     · exact measurableSet_Ici.mem;
-    · convert MeasureTheory.measure_singleton ⟨ 1, by norm_num ⟩ |> MeasureTheory.measure_mono_null ( show { a : I | ¬a < 1 } ⊆ { ⟨ 1, by norm_num ⟩ } from fun x hx => ?_ ) using 1;
-      · exact le_antisymm ( Subtype.mk_le_mk.mpr ( show x.val ≤ 1 from x.2.2 ) ) ( not_lt.mp hx );
-      · grind;
+    · rw [ MeasureTheory.ae_iff ];
+      refine MeasureTheory.measure_mono_null ( fun x hx => ?_ )
+        ( MeasureTheory.measure_singleton (μ := μ (e.symm j)) ( ⟨ 1, by norm_num ⟩ : I ) );
+      exact le_antisymm ( Subtype.mk_le_mk.mpr ( show x.val ≤ 1 from x.2.2 ) ) ( not_lt.mp hx );
     · exact measurable_subtype_coe.aemeasurable
   obtain ⟨A', hA', hef'⟩ := strom_unusual_case n μ' hn hsupp'
   -- Step 3: pull the allocation back to `[0,1]` and transport along e
