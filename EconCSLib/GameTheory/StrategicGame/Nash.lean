@@ -151,10 +151,10 @@ def nash_map (σ : MixedS G) : MixedS G :=
 private lemma evaluate_at_mixed_cont (i : N) :
     Continuous (fun σ : MixedS G => evaluate_at_mixed G i σ) := by
   unfold evaluate_at_mixed
-  apply continuous_finset_sum
+  apply continuous_finsetSum
   intro s _
   apply Continuous.mul _ continuous_const
-  apply continuous_finset_prod
+  apply continuous_finsetProd
   intro j _
   have h1 : Continuous (fun σ : MixedS G => σ j) := continuous_apply j
   have h2 : Continuous (fun x : stdSimplex ℝ (G.strategy j) => x.val (s j)) :=
@@ -166,10 +166,10 @@ private lemma evaluate_at_mixed_update_cont (i : N) (a : G.strategy i) :
     Continuous (fun σ : MixedS G =>
       evaluate_at_mixed G i (update σ i (stdSimplex.pure a))) := by
   unfold evaluate_at_mixed
-  apply continuous_finset_sum
+  apply continuous_finsetSum
   intro s _
   apply Continuous.mul _ continuous_const
-  apply continuous_finset_prod
+  apply continuous_finsetProd
   intro j _
   by_cases h : j = i
   · subst h
@@ -203,7 +203,7 @@ theorem nash_map_cont : Continuous (nash_map G) := by
   intro a
   apply Continuous.div
   · exact g_function_cont G i a
-  · exact continuous_finset_sum _ fun b _ => g_function_cont G i b
+  · exact continuous_finsetSum _ fun b _ => g_function_cont G i b
   · intro σ
     exact ne_of_gt (lt_of_lt_of_le one_pos (one_le_sum_g G i σ))
 

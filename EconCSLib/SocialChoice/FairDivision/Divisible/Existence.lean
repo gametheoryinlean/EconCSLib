@@ -121,7 +121,7 @@ theorem proportional_exists
     {N : Type*} [Fintype N] [Nonempty N]
     (μ : N → Measure I)
     [∀ i, IsFiniteMeasure (μ i)]
-    [∀ i, NoAtoms (μ i)] :
+    [∀ i, NullSingletonClass (μ i)] :
     ∃ A : Allocation N I,
       IsAllocation A ∧
       IsProportional (Fintype.card N) (MeasureValuation μ) A := by
@@ -133,8 +133,8 @@ theorem proportional_exists
   let μ' : Fin n → Measure I := μ ∘ e.symm
   haveI hfin' : ∀ j : Fin n, IsFiniteMeasure (μ' j) := fun j =>
     show IsFiniteMeasure (μ (e.symm j)) from inferInstance
-  haveI hnoatoms' : ∀ j : Fin n, NoAtoms (μ' j) := fun j =>
-    show NoAtoms (μ (e.symm j)) from inferInstance
+  haveI hnoatoms' : ∀ j : Fin n, NullSingletonClass (μ' j) := fun j =>
+    show NullSingletonClass (μ (e.symm j)) from inferInstance
   -- Apply the Dubins–Spanier algorithm
   obtain ⟨A', hA', hprop'⟩ := dubinsSpanierProportional n hn μ'
   -- Transport back: A i = A' (e i)
@@ -178,11 +178,12 @@ KKM application.
 -/
 
 variable (n : ℕ) (hn : 0 < n) (μ : Fin n → Measure ℝ)
-variable [∀ i, IsFiniteMeasure (μ i)] [∀ i, NoAtoms (μ i)]
+variable [∀ i, IsFiniteMeasure (μ i)] [∀ i, NullSingletonClass (μ i)]
 
 /-- For a non-atomic finite measure ν and any reals l, r:
     `(ν (Ico l r)).toReal = max ((ν (Iic r)).toReal - (ν (Iic l)).toReal) 0`. -/
-private lemma measure_Ico_toReal (ν : Measure ℝ) [IsFiniteMeasure ν] [NoAtoms ν] (l r : ℝ) :
+private lemma measure_Ico_toReal (ν : Measure ℝ) [IsFiniteMeasure ν] [NullSingletonClass ν]
+    (l r : ℝ) :
     (ν (Set.Ico l r)).toReal =
       max ((ν (Set.Iic r)).toReal - (ν (Set.Iic l)).toReal) 0 := by
   by_cases hlr : l ≤ r
@@ -374,10 +375,10 @@ lemma strom_value_continuous (j i : Fin n) :
     cdfRealContinuous (μ j)
   have hl_cont : Continuous (fun x : Fin n → ℝ =>
       ∑ k ∈ Finset.univ.filter (· < i), x k) :=
-    continuous_finset_sum _ fun k _ => continuous_apply k
+    continuous_finsetSum _ fun k _ => continuous_apply k
   have hr_cont : Continuous (fun x : Fin n → ℝ =>
       ∑ k ∈ Finset.univ.filter (· ≤ i), x k) :=
-    continuous_finset_sum _ fun k _ => continuous_apply k
+    continuous_finsetSum _ fun k _ => continuous_apply k
   have hval_eq : ∀ x : Fin n → ℝ, strom_value n μ x j i =
       max ((μ j (Set.Iic (∑ k ∈ Finset.univ.filter (· ≤ i), x k))).toReal -
            (μ j (Set.Iic (∑ k ∈ Finset.univ.filter (· < i), x k))).toReal) 0 := fun x => by
@@ -408,7 +409,7 @@ private lemma strom_A_closed (i j : Fin n) : IsClosed (strom_A n μ i j) := by
   exact isClosed_iInter fun k =>
     isClosed_le (strom_value_continuous n μ j k) (strom_value_continuous n μ j i)
 
-omit [∀ i, IsFiniteMeasure (μ i)] [∀ i, NoAtoms (μ i)] in
+omit [∀ i, IsFiniteMeasure (μ i)] [∀ i, NullSingletonClass (μ i)] in
 /-- For each agent `j`, the preference sets `strom_A i j` (over `i`) cover the simplex.
 
     **Proof**: At any division `x`, `i ↦ strom_value μ x j i` has a maximizer on the finite
@@ -420,7 +421,7 @@ private lemma strom_A_covers (j : Fin n) :
   obtain ⟨i, _, hi⟩ := Finset.exists_max_image Finset.univ (fun i => strom_value n μ x j i) hne
   exact Set.mem_iUnion.mpr ⟨i, fun k => hi k (Finset.mem_univ k)⟩
 
-omit [∀ i, NoAtoms (μ i)] in
+omit [∀ i, NullSingletonClass (μ i)] in
 /-- The preference set `strom_A i j` does **not intersect** the face `simplexFaceOpp i`.
 
     **Proof**: At any `x ∈ simplexFaceOpp i`, piece `i` is empty (`strom_piece_empty_iff`),
@@ -494,7 +495,7 @@ private lemma strom_B_open (i j : Fin n) : IsOpen (strom_B n μ i j) := by
   intro k _
   exact isOpen_lt (strom_value_continuous n μ j k) (strom_value_continuous n μ j i)
 
-omit [∀ i, IsFiniteMeasure (μ i)] [∀ i, NoAtoms (μ i)] in
+omit [∀ i, IsFiniteMeasure (μ i)] [∀ i, NullSingletonClass (μ i)] in
 /-- The unique-preference sets `strom_B i j` (over `j`) are pairwise disjoint for fixed `i`.
 
     **Proof**: If `x ∈ strom_B i j ∩ strom_B i j'` with `j ≠ j'`, then piece `i` is the unique
@@ -522,7 +523,7 @@ private def strom_U (i : Fin n) : Set (Fin n → ℝ) :=
 private lemma strom_U_open (i : Fin n) : IsOpen (strom_U n μ i) := by
   exact isOpen_iUnion (strom_B_open n μ i ·)
 
-omit [∀ i, NoAtoms (μ i)] in
+omit [∀ i, NullSingletonClass (μ i)] in
 /-- `strom_U i` does **not intersect** the face `simplexFaceOpp i`.
 
     **Proof**: `strom_B i j ⊆ strom_A i j`, and `strom_A i j ∩ simplexFaceOpp i = ∅`
@@ -539,7 +540,7 @@ private lemma strom_U_avoids_face (i : Fin n) (hpos : ∀ j : Fin n, 0 < μ j (S
 
 /-! #### The usual case: KKM gives a fair assignment -/
 
-omit [∀ i, IsFiniteMeasure (μ i)] [∀ i, NoAtoms (μ i)] in
+omit [∀ i, IsFiniteMeasure (μ i)] [∀ i, NullSingletonClass (μ i)] in
 /-- **Fair assignment from a common KKM point**: given a point `x*` in `⋂ᵢ strom_U i`,
     produce an injective map `assign : Fin n → Fin n` such that agent `assign i` uniquely
     prefers piece `i` at `x*`.
@@ -752,7 +753,7 @@ private lemma strom_cellOpen_open (M : ℕ) (α : Fin n → ℝ) (j : Fin n)
     fun_prop
   simpa [g] using (isOpen_lt continuous_const hg).inter (isOpen_lt hg continuous_const)
 
-omit [∀ i, IsFiniteMeasure (μ i)] [∀ i, NoAtoms (μ i)] in
+omit [∀ i, IsFiniteMeasure (μ i)] [∀ i, NullSingletonClass (μ i)] in
 private lemma strom_B'_open (M : ℕ) (α : Fin n → ℝ) (i j : Fin n) :
     IsOpen (strom_B' n hn μ M α i j) := by
   classical
@@ -761,12 +762,12 @@ private lemma strom_B'_open (M : ℕ) (α : Fin n → ℝ) (i j : Fin n) :
   · simp [h, strom_cellOpen_open]
   · simp [h]
 
-omit [∀ i, IsFiniteMeasure (μ i)] [∀ i, NoAtoms (μ i)] in
+omit [∀ i, IsFiniteMeasure (μ i)] [∀ i, NullSingletonClass (μ i)] in
 private lemma strom_U'_open (M : ℕ) (α : Fin n → ℝ) (i : Fin n) :
     IsOpen (strom_U' n hn μ M α i) := by
   exact isOpen_iUnion (strom_B'_open n hn μ M α i ·)
 
-omit [∀ i, IsFiniteMeasure (μ i)] [∀ i, NoAtoms (μ i)] in
+omit [∀ i, IsFiniteMeasure (μ i)] [∀ i, NullSingletonClass (μ i)] in
 private lemma strom_B'_disjoint_over_i (M : ℕ) (α : Fin n → ℝ) (j : Fin n) (i i' : Fin n)
     (hii' : i ≠ i') :
     Disjoint (strom_B' n hn μ M α i j) (strom_B' n hn μ M α i' j) := by
@@ -799,7 +800,7 @@ private lemma strom_B'_disjoint_over_i (M : ℕ) (α : Fin n → ℝ) (j : Fin n
     · simp [hqOwner] at hq
   · simp [hpOwner] at hp
 
-omit [∀ i, IsFiniteMeasure (μ i)] [∀ i, NoAtoms (μ i)] in
+omit [∀ i, IsFiniteMeasure (μ i)] [∀ i, NullSingletonClass (μ i)] in
 private lemma strom_cellOwner_eq_some_imp_hits (M : ℕ) (α : Fin n → ℝ) (j i : Fin n)
     (p : Fin (n - 1) → ℤ)
     (h : strom_cellOwner n hn μ M α j p = some i) :
@@ -852,7 +853,7 @@ private lemma strom_mem_cellOpen_of_not_onBoundary
     exact lt_of_le_of_ne hle hne
   · simp [p]
 
-omit [∀ i, IsFiniteMeasure (μ i)] [∀ i, NoAtoms (μ i)] in
+omit [∀ i, IsFiniteMeasure (μ i)] [∀ i, NullSingletonClass (μ i)] in
 /-- The shifted-cell unions `strom_U' M α i` cover the simplex provided the shifts are pairwise
     incongruent modulo `ℚ`.  This is the combinatorial heart of Stromquist's unusual case:
     if a simplex point lies outside every `strom_U' i`, then for each agent `j` the point must lie
@@ -988,7 +989,7 @@ private lemma strom_face_avoidance_U'_large_M (α : Fin n → ℝ)
           ∃ δ > 0, ∀ x ∈ simplexFaceOpp i, ∀ y ∈ strom_A n μ i j ∩ stdSimplex ℝ (Fin n), δ ≤ dist x y := by
             have h_compact : IsCompact (simplexFaceOpp i) := by
               refine' IsCompact.inter_left _ _;
-              · exact CompactIccSpace.isCompact_Icc.of_isClosed_subset ( isClosed_Ici.preimage continuous_id' |> IsClosed.inter <| isClosed_eq ( continuous_finset_sum _ fun _ _ => continuous_apply _ ) continuous_const ) fun x hx => ⟨ fun _ => hx.1 _, fun _ => hx.2 ▸ Finset.single_le_sum ( fun a _ => hx.1 a ) ( Finset.mem_univ _ ) ⟩;
+              · exact CompactIccSpace.isCompact_Icc.of_isClosed_subset ( isClosed_Ici.preimage continuous_id' |> IsClosed.inter <| isClosed_eq ( continuous_finsetSum _ fun _ _ => continuous_apply _ ) continuous_const ) fun x hx => ⟨ fun _ => hx.1 _, fun _ => hx.2 ▸ Finset.single_le_sum ( fun a _ => hx.1 a ) ( Finset.mem_univ _ ) ⟩;
               · exact isClosed_eq ( continuous_apply i ) continuous_const
             have h_closed : IsClosed (strom_A n μ i j ∩ stdSimplex ℝ (Fin n)) := by
               exact IsClosed.inter ( strom_A_closed n μ i j ) ( isClosed_stdSimplex ℝ (Fin n) )
@@ -1033,7 +1034,7 @@ For each `M` satisfying face avoidance, applying KKM to the approximate preferen
 
     This is the approximate analogue of the usual-case KKM argument.
 -/
-omit [∀ i, IsFiniteMeasure (μ i)] [∀ i, NoAtoms (μ i)] in
+omit [∀ i, IsFiniteMeasure (μ i)] [∀ i, NullSingletonClass (μ i)] in
 private lemma strom_approx_witnesses (α : Fin n → ℝ)
     (hα : Pairwise fun j k : Fin n => Irrational (α j - α k))
     (_hpos : ∀ j : Fin n, 0 < μ j (Set.Ico 0 1))
@@ -1105,7 +1106,7 @@ private lemma strom_approx_to_exact
           exact fun r => by simpa only [ hsubsubseq_tendsto r ] using Classical.choose_spec ( he ( subseq ( subsubseq r ) ) j ) |>.1;
         exact IsClosed.mem_of_tendsto ( strom_A_closed n μ ( e₀.symm j ) j ) ( h_y_tendsto j ) ( Filter.Eventually.of_forall h_y_in_A )
 
-omit [∀ i, NoAtoms (μ i)] in
+omit [∀ i, NullSingletonClass (μ i)] in
 private lemma strom_ef_from_pref_point
     (hn : 0 < n)
     (x : Fin n → ℝ) (hx : x ∈ stdSimplex ℝ (Fin n))
@@ -1285,7 +1286,7 @@ theorem ef_exists
     {N : Type*} [Fintype N] [Nonempty N]
     (μ : N → Measure I)
     [∀ i, IsFiniteMeasure (μ i)]
-    [∀ i, NoAtoms (μ i)] :
+    [∀ i, NullSingletonClass (μ i)] :
     ∃ A : Allocation N I,
       IsAllocation A ∧ IsEnvyFree (MeasureValuation μ) A := by
   -- Step 1: reindex via the canonical bijection e : N ≃ Fin n
@@ -1296,7 +1297,7 @@ theorem ef_exists
   haveI : ∀ j : Fin n, IsFiniteMeasure (μ' j) := fun j => by
     dsimp [μ']
     infer_instance
-  haveI : ∀ j : Fin n, NoAtoms (μ' j) := fun j => by
+  haveI : ∀ j : Fin n, NullSingletonClass (μ' j) := fun j => by
     dsimp [μ']
     infer_instance
   -- Step 2: apply the Stromquist construction for Fin n agents on the ambient real line
@@ -1348,7 +1349,7 @@ theorem ef_exists_and_proportional
     {N : Type*} [Fintype N] [Nonempty N]
     (μ : N → Measure I)
     [∀ i, IsFiniteMeasure (μ i)]
-    [∀ i, NoAtoms (μ i)] :
+    [∀ i, NullSingletonClass (μ i)] :
     ∃ A : Allocation N I,
       IsAllocation A ∧
       IsEnvyFree (MeasureValuation μ) A ∧
@@ -1363,7 +1364,7 @@ theorem MeasureInstance.proportional_exists
     {N : Type*} [Fintype N] [Nonempty N]
     (M : MeasureInstance N I)
     [∀ i, IsFiniteMeasure (M.measure i)]
-    [∀ i, NoAtoms (M.measure i)] :
+    [∀ i, NullSingletonClass (M.measure i)] :
     ∃ A : Allocation N I,
       IsAllocation A ∧
       M.IsProportional (Fintype.card N) A :=
@@ -1374,7 +1375,7 @@ theorem MeasureInstance.envyFree_exists
     {N : Type*} [Fintype N] [Nonempty N]
     (M : MeasureInstance N I)
     [∀ i, IsFiniteMeasure (M.measure i)]
-    [∀ i, NoAtoms (M.measure i)] :
+    [∀ i, NullSingletonClass (M.measure i)] :
     ∃ A : Allocation N I,
       IsAllocation A ∧ M.IsEnvyFree A :=
   ef_exists M.measure
@@ -1385,7 +1386,7 @@ theorem MeasureInstance.envyFree_and_proportional_exists
     {N : Type*} [Fintype N] [Nonempty N]
     (M : MeasureInstance N I)
     [∀ i, IsFiniteMeasure (M.measure i)]
-    [∀ i, NoAtoms (M.measure i)] :
+    [∀ i, NullSingletonClass (M.measure i)] :
     ∃ A : Allocation N I,
       IsAllocation A ∧
       M.IsEnvyFree A ∧
@@ -1393,9 +1394,9 @@ theorem MeasureInstance.envyFree_and_proportional_exists
   ef_exists_and_proportional M.measure
 
 -- Note: the 2-agent case `ef_exists_two_agents` in `EnvyFree.lean` is a direct instance
--- of `ef_exists`. The `ef_exists_two_agents` statement requires only `NoAtoms (μ 0)` (not
--- agent 1), because the cut-and-choose argument is asymmetric: only agent 0's CDF is used
--- to find the cut point. `ef_exists` requires all agents' measures to be non-atomic, which
+-- of `ef_exists`. The `ef_exists_two_agents` statement requires only
+-- `NullSingletonClass (μ 0)` (not agent 1), because the cut-and-choose argument is
+-- asymmetric: only agent 0's CDF is used to find the cut point. `ef_exists` requires all agents' measures to be non-atomic, which
 -- is the natural hypothesis for the general topological existence argument.
 
 end Divisible

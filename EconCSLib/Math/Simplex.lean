@@ -373,7 +373,7 @@ theorem stdSimplex.continuous_coord (i : I) :
 /-- `wsum (·) f` is continuous on the standard simplex over ℝ. -/
 theorem wsum_continuous (f : I → ℝ) :
     Continuous fun x : stdSimplex ℝ I => wsum x f :=
-  continuous_finset_sum _ fun i _ =>
+  continuous_finsetSum _ fun i _ =>
     (stdSimplex.continuous_coord i).mul continuous_const
 
 end Topology

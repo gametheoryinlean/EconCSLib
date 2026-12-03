@@ -157,7 +157,7 @@ class IndexedLOrder (I T :Type*) where
 
 instance : FunLike (IndexedLOrder I T) I (LinearOrder T) where
   coe := fun a => a.IST
-  coe_injective' := fun f g h => by cases f; cases g; congr
+  coe_injective := fun f g h => by cases f; cases g; congr
 
 
 variable [IST : IndexedLOrder I T]
@@ -2632,8 +2632,8 @@ lemma parity_lemma {a b c d : ℕ } (h1 : Odd a) (h2 : Even b) (h3 : Even d) (h4
 theorem _root_.Finset.card_filter_filter_neg {X : Type*} (s : Finset X) (p : X → Prop) [DecidablePred p]
  : s.card  = (Finset.filter p s).card + (Finset.filter (fun (a : X) => ¬p a) s).card :=
   by
-    nth_rw 1 [<-Finset.filter_union_filter_neg_eq p s]
-    apply Finset.card_union_eq_card_add_card.2 (Finset.disjoint_filter_filter_neg _ _ _)
+    nth_rw 1 [<-Finset.filter_union_filter_not_eq p s]
+    apply Finset.card_union_eq_card_add_card.2 (Finset.disjoint_filter_filter_not _ _ _)
 
 lemma typed_colorful_room_odd  (i : I): Odd (Finset.filter (fun (x: (Finset T× Finset I) × Finset T × Finset I) =>  isColorful c x.2.1 x.2.2) (dbcountingset c i)).card
 := by

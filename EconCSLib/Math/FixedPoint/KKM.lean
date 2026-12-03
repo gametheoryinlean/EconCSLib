@@ -164,7 +164,7 @@ theorem kkm_closed_cover (hn : 0 < n)
     · exact ((continuous_apply j).comp continuous_subtype_val).add
         ((Metric.continuous_infDist_pt (F j)).comp continuous_subtype_val)
     · exact continuous_const.add
-        (continuous_finset_sum _ fun i _ =>
+        (continuous_finsetSum _ fun i _ =>
           (Metric.continuous_infDist_pt (F i)).comp continuous_subtype_val)
     · intro x; linarith [hD_pos x.1 x.2]
   -- Apply Brouwer's fixed-point theorem.

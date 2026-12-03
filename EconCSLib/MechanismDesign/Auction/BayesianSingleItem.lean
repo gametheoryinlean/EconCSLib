@@ -922,7 +922,7 @@ theorem PaymentInterimFubiniAssumptions.expectedPaymentRevenueIntegrable
     [Fintype I] {A B : BayesianSingleItemAuction I}
     (h : A.PaymentInterimFubiniAssumptions B) :
     Integrable (fun t => ∑ i, B.paymentRule t i) A.prior :=
-  integrable_finset_sum Finset.univ fun i _ => h.payment_integrable i
+  integrable_finsetSum Finset.univ fun i _ => h.payment_integrable i
 
 theorem PaymentInterimFubiniAssumptions.hasExpectedRevenueInterimPaymentIdentity
     [Fintype I] {A B : BayesianSingleItemAuction I}
@@ -937,7 +937,7 @@ theorem PaymentInterimFubiniAssumptions.hasExpectedRevenueInterimPaymentIdentity
     (∫ t, ∑ i, B.paymentRule t i ∂A.prior)
         = ∑ i, ∫ t, B.paymentRule t i ∂A.prior := by
           simpa using
-            (integral_finset_sum (s := Finset.univ)
+            (integral_finsetSum (s := Finset.univ)
               (f := fun i t => B.paymentRule t i)
               (fun i _ => h.payment_integrable i))
     _ = ∑ i, ∫ v in 0..A.typeData.omega i,

@@ -1909,7 +1909,7 @@ theorem InterimFubiniAnalyticAssumptions.integrableVirtualSurplus
     (h : A.InterimFubiniAnalyticAssumptions B) :
     A.IntegrableVirtualSurplus B.allocationRule := by
   dsimp [IntegrableVirtualSurplus, virtualSurplus]
-  exact integrable_finset_sum Finset.univ fun i _ => h.virtual_surplus_integrable i
+  exact integrable_finsetSum Finset.univ fun i _ => h.virtual_surplus_integrable i
 
 theorem InterimFubiniAnalyticAssumptions.hasExpectedRevenueInterimPaymentIdentity
     [Fintype I] {A B : BayesianSingleItemAuction I}
@@ -1930,7 +1930,7 @@ theorem InterimFubiniAnalyticAssumptions.hasExpectedVirtualSurplusInterimIdentit
     (∫ t, ∑ i, B.allocationRule t i * A.virtualValue i (t i) ∂A.prior)
         = ∑ i, ∫ t, B.allocationRule t i * A.virtualValue i (t i) ∂A.prior := by
           simpa using
-            (integral_finset_sum (s := Finset.univ)
+            (integral_finsetSum (s := Finset.univ)
               (f := fun i t => B.allocationRule t i * A.virtualValue i (t i))
               (fun i _ => h.virtual_surplus_integrable i))
     _ = ∑ i, ∫ v in 0..A.typeData.omega i,
@@ -2196,7 +2196,7 @@ theorem integrableVirtualSurplus_of_profileSplit_integrable_of_hasIndependentTyp
           ((A.typeMeasure i).prod (B.opponentPrior i))) :
     A.IntegrableVirtualSurplus B.allocationRule := by
   dsimp [IntegrableVirtualSurplus, virtualSurplus]
-  exact integrable_finset_sum Finset.univ fun i _ => by
+  exact integrable_finsetSum Finset.univ fun i _ => by
     apply A.integrable_prior_of_integrable_profileSplit_of_hasIndependentTypePriors hind i
     have hprod := hvs_prod_int i
     rw [henv.opponentPrior_eq] at hprod
