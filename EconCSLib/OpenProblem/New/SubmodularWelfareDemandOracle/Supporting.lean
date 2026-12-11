@@ -240,6 +240,7 @@ dependence on that bound is explicit.
 namespace EconCSLib.OpenProblem.New.EconCSBench.SubmodularWelfareDemandOracle
 open WordRAM.FiniteData
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The fixed two-operation oracle interface; neither operation is free. -/
 inductive ValueDemandOperation
   | value

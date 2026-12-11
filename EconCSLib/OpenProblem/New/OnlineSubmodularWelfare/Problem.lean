@@ -312,6 +312,7 @@ namespace ExactReal
 
 open ExactRealController
 
+set_option backward.isDefEq.respectTransparency false in
 inductive Operation
   | value
   | assign

@@ -55,6 +55,7 @@ theorem position_eq_rank_succ [Fintype A] (r : LinearOrder A) (a : A) :
     position r a = rank r a + 1 :=
   rfl
 
+set_option backward.isDefEq.respectTransparency false in
 theorem rank_lt_card [Fintype A] (r : LinearOrder A) (a : A) :
     rank r a < Fintype.card A := by
   classical
@@ -296,6 +297,7 @@ private noncomputable def condorcetCycleProfile : Profile (Fin 3) (Fin 3) where
         (fun a => if a = 2 then 0 else if a = 0 then 1 else 2)
         (by intro a b h; fin_cases a <;> fin_cases b <;> simp at h ⊢)
 
+set_option backward.isDefEq.respectTransparency false in
 private theorem not_cycle_majority_zero_over_two :
     ¬ MajorityPrefers condorcetCycleProfile 0 2 := by
   have h02 : votersPreferring condorcetCycleProfile 0 2 = ({0} : Finset (Fin 3)) := by
@@ -309,6 +311,7 @@ private theorem not_cycle_majority_zero_over_two :
   rw [MajorityPrefers, margin_pos, margin, h02, h20]
   norm_num
 
+set_option backward.isDefEq.respectTransparency false in
 private theorem not_cycle_majority_one_over_zero :
     ¬ MajorityPrefers condorcetCycleProfile 1 0 := by
   have h10 : votersPreferring condorcetCycleProfile 1 0 = ({1} : Finset (Fin 3)) := by
@@ -322,6 +325,7 @@ private theorem not_cycle_majority_one_over_zero :
   rw [MajorityPrefers, margin_pos, margin, h10, h01]
   norm_num
 
+set_option backward.isDefEq.respectTransparency false in
 private theorem not_cycle_majority_two_over_one :
     ¬ MajorityPrefers condorcetCycleProfile 2 1 := by
   have h21 : votersPreferring condorcetCycleProfile 2 1 = ({2} : Finset (Fin 3)) := by

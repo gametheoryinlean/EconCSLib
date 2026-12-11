@@ -468,7 +468,7 @@ noncomputable def profileSplitMeasurableEquiv
     by_cases hji : j = i
     · subst hji
       simpa using measurable_fst
-    · simpa [reportProfile, hji] using
+    · simpa [reportProfile, hji, Function.comp_def] using
         (measurable_pi_apply (⟨j, hji⟩ : {j // j ≠ i})).comp measurable_snd
 
 @[simp] theorem profileSplitMeasurableEquiv_apply_fst
@@ -514,14 +514,14 @@ theorem measurePreserving_profileSplitMeasurableEquiv_productPrior
   have hright :
       MeasurePreserving (MeasurableEquiv.refl (OpponentTypeProfile I i))
         (A.opponentProductPrior i) (A.opponentProductPrior i) := by
-    simpa using MeasurePreserving.id (A.opponentProductPrior i)
+    exact MeasurePreserving.id (A.opponentProductPrior i)
   have h₁ :
       MeasurePreserving e₁
         ((Measure.pi fun j : {j : I // j = i} => A.typeMeasure j).prod
           (A.opponentProductPrior i))
         ((A.typeMeasure i).prod (A.opponentProductPrior i)) := by
-    simpa [e₁, MeasurableEquiv.prodCongr] using hfirst.prod hright
-  simpa [profileSplitMeasurableEquiv, e₀, e₁] using h₀.trans h₁
+    exact hfirst.prod hright
+  exact h₀.trans h₁
 
 theorem productPrior_map_profileSplitMeasurableEquiv
     [Fintype I] [DecidableEq I] (A : BayesianSingleItemAuction I)
@@ -563,7 +563,7 @@ theorem integrable_productPrior_of_integrable_profileSplit
       Integrable (fun p : ℝ × OpponentTypeProfile I i => f (e.symm p))
         (A.productPrior.map e) := by
     rw [hmap]
-    simpa [e] using hf
+    exact hf
   have hcomp :=
     (integrable_map_equiv e (fun p : ℝ × OpponentTypeProfile I i => f (e.symm p))).1
       hf_map
@@ -847,7 +847,7 @@ theorem intervalIntegrable_interimExpectedPayment_mul_typeDensity_of_profileSpli
       Integrable
         (fun v => B.interimExpectedPayment i v * A.typeDensity i v)
         (volume.restrict s) := by
-    simpa [interimExpectedPayment, interimPaymentIntegrand, s] using hmul
+    simpa [interimExpectedPayment, interimPaymentIntegrand, interimExpectation, s] using hmul
   rw [intervalIntegrable_iff, Set.uIoc_of_le (A.typeData.cdf i).omega_nonneg]
   simpa [IntegrableOn, s] using hint
 
@@ -922,7 +922,7 @@ theorem PaymentInterimFubiniAssumptions.expectedPaymentRevenueIntegrable
     [Fintype I] {A B : BayesianSingleItemAuction I}
     (h : A.PaymentInterimFubiniAssumptions B) :
     Integrable (fun t => ∑ i, B.paymentRule t i) A.prior :=
-  integrable_finset_sum Finset.univ fun i _ => h.payment_integrable i
+  integrable_finsetSum Finset.univ fun i _ => h.payment_integrable i
 
 theorem PaymentInterimFubiniAssumptions.hasExpectedRevenueInterimPaymentIdentity
     [Fintype I] {A B : BayesianSingleItemAuction I}
@@ -937,7 +937,7 @@ theorem PaymentInterimFubiniAssumptions.hasExpectedRevenueInterimPaymentIdentity
     (∫ t, ∑ i, B.paymentRule t i ∂A.prior)
         = ∑ i, ∫ t, B.paymentRule t i ∂A.prior := by
           simpa using
-            (integral_finset_sum (s := Finset.univ)
+            (integral_finsetSum (s := Finset.univ)
               (f := fun i t => B.paymentRule t i)
               (fun i _ => h.payment_integrable i))
     _ = ∑ i, ∫ v in 0..A.typeData.omega i,

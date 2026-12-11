@@ -582,7 +582,7 @@ private theorem loomis_value_eq_aux :
         -- contradicting lamB.aux ≤ lamB0.
         have cardJ_ne_one : Fintype.card J ≠ 1 := by
           intro hcardJ
-          obtain ⟨j, hj⟩ := Finset.card_eq_one.1 (by simpa using hcardJ)
+          obtain ⟨j, hj⟩ := Finset.card_eq_one.1 (Finset.card_univ.trans hcardJ)
           have hj0_eq : j₀ = j := by
             have hmem : j₀ ∈ (Finset.univ : Finset J) := Finset.mem_univ _
             rw [hj] at hmem
@@ -697,7 +697,7 @@ private theorem loomis_value_eq_aux :
       · -------------------- Row-drop case --------------------
         have cardI_ne_one : Fintype.card I ≠ 1 := by
           intro hcardI
-          obtain ⟨i, hi⟩ := Finset.card_eq_one.1 (by simpa using hcardI)
+          obtain ⟨i, hi⟩ := Finset.card_eq_one.1 (Finset.card_univ.trans hcardI)
           have hi0_eq : i₀ = i := by
             have hmem : i₀ ∈ (Finset.univ : Finset I) := Finset.mem_univ _
             rw [hi] at hmem

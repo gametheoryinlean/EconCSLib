@@ -299,7 +299,10 @@ theorem VCGMechanism_isDSIC :
     rw [VCGMechanism_quasiLinearUtility_eq_socialWelfare_sub_maxWelfareWithout]
     have hreports : Function.update deviatingReports i (trueTypes i) = truthfulReports := by
       funext j
-      by_cases hji : j = i <;> simp [truthfulReports, deviatingReports, Function.update, hji]
+      by_cases hji : j = i
+      · simp [truthfulReports, Function.update, hji]
+      · simp [truthfulReports, deviatingReports, Function.update, hji]
+        rfl
     have hmax : maxWelfareWithout deviatingReports i = maxWelfareWithout reports i := by
       simpa [deviatingReports] using maxWelfareWithout_update_self reports i s'
     rw [hreports, hmax]
@@ -311,7 +314,10 @@ theorem VCGMechanism_isDSIC :
     rw [VCGMechanism_quasiLinearUtility_eq_socialWelfare_sub_maxWelfareWithout]
     have hreports : Function.update truthfulReports i (trueTypes i) = truthfulReports := by
       funext j
-      by_cases hji : j = i <;> simp [truthfulReports, Function.update, hji]
+      by_cases hji : j = i
+      · simp [truthfulReports, Function.update, hji]
+      · simp [truthfulReports, Function.update, hji]
+        rfl
     have hmax : maxWelfareWithout truthfulReports i = maxWelfareWithout reports i := by
       simpa [truthfulReports] using maxWelfareWithout_update_self reports i (trueTypes i)
     rw [hreports, hmax]

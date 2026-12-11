@@ -208,6 +208,7 @@ def deviate {G : ExtensiveGame iota U} [(s : G.State) -> Fintype (G.Action s)]
     (beta' : G.BehaviorStrategy who) : G.BehaviorProfile :=
   Function.update beta who beta'
 
+set_option backward.isDefEq.respectTransparency false in
 @[simp]
 theorem deviate_same {G : ExtensiveGame iota U}
     [(s : G.State) -> Fintype (G.Action s)] [DecidableEq iota]
@@ -215,6 +216,7 @@ theorem deviate_same {G : ExtensiveGame iota U}
     beta.deviate who beta' who = beta' := by
   simp [deviate]
 
+set_option backward.isDefEq.respectTransparency false in
 @[simp]
 theorem deviate_of_ne {G : ExtensiveGame iota U}
     [(s : G.State) -> Fintype (G.Action s)] [DecidableEq iota]
@@ -370,6 +372,7 @@ theorem restrictReachableSubgame_liftReachableSubgame
   funext i s h hnonterminal
   simp [restrictReachableSubgame, liftReachableSubgame]
 
+set_option backward.isDefEq.respectTransparency false in
 /-- A reachable-subgame deviation can be lifted to an original-game deviation
 that changes the deviating player only below `root`. -/
 theorem restrictReachableSubgame_deviate_liftReachableSubgame
@@ -395,6 +398,7 @@ theorem actionProb_restrictSubgame {G : ExtensiveGame iota U}
   change beta.actionProb s a = beta.actionProb s a
   rfl
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Restricting a deviated behavior profile to a subgame is the same as
 restricting first and then applying the corresponding deviation inside the
 subgame. -/
@@ -512,6 +516,7 @@ noncomputable def expectedPayoff (G : ExtensiveGame iota Real)
     (beta : G.BehaviorProfile) (fuel : Nat) (who : iota) : Real :=
   expectedPayoffFrom beta G.init fuel who
 
+set_option backward.isDefEq.respectTransparency false in
 @[simp]
 theorem expectedPayoffFrom_restrictSubgame {G : ExtensiveGame iota Real}
     [(s : G.State) -> Fintype (G.Action s)]
@@ -586,6 +591,7 @@ def ReachedSubgamePayoffTransfer (G : ExtensiveGame iota Real)
             outside + scale *
               expectedPayoff (G.subgameAt root) (beta.restrictSubgame root) fuel who
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The payoff-transfer interface holds trivially for the root subgame. -/
 theorem ReachedSubgamePayoffTransfer.init
     (G : ExtensiveGame iota Real)
@@ -701,6 +707,7 @@ theorem IsBehaviorNashEq.toSubgamePerfect_of_isCompletelyMixed
   hNash.toSubgamePerfect_of_reachProb_pos
     (fun root => hbeta.reach_pos root) hpay
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Root-subgame special case of the restriction theorem.
 
 When the subgame root is the original initial state, no reach-probability
@@ -716,6 +723,9 @@ theorem IsBehaviorNashEq.restrictSubgame_init
     IsBehaviorNashEq (G.subgameAt G.init) (beta.restrictSubgame G.init) fuel := by
   intro who beta'
   have hglobal := hNash who beta'.liftSubgame
-  simpa [expectedPayoff, BehaviorProfile.restrictSubgame_deviate_liftSubgame] using hglobal
+  simp only [expectedPayoff]
+  rw [← BehaviorProfile.restrictSubgame_deviate_liftSubgame, expectedPayoffFrom_restrictSubgame,
+    expectedPayoffFrom_restrictSubgame]
+  exact hglobal
 
 end ExtensiveGame

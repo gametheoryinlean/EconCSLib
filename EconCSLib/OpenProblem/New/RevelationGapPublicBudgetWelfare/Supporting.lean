@@ -170,7 +170,7 @@ noncomputable section
 /-- Smooth public-budget revenue regularity adds monotone virtual value to welfare
 regularity [FH18, Definition 2.1]. Atomic extensions are not claimed. -/
 def PublicBudgetDistribution.IsSmoothRevenueRegular (F : PublicBudgetDistribution) : Prop :=
-  F.IsRegular ∧ NoAtoms F.measure ∧ ∃ density : ℝ → ℝ,
+  F.IsRegular ∧ NullSingletonClass F.measure ∧ ∃ density : ℝ → ℝ,
     (∀ x : ℝ, x ∈ Set.Ioo 0 F.supportUpper →
       HasDerivAt (fun t => (F.measure (Set.Iic t)).toReal) (density x) x ∧
         0 < density x) ∧

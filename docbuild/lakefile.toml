@@ -3,13 +3,14 @@ reservoir = false
 version = "0.1.0"
 packagesDir = "../.lake/packages"
 
-# External-linking doc-gen4 ported onto the v4.30.0 toolchain (matches EconCSLib).
+# External-linking doc-gen4 ported onto the v4.36.0 toolchain (matches EconCSLib).
 # It emits HTML only for EconCSLib's own modules; Mathlib / Lean-core references
 # resolve to the hosted mathlib4_docs site instead of being regenerated locally.
 [[require]]
 name = "doc-gen4"
 git = "https://github.com/gametheoryinlean/docgen.git"
-rev = "external-linking-v4.30.0"
+# Pin the tested external-linking-v4.36.0 commit, not a moving branch.
+rev = "686d0b918fb7cfe84d1c57e89a6718da71a0f97d"
 
 [[require]]
 name = "EconCSLib"

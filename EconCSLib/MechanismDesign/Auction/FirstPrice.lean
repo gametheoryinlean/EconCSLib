@@ -176,7 +176,7 @@ lemma game_eq_toStrategicGame (v : I → U) :
   congr 1
   funext b i
   simp [utility, winner]
-  split_ifs <;> rfl
+  split_ifs <;> simp_all
 
 /-- **No dominant strategy in first-price auctions** (mechanism design form).
 
@@ -195,12 +195,11 @@ theorem mechanism_not_isDSIC (ha : ∃ a : U, 0 < a) :
       (game (fun _ => (0 : U))).payoff b j := by
     intro b j
     simp only [MechanismWithTransfers.toStrategicGame, mechanism, game, utility, winner]
-    split_ifs <;> rfl
+    split_ifs <;> simp_all
   apply no_dominant_strategy (fun _ => (0 : U)) i (0 : U) ha
   unfold IsWeaklyDominant WeaklyDominates
   intro s' b
-  simp only [← key]
-  exact hDSIC (fun _ => (0 : U)) i s' b
+  exact (key _ _).symm.trans_le ((hDSIC (fun _ => (0 : U)) i s' b).trans_eq (key _ _))
 
 end FirstPrice
 

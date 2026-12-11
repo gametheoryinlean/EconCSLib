@@ -164,11 +164,13 @@ theorem kkm_closed_cover (hn : 0 < n)
     · exact ((continuous_apply j).comp continuous_subtype_val).add
         ((Metric.continuous_infDist_pt (F j)).comp continuous_subtype_val)
     · exact continuous_const.add
-        (continuous_finset_sum _ fun i _ =>
-          (Metric.continuous_infDist_pt (F i)).comp continuous_subtype_val)
-    · intro x; linarith [hD_pos x.1 x.2]
+        (show Continuous fun x : stdSimplex ℝ (Fin n) => D x.1 from
+          continuous_finsetSum _ fun i _ =>
+            (Metric.continuous_infDist_pt (F i)).comp continuous_subtype_val)
+    · intro x; exact (show (0 : ℝ) < 1 + D x.1 by linarith [hD_pos x.1 x.2]).ne'
   -- Apply Brouwer's fixed-point theorem.
-  obtain ⟨x₀, hfp⟩ := Brouwer (n := ⟨n, hn⟩) g hg_cont
+  obtain ⟨x₀, hfp⟩ : ∃ x₀ : stdSimplex ℝ (Fin n), g x₀ = x₀ :=
+    Brouwer (n := ⟨n, hn⟩) g hg_cont
   -- Extract the coordinate equation from the fixed point.
   have hfp_coord : ∀ j : Fin n,
       (x₀.1 j + Metric.infDist x₀.1 (F j)) / (1 + D x₀.1) = x₀.1 j := by

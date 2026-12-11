@@ -177,9 +177,9 @@ noncomputable def game (v : I → U) : StrategicGame I U where
   Truthful bidding is a weakly dominant strategy in the second-price auction. -/
 theorem truthful_weakly_dominant (v : I → U) (i : I) :
     IsWeaklyDominant (game v) i (v i) := by
-  intro s' b
+  intro (s' : U) (b : I → U)
   simpa [game, StrategicGame.deviate, Function.update_idem] using
-    valuation_is_dominant v i (StrategicGame.deviate b i s')
+    valuation_is_dominant v i (Function.update b i s')
 
 /-! ### Mechanism design formulation -/
 
@@ -208,8 +208,9 @@ lemma game_eq_toStrategicGame (v : I → U) :
   congr 1
   funext b i
   simp [utility, winner, secondPrice]
-  split_ifs <;> rfl
+  split_ifs <;> simp_all
 
+set_option backward.isDefEq.respectTransparency false in
 /-- **Vickrey's Theorem** (mechanism design form):
   The second-price auction satisfies dominant-strategy incentive compatibility.
 

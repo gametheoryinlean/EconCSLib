@@ -164,7 +164,7 @@ private lemma feasible_nonempty [DecidableEq G]
   -- Since `allGoods` itself satisfies the condition, the set is nonempty.
   use allGoods
   simp
-  convert Finset.sum_nonneg fun g _ => hnn₀ g using 1
+  exact Finset.sum_nonneg fun g _ => hnn₀ g
 
 private lemma optimal_exists [DecidableEq G]
     (w : AdditiveValuation (Fin 2) G) (hnn₀ : ∀ g, 0 ≤ w.weight 0 g)

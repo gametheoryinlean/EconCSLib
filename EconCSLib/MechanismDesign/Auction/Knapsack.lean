@@ -310,7 +310,7 @@ theorem welfareMaximizingMechanism_isDSIC
     (A : KnapsackAuction I ℝ) (hW : 0 ≤ A.totalCapacity) :
     (A.welfareMaximizingMechanism hW).IsDSIC := by
   simpa [welfareMaximizingMechanism, welfareMaximizingPaymentRule,
-    welfareMaximizingAllocationRule] using
+    welfareMaximizingAllocationRule, SingleParameterMechanism.withMyersonPayment] using
     (SingleParameterMechanism.withMyersonPayment_isDSIC_of_isMonotone
       (x := A.welfareMaximizingAllocationRule hW)
       (A.welfareMaximizingAllocationRule_isMonotone hW))

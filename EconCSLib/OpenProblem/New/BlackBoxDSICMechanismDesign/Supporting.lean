@@ -151,6 +151,7 @@ namespace EconCSLib.OpenProblem.New.EconCSBench.BlackBoxDSICMechanismDesign
 open WordRAM.FiniteData
 open MeasureTheory ProbabilityTheory
 
+set_option backward.isDefEq.respectTransparency false in
 inductive ExternalOperation
   | algorithmSample
   | priorSample
@@ -587,8 +588,8 @@ theorem FixedRealSampleLaw.nonempty {n : ℕ} (O : RealOracle n) :
     fun sample => (fun serial => sample (.prior serial), fun serial => sample (.bit serial))
   have packMeasurable : Measurable pack := by
     apply Measurable.prodMk
-    · exact measurable_pi_lambda _ (fun serial => measurable_pi_apply (RealRandomSource.prior serial))
-    · exact measurable_pi_lambda _ (fun serial => measurable_pi_apply (RealRandomSource.bit serial))
+    · exact Measurable.of_eval (fun serial => measurable_pi_apply (RealRandomSource.prior serial))
+    · exact Measurable.of_eval (fun serial => measurable_pi_apply (RealRandomSource.bit serial))
   have observeMeasurable : ∀ source,
       Measurable (fun tape : RealSampleTape n => RealRandomSource.observe source tape) := by
     intro source
@@ -597,7 +598,7 @@ theorem FixedRealSampleLaw.nonempty {n : ℕ} (O : RealOracle n) :
     | bit serial => exact (measurable_pi_apply serial).comp measurable_snd
   let law := (Measure.infinitePi marginal).map pack
   have lawProbability : IsProbabilityMeasure law :=
-    Measure.isProbabilityMeasure_map packMeasurable.aemeasurable
+    (Measure.isProbabilityMeasure_map_iff packMeasurable.aemeasurable).2 inferInstance
   letI : IsProbabilityMeasure law := lawProbability
   have lawMarginal : ∀ source,
       law.map (fun tape => RealRandomSource.observe source tape) = marginal source := by
@@ -614,7 +615,7 @@ theorem FixedRealSampleLaw.nonempty {n : ℕ} (O : RealOracle n) :
     rw [iIndepFun_iff_map_fun_eq_infinitePi_map observeMeasurable]
     simp_rw [lawMarginal]
     dsimp [law]
-    rw [Measure.map_map (measurable_pi_lambda _ observeMeasurable) packMeasurable]
+    rw [Measure.map_map (Measurable.of_eval observeMeasurable) packMeasurable]
     have inverse : (fun tape source => RealRandomSource.observe source tape) ∘ pack = id := by
       funext sample source
       cases source <;> rfl
@@ -671,11 +672,11 @@ theorem FixedRealSampleLaw.measure_eq {n : ℕ} {O : RealOracle n}
   let observe : RealSampleTape n → (source : RealRandomSource) → source.Value n :=
     fun tape source => RealRandomSource.observe source tape
   have observeMeasurable : Measurable observe :=
-    measurable_pi_lambda _ (fun source => measurable_observe source)
+    Measurable.of_eval (fun source => measurable_observe source)
   have packMeasurable : Measurable (packRealSources (n := n)) := by
     apply Measurable.prodMk
-    · exact measurable_pi_lambda _ (fun serial => measurable_pi_apply (RealRandomSource.prior serial))
-    · exact measurable_pi_lambda _ (fun serial => measurable_pi_apply (RealRandomSource.bit serial))
+    · exact Measurable.of_eval (fun serial => measurable_pi_apply (RealRandomSource.prior serial))
+    · exact Measurable.of_eval (fun serial => measurable_pi_apply (RealRandomSource.bit serial))
   have leftLaw := (iIndepFun_iff_map_fun_eq_infinitePi_map
     (fun source => measurable_observe (n := n) source)).mp L.independent
   have rightLaw := (iIndepFun_iff_map_fun_eq_infinitePi_map

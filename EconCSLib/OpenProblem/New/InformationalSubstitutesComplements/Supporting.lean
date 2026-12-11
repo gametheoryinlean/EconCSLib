@@ -319,7 +319,7 @@ theorem convexScore_continuousOn_positive {E : Type*} [Fintype E] [Nonempty E]
     unfold simplexProjection
     fun_prop
   have C_open : IsOpen C := by
-    simpa only [C, setOf_forall] using isOpen_iInter_of_finite
+    simpa only [C, setOf_forall, Function.comp_def] using isOpen_iInter_of_finite
       (fun i : E => isOpen_lt continuous_const ((continuous_apply i).comp projection_continuous))
   have C_convex : Convex ℝ C := by
     intro x hx y hy a b ha hb hab i
@@ -431,6 +431,8 @@ private theorem supportFace_measurableSet {E : Type*} [Fintype E]
   classical
   have simplex_measurable : MeasurableSet {p : E → ℝ | IsProbabilityVector p} :=
     (isClosed_stdSimplex ℝ E).measurableSet
+  change MeasurableSet ({p : E → ℝ | IsProbabilityVector p} ∩
+    {p | ∀ e, e ∈ s ↔ 0 < p e})
   apply simplex_measurable.inter
   have each (e : E) : MeasurableSet {p : E → ℝ | e ∈ s ↔ 0 < p e} := by
     by_cases inside : e ∈ s
@@ -441,7 +443,6 @@ private theorem supportFace_measurableSet {E : Type*} [Fintype E]
   convert MeasurableSet.iInter each using 1
   ext p
   simp
-  rfl
 
 /-- A finite convex score, set to zero off the simplex, is Borel measurable. Arbitrary
 off-simplex values of the original total function are not constrained. -/
@@ -457,6 +458,9 @@ theorem convexScore_measurable_on_simplex {E : Type*} [Fintype E]
       using 1
     funext p
     simp [Set.piecewise, supportFace]
+    split_ifs with hp
+    · exact if_pos hp
+    · exact if_neg hp
   have decomposition (p : E → ℝ) :
       (∑ s : Finset E, piece s p) = (stdSimplex ℝ E).indicator G p := by
     change (∑ s : Finset E, piece s p) = if IsProbabilityVector p then G p else 0
@@ -1249,7 +1253,9 @@ private theorem rnDeriv_finsetSum {X State : Type*} [MeasurableSpace X]
     (∑ e ∈ s, μ e).rnDeriv ν =ᵐ[ν] fun x => ∑ e ∈ s, (μ e).rnDeriv ν x := by
   classical
   induction s using Finset.induction_on with
-  | empty => simpa only [Finset.sum_empty, Pi.zero_apply] using Measure.rnDeriv_zero ν
+  | empty =>
+      simp only [Finset.sum_empty]
+      exact Measure.rnDeriv_zero ν
   | @insert e s not_mem ih =>
       simp only [Finset.sum_insert not_mem]
       filter_upwards [Measure.rnDeriv_add (μ e) (∑ e ∈ s, μ e) ν, ih] with x hadd hsum
@@ -1322,7 +1328,6 @@ theorem signalProfileProbability_le_observationProbability (S : Finset Index)
     (Finset.single_le_sum (s := Finset.univ) (a := input)
       (f := fun b => if SameOn S input b then source.jointPrior.val (e, b) else 0)
       (fun b _ => by
-        dsimp only
         split_ifs
         · exact source.jointPrior.property.1 (e, b)
         · exact le_rfl)
@@ -1793,6 +1798,7 @@ def groupReportMeasure (S : Finset Index) (d : GeneralSignalDisclosure Index Sig
     (x : SignalProfile Index Signal) : Measure d.Output :=
   ENNReal.ofReal (groupPriorMass source S x) • wholeFactorKernel source S d upper x
 
+set_option backward.isDefEq.respectTransparency false in
 instance groupReportMeasure_isFinite (S : Finset Index) (d : GeneralSignalDisclosure Index Signal)
     (upper : IsGeneralBlackwellBelowOn source d (generalWholeSignalDisclosure S))
     (x : SignalProfile Index Signal) : IsFiniteMeasure (groupReportMeasure source S d upper x) := by
@@ -1917,6 +1923,7 @@ def groupPosterior (S : Finset Index) (d : GeneralSignalDisclosure Index Signal)
     (output : d.Output) (x : SignalProfile Index Signal) : ℝ :=
   ((groupReportMeasure source S d upper x).rnDeriv (generalDisclosureMeasure source d) output).toReal
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Grouped posterior vectors are normalized almost everywhere. -/
 theorem groupPosterior_isProbabilityVector_ae (S : Finset Index)
     (d : GeneralSignalDisclosure Index Signal)
@@ -1924,7 +1931,8 @@ theorem groupPosterior_isProbabilityVector_ae (S : Finset Index)
     ∀ᵐ output ∂generalDisclosureMeasure source d,
       IsProbabilityVector (groupPosterior source S d upper output) := by
   have h := rnPosterior_isProbabilityVector_ae (groupReportMeasure source S d upper)
-  simpa only [sum_groupReportMeasure, groupPosterior] using h
+  rw [sum_groupReportMeasure] at h
+  exact h
 
 /-- Null grouped-prior coordinates are null in the grouped posterior almost everywhere. -/
 theorem groupPosterior_supported_ae (S : Finset Index)
@@ -1942,6 +1950,7 @@ theorem groupPosterior_supported_ae (S : Finset Index)
     simp only [h, Pi.zero_apply, ENNReal.toReal_zero]
   · exact Filter.Eventually.of_forall (fun _ h => (hx h).elim)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Bayes plausibility for the grouped S-observation. -/
 theorem integral_groupPosterior (S : Finset Index) (d : GeneralSignalDisclosure Index Signal)
     (upper : IsGeneralBlackwellBelowOn source d (generalWholeSignalDisclosure S))
@@ -2564,6 +2573,7 @@ theorem maskedSignalProfile_subset_comp (C S : Finset Index) (subset : C ⊆ S)
   · simp [maskedSignalProfile, hi, subset hi]
   · simp [maskedSignalProfile, hi]
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The grouped posterior is supported in one recovered C-fiber almost everywhere. -/
 theorem groupPosterior_recovers_whole (C S : Finset Index) (subset : C ⊆ S)
     (d : GeneralSignalDisclosure Index Signal)
@@ -2592,14 +2602,13 @@ theorem groupPosterior_recovers_whole (C S : Finset Index) (subset : C ⊆ S)
         (h input hi).symm
       rw [groupReportMeasure, Measure.comp_smul, hrow, hc]
       rw [← hix, maskedSignalProfile_subset_comp C S subset input]
-      rfl
     · have hz : ENNReal.ofReal (groupPriorMass source S x) = 0 :=
         ENNReal.ofReal_eq_zero.mpr (le_of_not_gt hx)
       simp [groupReportMeasure, hz]
-      rfl
   have hfiber := posterior_single_fiber_of_comp_eq_dirac (groupReportMeasure source S d upper)
     κ (maskedSignalProfile C) (fun x => ENNReal.ofReal (groupPriorMass source S x)) recovered
-  simpa only [sum_groupReportMeasure, groupPosterior] using hfiber
+  rw [sum_groupReportMeasure] at hfiber
+  exact hfiber
 
 end
 end EconCSLib.OpenProblem.New.EconCSBench.InformationalSubstitutesComplements.FiniteWitness
@@ -3282,7 +3291,7 @@ def GeneralSignalDisclosure.relabel (d : GeneralSignalDisclosure Index Signal)
   kernel := fun input => (d.kernel input).map labels
   kernel_isProbability := fun input => by
     letI := d.kernel_isProbability input
-    exact Measure.isProbabilityMeasure_map labels.measurable.aemeasurable
+    exact (Measure.isProbabilityMeasure_map_iff labels.measurable.aemeasurable).2 inferInstance
 
 private theorem relabeled_kernel_comp {A B C D : Type*}
     [MeasurableSpace A] [MeasurableSpace B] [MeasurableSpace C] [MeasurableSpace D]
@@ -3299,6 +3308,7 @@ private theorem relabeled_kernel_comp {A B C D : Type*}
 variable {State : Type w} [Fintype State]
   (source : FiniteBayesianInformation State Index Signal)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Conjugating the garbling proves that the support-relative order ignores report labels. -/
 theorem isGeneralBlackwellBelowOn_relabel_iff
     (less more : GeneralSignalDisclosure Index Signal)
@@ -3307,7 +3317,10 @@ theorem isGeneralBlackwellBelowOn_relabel_iff
     IsGeneralBlackwellBelowOn source (less.relabel lessLabels) (more.relabel moreLabels) ↔
       IsGeneralBlackwellBelowOn source less more := by
   constructor
-  · rintro ⟨κ, hκ, h⟩
+  · change (∃ garbling : Kernel Z Y, IsMarkovKernel garbling ∧
+      ∀ input, 0 < signalProfileProbability source input →
+        (less.kernel input).map lessLabels = garbling ∘ₘ (more.kernel input).map moreLabels) → _
+    rintro ⟨κ, hκ, h⟩
     letI := hκ
     refine ⟨(κ.comap moreLabels moreLabels.measurable).map lessLabels.symm,
       Kernel.IsMarkovKernel.map _ lessLabels.symm.measurable, ?_⟩
@@ -3339,7 +3352,8 @@ theorem generalDisclosureStateMeasure_relabel (d : GeneralSignalDisclosure Index
       (generalDisclosureStateMeasure source d e).map labels := by
   classical
   simp only [generalDisclosureStateMeasure, GeneralSignalDisclosure.relabel,
-    Measure.map_finset_sum labels.measurable.aemeasurable, Measure.map_smul]
+    Measure.map_finset_sum labels.measurable.aemeasurable,
+    Measure.map_smul _ labels.measurable.aemeasurable]
   rfl
 
 /-- The report marginal is pushed forward as well. -/
@@ -3394,7 +3408,8 @@ theorem generalDisclosureWithWholeStateMeasure_relabel (B : Finset Index)
   rw [Measure.map_finset_sum labels.measurable.aemeasurable]
   apply Finset.sum_congr rfl
   intro input _
-  split_ifs <;> simp only [GeneralSignalDisclosure.relabel, Measure.map_smul, Measure.map_zero]
+  split_ifs <;> simp only [GeneralSignalDisclosure.relabel,
+    Measure.map_smul _ labels.measurable.aemeasurable, Measure.map_zero]
     <;> rfl
 
 /-- The joint whole-observation/report law is pushed forward in the report coordinate. -/

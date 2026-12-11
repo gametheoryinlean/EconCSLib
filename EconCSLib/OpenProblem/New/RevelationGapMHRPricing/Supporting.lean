@@ -98,7 +98,7 @@ def ValueDistribution.cdf (F : ValueDistribution) (x : ℝ) : ℝ :=
 /-- Continuous positive-density regularity on the interior quantiles [FHL21, Section 2].
 This named smooth subclass is not a definition of all possible atomic regular priors. -/
 def ValueDistribution.IsSmoothRegular (F : ValueDistribution) : Prop :=
-  NoAtoms F.measure ∧ ∃ density : ℝ → ℝ,
+  NullSingletonClass F.measure ∧ ∃ density : ℝ → ℝ,
     (∀ x : ℝ, 0 < F.cdf x → 0 < F.saleProbability x →
       HasDerivAt F.cdf (density x) x ∧ 0 < density x) ∧
     MonotoneOn (fun x => x - F.saleProbability x / density x)

@@ -83,7 +83,7 @@ private lemma map_univ_eq (μ : Measure I) :
     bounded support: the CDF of e.g. a Gaussian is always strictly positive and never
     reaches its total mass. This is kept private and used to prove the public unit-interval
     version below by pushing forward along `Subtype.val`. -/
-private lemma cut_exists_real (μ : Measure ℝ) [IsFiniteMeasure μ] [NoAtoms μ]
+private lemma cut_exists_real (μ : Measure ℝ) [IsFiniteMeasure μ] [NullSingletonClass μ]
     (c : ℝ) (hc_pos : 0 < c) (hc_lt : c < (μ Set.univ).toReal) :
     ∃ t : ℝ, (μ (Set.Iic t)).toReal = c := by
   -- ── CDF f and its properties ────────────────────────────────────────────────
@@ -106,7 +106,8 @@ private lemma cut_exists_real (μ : Measure ℝ) [IsFiniteMeasure μ] [NoAtoms �
         ext x; simp only [mem_iInter, mem_Iic, mem_empty_iff_false, iff_false]
         exact fun h => absurd (h (x - 1)) (by linarith)
       simp only [h_empty, measure_empty] at h0; exact h0
-    simpa using (ENNReal.continuousAt_toReal ENNReal.zero_ne_top).tendsto.comp h_conv
+    simpa [f, Function.comp_def] using
+      (ENNReal.continuousAt_toReal ENNReal.zero_ne_top).tendsto.comp h_conv
   have hf_cont : Continuous f := cdfRealContinuous μ
   -- ── IVT: c ∈ (0, M) lies in the range of f ──────────────────────────────────
   have h₁ : ∃ a, f a ≤ c :=
@@ -121,14 +122,14 @@ private lemma cut_exists_real (μ : Measure ℝ) [IsFiniteMeasure μ] [NoAtoms �
 
     This is the analytic step used by the Dubins–Spanier moving-knife argument in its
     standard unit-interval formulation. -/
-lemma cut_exists (μ : Measure I) [IsFiniteMeasure μ] [NoAtoms μ]
+lemma cut_exists (μ : Measure I) [IsFiniteMeasure μ] [NullSingletonClass μ]
     (c : ℝ) (hc_pos : 0 < c) (hc_lt : c < (μ Set.univ).toReal) :
     ∃ t : I, (μ (Set.Iic t)).toReal = c := by
   let ν : Measure ℝ := μ.map Subtype.val
   haveI : IsFiniteMeasure ν := by
     dsimp [ν]
     infer_instance
-  haveI : NoAtoms ν := noAtomsMapSubtypeVal μ
+  haveI : NullSingletonClass ν := noAtomsMapSubtypeVal μ
   have hc_lt' : c < (ν Set.univ).toReal := by
     simpa [ν, map_univ_eq] using hc_lt
   obtain ⟨t, ht⟩ := cut_exists_real ν c hc_pos hc_lt'
@@ -222,7 +223,7 @@ private lemma ennreal_prop_step (n : ℕ) (hn : 0 < n) (P : ENNReal) (Q : ENNRea
 private def DubinsSpanierProp (n : ℕ) : Prop :=
   ∀ (μ : Fin n → Measure I),
     (∀ i, IsFiniteMeasure (μ i)) →
-    (∀ i, NoAtoms (μ i)) →
+    (∀ i, NullSingletonClass (μ i)) →
     ∃ A : Allocation (Fin n) I,
       IsAllocation A ∧ IsProportional n (MeasureValuation μ) A
 
@@ -321,7 +322,7 @@ private lemma ds_step (n : ℕ) (hn : 0 < n) (ih : DubinsSpanierProp n) :
     fun j => (μ (i_star.succAbove j)).restrict (Set.Ioi (t i_star))
   haveI hfin_rem : ∀ j : Fin n, IsFiniteMeasure (μ_rem j) :=
     fun j => inferInstance
-  haveI hnoatoms_rem : ∀ j : Fin n, NoAtoms (μ_rem j) := fun j => inferInstance
+  haveI hnoatoms_rem : ∀ j : Fin n, NullSingletonClass (μ_rem j) := fun j => inferInstance
   -- Apply IH to get a proportional allocation A_rem of the right remainder for n agents
   obtain ⟨A_rem, hA_rem, hprop_rem⟩ :=
     ih μ_rem (fun j => hfin_rem j) (fun j => hnoatoms_rem j)
@@ -413,15 +414,15 @@ private lemma dubinsSpanierFin : ∀ (n : ℕ), 0 < n → DubinsSpanierProp n :=
 /-- **Dubins–Spanier**: proportional allocations always exist for n ≥ 1 agents with
     non-atomic finite measures on `[0,1]`.
 
-    For any n ≥ 1 agents `(μ : Fin n → Measure I)` with `IsFiniteMeasure` and `NoAtoms`,
-    there is a complete measurable partition `A` of `[0,1]` such that every agent `i` values their
-    piece A i at at least `1/n` of the whole cake:
+    For any n ≥ 1 agents `(μ : Fin n → Measure I)` with `IsFiniteMeasure` and
+    `NullSingletonClass`, there is a complete measurable partition `A` of `[0,1]` such that
+    every agent `i` values their piece A i at at least `1/n` of the whole cake:
 
     `∀ i, μ i Set.univ ≤ n · μ i (A i)`.
 
     **Proof**: induction on n using `ds_one` (base) and `ds_step` (inductive step). -/
 theorem dubinsSpanierProportional (n : ℕ) (hn : 0 < n)
-    (μ : Fin n → Measure I) [∀ i, IsFiniteMeasure (μ i)] [∀ i, NoAtoms (μ i)] :
+    (μ : Fin n → Measure I) [∀ i, IsFiniteMeasure (μ i)] [∀ i, NullSingletonClass (μ i)] :
     ∃ A : Allocation (Fin n) I,
       IsAllocation A ∧ IsProportional n (MeasureValuation μ) A :=
   dubinsSpanierFin n hn μ (fun _ => inferInstance) (fun _ => inferInstance)
@@ -429,7 +430,7 @@ theorem dubinsSpanierProportional (n : ℕ) (hn : 0 < n)
 /-- Bundled-instance form of Dubins-Spanier proportional existence. -/
 theorem dubinsSpanier_exists_proportional_allocation (n : ℕ) (hn : 0 < n)
     (M : MeasureInstance (Fin n) I)
-    [∀ i, IsFiniteMeasure (M.measure i)] [∀ i, NoAtoms (M.measure i)] :
+    [∀ i, IsFiniteMeasure (M.measure i)] [∀ i, NullSingletonClass (M.measure i)] :
     ∃ A : Allocation (Fin n) I,
       IsAllocation A ∧ M.IsProportional n A :=
   dubinsSpanierProportional n hn M.measure
@@ -438,7 +439,7 @@ theorem dubinsSpanier_exists_proportional_allocation (n : ℕ) (hn : 0 < n)
     proportional allocations supplied by the constructive existence proof. -/
 noncomputable def dubinsSpanierRule (n : ℕ) (hn : 0 < n)
     (M : MeasureInstance (Fin n) I)
-    [∀ i, IsFiniteMeasure (M.measure i)] [∀ i, NoAtoms (M.measure i)] :
+    [∀ i, IsFiniteMeasure (M.measure i)] [∀ i, NullSingletonClass (M.measure i)] :
     {A : Allocation (Fin n) I // IsAllocation A} :=
   let A := Classical.choose (dubinsSpanier_exists_proportional_allocation n hn M)
   ⟨A, (Classical.choose_spec (dubinsSpanier_exists_proportional_allocation n hn M)).1⟩
@@ -446,7 +447,7 @@ noncomputable def dubinsSpanierRule (n : ℕ) (hn : 0 < n)
 /-- The bundled Dubins-Spanier rule is proportional. -/
 theorem dubinsSpanierRule_isProportional (n : ℕ) (hn : 0 < n)
     (M : MeasureInstance (Fin n) I)
-    [∀ i, IsFiniteMeasure (M.measure i)] [∀ i, NoAtoms (M.measure i)] :
+    [∀ i, IsFiniteMeasure (M.measure i)] [∀ i, NullSingletonClass (M.measure i)] :
     M.IsProportional n (dubinsSpanierRule n hn M).1 := by
   unfold dubinsSpanierRule
   exact (Classical.choose_spec (dubinsSpanier_exists_proportional_allocation n hn M)).2

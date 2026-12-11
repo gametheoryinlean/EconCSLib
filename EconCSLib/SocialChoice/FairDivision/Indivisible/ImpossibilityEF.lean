@@ -63,8 +63,7 @@ theorem ef_impossible_two_agents_one_good {G : Type*}
   -- The good g must lie in some agent's bundle (completeness).
   have hg : g ∈ univ.biUnion A := by
     rw [← hA.complete]; exact mem_singleton_self g
-  rw [mem_biUnion] at hg
-  obtain ⟨i, _, hgi⟩ := hg
+  obtain ⟨i, _, hgi⟩ := mem_biUnion.1 hg
   -- Every agent's bundle is a subset of {g} (from completeness).
   have hsubset : ∀ j : Fin 2, A j ⊆ {g} := by
     intro j x hx

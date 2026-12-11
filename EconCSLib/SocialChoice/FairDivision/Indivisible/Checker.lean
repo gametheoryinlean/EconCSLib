@@ -60,6 +60,7 @@ theorem isEnvyFree_iff [Fintype N]
 
 /-! ### EF1 reflection -/
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Noncomputable EF1 Boolean reflection helper.
     Returns `true` iff `A` is envy-free up to one good under valuation `v`. -/
 noncomputable def isEF1 [Fintype N] [DecidableEq N] [DecidableEq G]

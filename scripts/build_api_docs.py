@@ -3,7 +3,7 @@
 
 Mirrors the steps in ``.github/workflows/docs.yml`` for local use. The docs are
 produced by ``doc-gen4`` via the nested ``docbuild/`` project, which pulls the
-``external-linking-v4.30.0`` branch of the ``gametheoryinlean/docgen`` fork and
+``external-linking-v4.36.0`` pinned port in the ``gametheoryinlean/docgen`` fork and
 emits HTML only for EconCSLib's own modules (Mathlib / Lean-core references link
 out to the hosted mathlib4_docs site). See ``docs/maintainers/api-docs.md`` for the full
 design.
@@ -52,6 +52,8 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+
+from check_api_docs import check_docbuild_locks, check_docs
 
 # Project repo root (this file lives in <repo>/scripts/)
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -109,6 +111,8 @@ def step_build(*, do_update: bool, cache_get: bool, clean: bool = True) -> None:
             env={"MATHLIB_NO_CACHE_ON_UPDATE": "1"},
         )
 
+    check_docbuild_locks(REPO_ROOT)
+
     if clean:
         # Purge the doc cache so doc-gen4 regenerates HTML from the *current*
         # oleans. Without this, lake can "Replay" a stale `:docs` target — the
@@ -116,13 +120,18 @@ def step_build(*, do_update: bool, cache_get: bool, clean: bool = True) -> None:
         # upstream oleans change — silently publishing outdated docs while
         # `--deploy` reports "no changes". See issue tracker.
         doc_build = DOCBUILD / ".lake" / "build"
-        for stale in ("doc", "doc-data", "doc-manifest.json"):
+        # v4.36 also persists analyzed declarations in SQLite. Deleting only
+        # the HTML and marker files can retain obsolete modules/declarations.
+        for stale in (
+            "doc", "doc-data", "doc-manifest.json", "api-docs.db",
+            "api-docs.db-wal", "api-docs.db-shm", "api-docs.db-journal",
+        ):
             target = doc_build / stale
             if target.is_dir():
-                shutil.rmtree(target, ignore_errors=True)
+                shutil.rmtree(target)
             elif target.exists():
                 target.unlink()
-        print("[clean] purged stale doc cache (doc / doc-data / doc-manifest.json)")
+        print("[clean] purged stale HTML, marker files, and SQLite documentation database")
 
     run(
         ["lake", "build", "EconCSLib:docs"],
@@ -133,8 +142,8 @@ def step_build(*, do_update: bool, cache_get: bool, clean: bool = True) -> None:
     if not (DOC_OUT / "index.html").exists():
         sys.exit(f"build finished but {DOC_OUT / 'index.html'} is missing")
 
-    pages = len(list(DOC_OUT.glob("EconCSLib/**/*.html"))) + 1  # + EconCSLib.html
-    print(f"\n[ok] docs built at {DOC_OUT}  ({pages} EconCSLib pages)")
+    print(f"\n[ok] docs built at {DOC_OUT}")
+    print(f"[ok] {check_docs(DOC_OUT.parent)}")
 
 
 def step_serve(port: int) -> None:
@@ -148,6 +157,8 @@ def step_deploy(source_sha: str, *, dry_run: bool) -> None:
     if not (DOC_OUT / "index.html").exists():
         sys.exit(f"nothing to deploy: {DOC_OUT} is empty (run a build first)")
 
+    # Also enforce verification for --no-build --deploy.
+    print(f"[ok] {check_docs(DOC_OUT.parent)}")
     publish_dir = Path(tempfile.mkdtemp(prefix="econcslib-doc-publish-"))
     print(f"[deploy] working dir: {publish_dir}")
 

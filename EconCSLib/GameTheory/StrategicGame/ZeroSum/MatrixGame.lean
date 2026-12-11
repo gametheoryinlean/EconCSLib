@@ -179,7 +179,7 @@ end LayerThreeSup
 
 These theorems carry the actual content of the von Neumann minimax
 theorem and are proved by aliasing the simplified-Loomis development in
-[`MinimaxLoomis`](MinimaxLoomis.lean). The Loomis proof uses ℝ-specific
+[`MinimaxLoomis`](##EconCSLib.Math.Minimax.MinimaxLoomis). The Loomis proof uses ℝ-specific
 compactness / continuity, so the theorems are pinned to ℝ even though
 their statements (via `maximin` / `minimax` above) make sense over any
 order-complete linearly ordered field. -/

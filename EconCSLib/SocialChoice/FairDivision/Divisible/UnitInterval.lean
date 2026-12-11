@@ -7,7 +7,7 @@ import EconCSLib.SocialChoice.FairDivision.Divisible.Instance
 import Mathlib.Data.ENNReal.Real
 import Mathlib.MeasureTheory.Constructions.UnitInterval
 import Mathlib.MeasureTheory.Measure.MeasureSpace
-import Mathlib.MeasureTheory.Measure.Typeclasses.NoAtoms
+import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 import Mathlib.Topology.Order.IsLUB
 import Mathlib.Topology.Order.LeftRightLim
 import Mathlib.Topology.Order.OrderClosed
@@ -32,8 +32,8 @@ namespace Divisible
 
 /-- Non-atomicity is preserved when a measure on the unit interval is pushed forward along
     the subtype inclusion into `ℝ`. -/
-instance noAtomsMapSubtypeVal (μ : Measure I) [NoAtoms μ] :
-    NoAtoms (μ.map Subtype.val) where
+instance noAtomsMapSubtypeVal (μ : Measure I) [NullSingletonClass μ] :
+    NullSingletonClass (μ.map Subtype.val) where
   measure_singleton x := by
     rw [Measure.map_apply measurable_subtype_coe (measurableSet_singleton x)]
     exact Set.Subsingleton.measure_zero
@@ -43,7 +43,7 @@ instance noAtomsMapSubtypeVal (μ : Measure I) [NoAtoms μ] :
       μ
 
 /-- The CDF `t ↦ (ν (Iic t)).toReal` is continuous for a non-atomic finite measure on `ℝ`. -/
-lemma cdfRealContinuous (ν : Measure ℝ) [IsFiniteMeasure ν] [NoAtoms ν] :
+lemma cdfRealContinuous (ν : Measure ℝ) [IsFiniteMeasure ν] [NullSingletonClass ν] :
     Continuous (fun t : ℝ => (ν (Set.Iic t)).toReal) := by
   have hf_mono : Monotone (fun t : ℝ => (ν (Set.Iic t)).toReal) := fun a b hab =>
     (ENNReal.toReal_le_toReal (measure_ne_top _ _) (measure_ne_top _ _)).mpr

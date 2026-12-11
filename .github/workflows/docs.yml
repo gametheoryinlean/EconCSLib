@@ -3,13 +3,15 @@ name: Deploy API docs
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: docs-deploy
+  group: docs-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -31,7 +33,7 @@ jobs:
             ~/.elan
             .lake
             docbuild/.lake
-          key: ${{ runner.os }}-docs-lake-${{ hashFiles('lean-toolchain', 'lakefile.toml', 'docbuild/lakefile.toml') }}
+          key: ${{ runner.os }}-docs-lake-${{ hashFiles('lean-toolchain', 'lakefile.toml', 'lake-manifest.json', 'docbuild/lean-toolchain', 'docbuild/lakefile.toml', 'docbuild/lake-manifest.json') }}
 
       - name: Fetch Mathlib cache
         run: lake exe cache get
@@ -39,22 +41,27 @@ jobs:
       - name: Build EconCSLib
         run: lake build
 
-      # doc-gen4 (external-linking fork) lives in docbuild/; resolve it against
-      # the shared package cache, then generate HTML for EconCSLib's own modules.
-      - name: Resolve docbuild deps
-        working-directory: docbuild
-        run: MATHLIB_NO_CACHE_ON_UPDATE=1 lake update doc-gen4
+      # The wrapper resolves the pinned generator, removes stale HTML/SQLite
+      # data, and builds the same documentation locally and in CI.
+      - name: Test API docs verifier
+        run: python3 -m unittest discover -s tests -p test_check_api_docs.py
 
-      - name: Build docs
+      - name: Build and verify API docs
+        run: python3 scripts/build_api_docs.py
+
+      - name: Verify committed Lake lockfiles are unchanged
+        run: git diff --exit-code -- lean-toolchain lake-manifest.json docbuild/lean-toolchain docbuild/lake-manifest.json
+
+      - name: Test generator external linking
         working-directory: docbuild
-        env:
-          LEAN_ABORT_ON_PANIC: "1"
-        run: lake build EconCSLib:docs
+        run: lake env lean ../.lake/packages/doc-gen4/test/ExternalLinking.lean
 
       - name: Stage repo README into the published site
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         run: cp docbuild/econcslib_doc-README.md docbuild/.lake/build/doc/README.md
 
       - name: Deploy to econcslib_doc
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: peaceiris/actions-gh-pages@v4
         with:
           deploy_key: ${{ secrets.ECONCSLIB_DOC_DEPLOY_KEY }}

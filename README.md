@@ -29,7 +29,7 @@ lake build
 lake build EconCSLib.Examples
 ```
 
-**Lean version:** `leanprover/lean4:v4.30.0`
+**Lean version:** `leanprover/lean4:v4.36.0`
 
 Import the stable library surface with:
 

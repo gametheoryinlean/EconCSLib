@@ -60,12 +60,12 @@ theorem play_at_one :
 complete history. -/
 theorem play_stutters_forever (offset : ℕ) :
     play.historyAt (1 + offset) = terminalHistory := by
-  rw [play.at_add_eq_of_terminal 1 (by simpa using terminal_isTerminal)]
+  rw [play.at_add_eq_of_terminal 1 (by simpa [terminalHistory] using terminal_isTerminal)]
   exact play_at_one
 
 theorem play_eventuallyTerminates :
     play.EventuallyTerminates :=
-  ⟨1, by simpa using terminal_isTerminal⟩
+  ⟨1, by simpa [terminalHistory] using terminal_isTerminal⟩
 
 end Finite
 

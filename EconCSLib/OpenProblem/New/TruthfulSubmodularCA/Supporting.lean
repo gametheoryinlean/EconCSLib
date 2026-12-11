@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 
 import EconCSLib.OpenProblem.New.TruthfulSubmodularCA.Problem
+import Mathlib.MeasureTheory.Integral.IntegrableOn
 
 /-!
 # TruthfulSubmodularCA: supporting material
@@ -162,7 +163,7 @@ theorem Mechanism.welfare_integrable {mode : OracleConvention} {n m : ℕ}
       {seed | allocation seed = A}.indicator (fun _ => welfare reports A) seed)
       M.seedLaw :=
     integrable_finsetSum Finset.univ fun A _ =>
-      (integrable_const (welfare reports A)).indicator (hfiber A)
+      Integrable.indicator (integrable_const (welfare reports A)) (hfiber A)
   convert hsum using 1
   funext seed
   simp [Set.indicator_apply, eq_comm, allocation]
@@ -311,7 +312,7 @@ theorem PartialMechanism.welfare_integrable {mode : OracleConvention} {n m : ℕ
       {seed | allocation seed = A}.indicator (fun _ => partialWelfare reports A) seed)
       M.seedLaw :=
     integrable_finsetSum Finset.univ fun A _ =>
-      (integrable_const (partialWelfare reports A)).indicator (hfiber A)
+      Integrable.indicator (integrable_const (partialWelfare reports A)) (hfiber A)
   convert hsum using 1
   funext seed
   simp [Set.indicator_apply, eq_comm, allocation]
@@ -325,7 +326,8 @@ theorem partialAssignedBundle_subset_complete {n m : ℕ} (A : PartialAssignment
     partialAssignedBundle A i ⊆ assignedBundle (A.complete default) i := by
   intro g hg
   simp only [partialAssignedBundle, Finset.mem_filter, Finset.mem_univ, true_and] at hg
-  simp [assignedBundle, PartialAssignment.complete, hg]
+  change g ∈ Finset.univ.filter (fun g => (A g).getD default = i)
+  exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, by rw [hg]; rfl⟩
 
 /-- Monotonicity lets the welfare benchmark use complete partitions even when mechanism
 outputs are partial. This says nothing about preserving incentives. -/

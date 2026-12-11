@@ -30,8 +30,8 @@ tags:
 
 # Fair Cut Point Exists
 
-**Theorem.** For a finite non-atomic cutter measure $\mu_0$ on the unit
-interval $I = [0, 1]$, there exists a cut point $t \in I$ that is fair
+**Theorem.** For a finite cutter measure $\mu_0$ on the unit interval $I = [0, 1]$
+with measure zero on every singleton, there exists a cut point $t \in I$ that is fair
 for the cutter
 ([[social_choice.fair_division.divisible.cut_and_choose_alloc]]):
 $$
@@ -39,7 +39,7 @@ $$
 $$
 
 In Lean: `fairCutPoint_exists`. Hypotheses: `[IsFiniteMeasure μ_0]` and
-`[NoAtoms μ_0]`.
+`[NullSingletonClass μ_0]`.
 
 ## Proof
 

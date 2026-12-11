@@ -47,6 +47,14 @@ The library uses two complementary interfaces:
 
 /-! ### Relation-level vocabulary -/
 
+/-- `Reflexive r`: removed from Mathlib by v4.36; restored with its former definition. -/
+def Reflexive {α : Sort*} (r : α → α → Prop) : Prop :=
+  ∀ x, r x x
+
+/-- `Transitive r`: removed from Mathlib by v4.36; restored with its former definition. -/
+def Transitive {α : Sort*} (r : α → α → Prop) : Prop :=
+  ∀ ⦃x y z⦄, r x y → r y z → r x z
+
 /-- Strict preference derived from a weak preference relation. -/
 def strict {A : Type*} (R : A → A → Prop) (a b : A) : Prop :=
   R a b ∧ ¬ R b a

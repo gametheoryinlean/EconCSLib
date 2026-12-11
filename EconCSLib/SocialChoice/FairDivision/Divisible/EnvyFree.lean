@@ -49,7 +49,7 @@ namespace Divisible
 theorem ef_exists_two_agents
     (μ : Fin 2 → Measure I)
     [IsFiniteMeasure (μ 0)] [IsFiniteMeasure (μ 1)]
-    [NoAtoms (μ 0)] :
+    [NullSingletonClass (μ 0)] :
     ∃ A : Allocation (Fin 2) I,
       IsAllocation A ∧ IsEnvyFree (MeasureValuation μ) A :=
   cutAndChoose_ef_exists μ

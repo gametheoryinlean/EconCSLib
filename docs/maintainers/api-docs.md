@@ -15,10 +15,14 @@ The `docgen` fork emits HTML only for EconCSLib modules and rewrites references
 to Mathlib or Lean-core declarations to the official
 [Mathlib documentation](https://leanprover-community.github.io/mathlib4_docs/).
 This keeps the generated site small while preserving navigable external links.
+Only elaborated constants and explicitly requested documentation references get
+external declaration searches; unknown inline code is not assumed to name an
+external declaration. The hosted Mathlib docs may be newer than our pinned version.
 
 `docbuild/` is a nested Lake project. Its toolchain must match the main
 repository toolchain, and its shared package directory reuses the main
-Mathlib cache.
+Mathlib cache. For Lean v4.36, both doc-gen4 and its extra dependencies are
+pinned to reviewed commits; the shared Cli revision matches Mathlib.
 
 ## Local Build
 
@@ -36,20 +40,21 @@ python3 scripts/build_api_docs.py
 python3 scripts/build_api_docs.py --serve 8000
 ```
 
-Or run the underlying commands:
-
-```bash
-cd docbuild
-MATHLIB_NO_CACHE_ON_UPDATE=1 lake update doc-gen4
-LEAN_ABORT_ON_PANIC=1 lake build EconCSLib:docs
-```
+On a warm checkout, use `python3 scripts/build_api_docs.py --no-update`.
+Use the wrapper instead of invoking the raw Lake docs facet: it verifies
+the shared dependency revisions and toolchains, and cleans stale HTML, marker files and the SQLite API database
+before generating the stable import surface (it does not generate external
+dependency or opt-in module pages). The verifier checks the search index and
+all rendered local HTML page/anchor links, including inherited projections, and
+rejects accidental external redirects for local declarations and modules.
 
 Output is written to `docbuild/.lake/build/doc/`.
 
 ## Deployment
 
-`.github/workflows/docs.yml` builds and deploys API documentation on pushes to
-`main` and on manual workflow runs. The local wrapper can mirror deployment:
+`.github/workflows/docs.yml` builds and verifies documentation on pull requests
+to `main`, but never deploys from a pull request. Deployment is restricted to
+pushes to `main` and manual workflow runs on `main`. The local wrapper can mirror deployment:
 
 ```bash
 python3 scripts/build_api_docs.py --deploy --no-push

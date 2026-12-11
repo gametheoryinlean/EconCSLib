@@ -252,7 +252,7 @@ def fiberLottery {Seed I : Type*} [MeasurableSpace Seed] [Fintype I]
     exact ENNReal.toReal_nonneg
   · have hsum := sum_measureReal_preimage_singleton (μ := μ) Finset.univ
       (f := key) (fun i _ => hkey i)
-    simpa using hsum
+    simpa [Set.preimage_singleton] using hsum
 
 /-- Finite partition integration, without a measurable-space choice for the labels. -/
 theorem fiberLottery_expectedValue {Seed I : Type*}
@@ -372,6 +372,7 @@ def promiseCompressedLottery {N d : ℕ} {Seed : Type*} [MeasurableSpace Seed]
   fiberLottery μ (fun seed => (program seed).promisePerformance P)
     (fun key => (measurable_promisePerformance P program h) (measurableSet_singleton key))
 
+set_option backward.isDefEq.respectTransparency false in
 theorem promiseCompressedLottery_output_expectation {N d : ℕ} {Seed : Type*}
     [MeasurableSpace Seed] [Nonempty Seed]
     (P : (Grid N d → Grid N d) → Prop) (μ : Measure Seed) [IsProbabilityMeasure μ]
@@ -387,6 +388,7 @@ theorem promiseCompressedLottery_output_expectation {N d : ℕ} {Seed : Type*}
   filter_upwards [] with seed
   rw [(promiseCompressedProgram_dominates P program seed f hf).1]
 
+set_option backward.isDefEq.respectTransparency false in
 theorem promiseCompressedLottery_expected_cost_le {N d : ℕ} {Seed : Type*}
     [MeasurableSpace Seed] [Nonempty Seed]
     (P : (Grid N d → Grid N d) → Prop) (μ : Measure Seed) [IsProbabilityMeasure μ]

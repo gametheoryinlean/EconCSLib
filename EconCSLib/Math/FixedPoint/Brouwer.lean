@@ -76,6 +76,10 @@ open IndexedLOrder
 
 variable (n l : ℕ+) (i : Fin n)
 
+-- The proofs below rely on unfolding the lexicographic type synonym `Πₗ` and the `TT`
+-- subtype when matching implicit arguments, which Lean v4.36 no longer does by default.
+set_option backward.isDefEq.respectTransparency false
+
 abbrev TT := {x : Πₗ (_ : Fin n), Fin (l+1) | ∑ i, (x i : ℕ)  = l}
 
 instance TT.finite : Finite (TT n l) := by
@@ -93,7 +97,7 @@ instance TT.inhabited : Inhabited (TT n l) where
 
 instance TT.funlike : FunLike (TT n l) (Fin n) (Fin (l+1)) where
   coe := fun a => a.1
-  coe_injective' := Subtype.val_injective
+  coe_injective := Subtype.val_injective
 
 variable {n l} in
 def TTtostdSimplex (x : TT n l) : stdSimplex ℝ (Fin n) := ⟨fun i => x i / l, by
@@ -459,7 +463,7 @@ def room_seq (l' : ℕ) :=
   Classical.choice (TT.ILO.Scarf (@Fcolor n l f)).to_subtype
 
 def room_point_seq (l' : ℕ) := pick_colorful_point
-(Finset.mem_filter.1 (room_seq f l').2).2 |>.1
+  (Finset.mem_filter.1 (room_seq f l').2).2 |>.1
 
 
 
