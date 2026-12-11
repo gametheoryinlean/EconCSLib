@@ -209,6 +209,7 @@ namespace EconCSLib.OpenProblem.New.EconCSBench.BlackBoxDSICMechanismDesign
 open WordRAM.FiniteData
 open MeasureTheory ProbabilityTheory
 
+set_option backward.isDefEq.respectTransparency false in
 inductive RuntimeConvention
   | uniformAlmostSure
   | expected
@@ -448,6 +449,7 @@ namespace EconCSLib.OpenProblem.New.EconCSBench.BlackBoxDSICMechanismDesign
 namespace ExactReal
 open ExactRealController MeasureTheory ProbabilityTheory
 
+set_option backward.isDefEq.respectTransparency false in
 inductive Operation
   | algorithm
   | prior

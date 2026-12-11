@@ -97,10 +97,10 @@ def AuctionEnvironment.HasContinuousPrior {bidders items : ℕ}
     (E : AuctionEnvironment bidders items) (mode : ContinuityConvention) : Prop :=
   match mode with
   | .bidderAtomless =>
-      ∀ i : Fin bidders, NoAtoms (E.prior.map (fun v => v i))
+      ∀ i : Fin bidders, NullSingletonClass (E.prior.map (fun v => v i))
   | .coordinateAtomless =>
       ∀ (i : Fin bidders) (j : Fin items),
-        NoAtoms (E.prior.map (fun v => v i j))
+        NullSingletonClass (E.prior.map (fun v => v i j))
   | .bidderDensity =>
       ∀ i : Fin bidders,
         (E.prior.map (fun v => v i)) ≪

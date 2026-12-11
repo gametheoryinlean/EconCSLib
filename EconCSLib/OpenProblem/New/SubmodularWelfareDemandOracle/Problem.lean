@@ -271,6 +271,7 @@ namespace ExactReal
 
 open ExactRealController
 
+set_option backward.isDefEq.respectTransparency false in
 /-- No external local-computation callback is available. -/
 inductive Operation
   | value

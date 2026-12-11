@@ -207,7 +207,7 @@ theorem CanonicalMMSImplementation.output_correct
   rw [W.realizes I] at ha
   have hout : W.output I = a :=
     eq_of_heq (Sigma.mk.inj (eq_of_heq (Sigma.mk.inj ha).2)).2
-  simpa only [hout] using And.intro hcomplete hfair
+  simpa only [hout, RationalInput.toReal] using And.intro hcomplete hfair
 
 /-- Convert the canonical all-input witness to the existing rational search interface.
 Classical choice selects only simulation fuel, never machine output. -/

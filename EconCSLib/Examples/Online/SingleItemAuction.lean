@@ -394,6 +394,7 @@ lemma maxPairFold_append_singleton
       if acc.1 < entry.2 ∨ (acc.1 = entry.2 ∧ acc.2 ≤ entry.1)
       then (entry.2, entry.1) else acc := by
   simp only [maxPairFold, List.foldl_append, List.foldl_cons, List.foldl_nil]
+  rfl
 
 private theorem welfareAux_favorable
     {n : ℕ} (hn : 2 ≤ n) (g : Fin n → B) (v : Fin n → F)
