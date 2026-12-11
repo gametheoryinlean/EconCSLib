@@ -40,17 +40,13 @@ python3 scripts/build_api_docs.py
 python3 scripts/build_api_docs.py --serve 8000
 ```
 
-Or run the underlying commands:
-
-```bash
-cd docbuild
-MATHLIB_NO_CACHE_ON_UPDATE=1 lake update doc-gen4
-LEAN_ABORT_ON_PANIC=1 lake build EconCSLib:docs
-```
-
-The wrapper cleans stale HTML, marker files and the SQLite API database
+On a warm checkout, use `python3 scripts/build_api_docs.py --no-update`.
+Use the wrapper instead of invoking the raw Lake docs facet: it verifies
+the shared dependency revisions and toolchains, and cleans stale HTML, marker files and the SQLite API database
 before generating the stable import surface (it does not generate external
-dependency or opt-in module pages).
+dependency or opt-in module pages). The verifier checks the search index and
+all rendered local HTML page/anchor links, including inherited projections, and
+rejects accidental external redirects for local declarations and modules.
 
 Output is written to `docbuild/.lake/build/doc/`.
 

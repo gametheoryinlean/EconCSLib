@@ -53,7 +53,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from check_api_docs import check_docs
+from check_api_docs import check_docbuild_locks, check_docs
 
 # Project repo root (this file lives in <repo>/scripts/)
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -111,6 +111,8 @@ def step_build(*, do_update: bool, cache_get: bool, clean: bool = True) -> None:
             env={"MATHLIB_NO_CACHE_ON_UPDATE": "1"},
         )
 
+    check_docbuild_locks(REPO_ROOT)
+
     if clean:
         # Purge the doc cache so doc-gen4 regenerates HTML from the *current*
         # oleans. Without this, lake can "Replay" a stale `:docs` target — the
@@ -155,6 +157,8 @@ def step_deploy(source_sha: str, *, dry_run: bool) -> None:
     if not (DOC_OUT / "index.html").exists():
         sys.exit(f"nothing to deploy: {DOC_OUT} is empty (run a build first)")
 
+    # Also enforce verification for --no-build --deploy.
+    print(f"[ok] {check_docs(DOC_OUT.parent)}")
     publish_dir = Path(tempfile.mkdtemp(prefix="econcslib-doc-publish-"))
     print(f"[deploy] working dir: {publish_dir}")
 

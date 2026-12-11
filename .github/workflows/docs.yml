@@ -49,6 +49,9 @@ jobs:
       - name: Build and verify API docs
         run: python3 scripts/build_api_docs.py
 
+      - name: Verify committed Lake lockfiles are unchanged
+        run: git diff --exit-code -- lean-toolchain lake-manifest.json docbuild/lean-toolchain docbuild/lake-manifest.json
+
       - name: Test generator external linking
         working-directory: docbuild
         run: lake env lean ../.lake/packages/doc-gen4/test/ExternalLinking.lean

@@ -10,7 +10,7 @@ packagesDir = "../.lake/packages"
 name = "doc-gen4"
 git = "https://github.com/gametheoryinlean/docgen.git"
 # Pin the tested external-linking-v4.36.0 commit, not a moving branch.
-rev = "4bf5199967b223e4ea2879ab93b2dcd0d9777b8e"
+rev = "686d0b918fb7cfe84d1c57e89a6718da71a0f97d"
 
 [[require]]
 name = "EconCSLib"
