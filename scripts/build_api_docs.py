@@ -2,18 +2,17 @@
 """build_api_docs.py — build (and optionally publish) the EconCSLib API docs.
 
 Mirrors the steps in ``.github/workflows/docs.yml`` for local use. The docs are
-produced by ``doc-gen4`` via the nested ``docbuild/`` project. We pin official
-Lean v4.36.0 doc-gen4 and apply the locally reviewed external-linking port
-from ``docbuild/patches/``. It emits HTML only for EconCSLib's own modules (Mathlib / Lean-core references link
+produced by ``doc-gen4`` via the nested ``docbuild/`` project, which pulls the
+``external-linking-v4.36.0`` pinned port in the ``gametheoryinlean/docgen`` fork and
+emits HTML only for EconCSLib's own modules (Mathlib / Lean-core references link
 out to the hosted mathlib4_docs site). See ``docs/maintainers/api-docs.md`` for the full
 design.
 
 Default flow:
 
   1. ``lake update doc-gen4``        (in docbuild/, clones doc-gen4 + its deps)
-  2. Verify the exact generator checkout and apply its reviewed patch.
-  3. ``lake build EconCSLib:docs``   (in docbuild/, generates the HTML)
-  4. print the output dir (docbuild/.lake/build/doc)
+  2. ``lake build EconCSLib:docs``   (in docbuild/, generates the HTML)
+  3. print the output dir (docbuild/.lake/build/doc)
 
 With ``--deploy`` it additionally clones ``gametheoryinlean/econcslib_doc``,
 syncs the output in (plus the repo README and ``.nojekyll``), commits, and
@@ -47,7 +46,6 @@ cache. Pushing uses the ambient ssh agent / keys (same as ``git push origin``).
 from __future__ import annotations
 
 import argparse
-import json
 import os
 import shutil
 import subprocess
@@ -65,10 +63,6 @@ DOC_REPO_REMOTE = "git@github.com:gametheoryinlean/econcslib_doc.git"
 DOC_REPO_BRANCH = "main"
 ECONCS_REPO = "gametheoryinlean/EconCSLib"
 README_SRC = DOCBUILD / "econcslib_doc-README.md"
-DOCGEN_REPO = REPO_ROOT / ".lake" / "packages" / "doc-gen4"
-DOCGEN_BASE = "b3ed25bf7905565f793c47f2a13737d742d96f14"
-DOCGEN_PATCHED_TREE = "7584aa295cc7f6c1d1d55e4e8ca22d0a0a473e8c"
-DOCGEN_PATCH = DOCBUILD / "patches" / "doc-gen4-v4.36.0-external-linking.patch"
 
 
 def run(
@@ -99,70 +93,6 @@ def current_sha() -> str:
 
 # ---------------- step impls ----------------
 
-def docgen_tree() -> str:
-    """Hash the generator working tree, including added files, without staging it.
-
-    Lake caches this generated checkout. A temporary Git index avoids modifying
-    its real index and lets us reject any local changes other than our patch.
-    """
-    with tempfile.TemporaryDirectory(prefix="docgen-patch-index-") as tmp:
-        env = {**os.environ, "GIT_INDEX_FILE": str(Path(tmp) / "index")}
-        for args in (["read-tree", "HEAD"], ["add", "-A"]):
-            subprocess.run(["git", *args], cwd=DOCGEN_REPO, env=env, check=True)
-        return subprocess.check_output(
-            ["git", "write-tree"], cwd=DOCGEN_REPO, env=env, text=True,
-        ).strip()
-
-
-def prepare_docgen() -> bool:
-    """Apply the audited port only to the exact upstream source revision.
-
-    Both the clean and previously patched states are allowed. Refuse other
-    modifications rather than resetting a dirty checkout. Zero-context diff
-    application is safe here because we verify the complete Git tree before
-    and after, not merely the patch's target lines.
-    """
-    head = subprocess.check_output(
-        ["git", "rev-parse", "HEAD"], cwd=DOCGEN_REPO, text=True,
-    ).strip()
-    if head != DOCGEN_BASE:
-        sys.exit(f"wrong doc-gen4 revision: {head}; expected {DOCGEN_BASE}")
-    tree = docgen_tree()
-    if tree == DOCGEN_PATCHED_TREE:
-        print("[docgen] reviewed external-linking patch already applied")
-        return False
-    base_tree = subprocess.check_output(
-        ["git", "rev-parse", "HEAD^{tree}"], cwd=DOCGEN_REPO, text=True,
-    ).strip()
-    if tree != base_tree:
-        sys.exit("doc-gen4 checkout has unexpected changes; refusing to overwrite")
-    run(["git", "apply", "--unidiff-zero", "--check", str(DOCGEN_PATCH)], cwd=DOCGEN_REPO)
-    run(["git", "apply", "--unidiff-zero", str(DOCGEN_PATCH)], cwd=DOCGEN_REPO)
-    if docgen_tree() != DOCGEN_PATCHED_TREE:
-        sys.exit("applied doc-gen4 patch does not match the reviewed tree")
-    print("[docgen] verified reviewed patched tree")
-    return True
-
-
-def verify_docbuild_lock() -> None:
-    """The documentation project must reuse the exact library dependency pins."""
-    def revisions(path: Path) -> dict[str, str]:
-        return {p["name"]: p["rev"] for p in json.loads(path.read_text())["packages"]
-                if p["type"] == "git"}
-
-    parent = revisions(REPO_ROOT / "lake-manifest.json")
-    generator = revisions(DOCGEN_REPO / "lake-manifest.json")
-    nested = revisions(DOCBUILD / "lake-manifest.json")
-    for name, rev in (*parent.items(), *generator.items()):
-        if nested.get(name) != rev:
-            sys.exit(f"docbuild lock differs for {name}: expected {rev}, got {nested.get(name)}")
-    if nested.get("«doc-gen4»") != DOCGEN_BASE:
-        sys.exit("docbuild must lock the official v4.36.0 generator")
-    if (DOCBUILD / "lean-toolchain").read_text() != (REPO_ROOT / "lean-toolchain").read_text():
-        sys.exit("docbuild toolchain must match EconCSLib")
-
-
-
 
 def step_build(*, do_update: bool, cache_get: bool, clean: bool = True) -> None:
     """Steps 1-2: resolve doc-gen4 and generate the HTML in docbuild/."""
@@ -180,15 +110,6 @@ def step_build(*, do_update: bool, cache_get: bool, clean: bool = True) -> None:
             cwd=DOCBUILD,
             env={"MATHLIB_NO_CACHE_ON_UPDATE": "1"},
         )
-
-    freshly_patched = prepare_docgen()
-    if do_update and freshly_patched:
-        # Resolve again against the reviewed (now SHA-pinned) generator config.
-        # This also normalizes inputRev fields in the checked-in nested lock.
-        run(["lake", "update", "doc-gen4"], cwd=DOCBUILD,
-            env={"MATHLIB_NO_CACHE_ON_UPDATE": "1"})
-        prepare_docgen()
-    verify_docbuild_lock()
 
     if clean:
         # Purge the doc cache so doc-gen4 regenerates HTML from the *current*

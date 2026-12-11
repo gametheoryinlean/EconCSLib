@@ -33,7 +33,7 @@ jobs:
             ~/.elan
             .lake
             docbuild/.lake
-          key: ${{ runner.os }}-docs-lake-${{ hashFiles('lean-toolchain', 'lakefile.toml', 'lake-manifest.json', 'docbuild/lean-toolchain', 'docbuild/lakefile.toml', 'docbuild/lake-manifest.json', 'docbuild/patches/*.patch') }}
+          key: ${{ runner.os }}-docs-lake-${{ hashFiles('lean-toolchain', 'lakefile.toml', 'lake-manifest.json', 'docbuild/lean-toolchain', 'docbuild/lakefile.toml', 'docbuild/lake-manifest.json') }}
 
       - name: Fetch Mathlib cache
         run: lake exe cache get
@@ -48,6 +48,10 @@ jobs:
 
       - name: Build and verify API docs
         run: python3 scripts/build_api_docs.py
+
+      - name: Test generator external linking
+        working-directory: docbuild
+        run: lake env lean ../.lake/packages/doc-gen4/test/ExternalLinking.lean
 
       - name: Stage repo README into the published site
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'

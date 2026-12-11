@@ -7,9 +7,9 @@ a Lean 4 formal library for game theory and computational economics.
 
 ## How this is built
 
-The HTML is produced by [`doc-gen4`](https://github.com/leanprover/doc-gen4)
-(pinned to v4.36.0 with the reviewed external-linking patch from EconCSLib's
-`docbuild/patches/`). The patched generator produces pages **only for EconCSLib's stable import closure**;
+The HTML is produced by [`doc-gen4`](https://github.com/gametheoryinlean/docgen)
+(a pinned commit on the `external-linking-v4.36.0` branch of the `gametheoryinlean/docgen` fork).
+That branch generates pages **only for EconCSLib's stable import closure**;
 elaborated declaration references and external module links point to the official
 [mathlib4 documentation site](https://leanprover-community.github.io/mathlib4_docs/)
 instead of being regenerated here. Explicit `##` documentation references may

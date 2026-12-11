@@ -8,9 +8,9 @@ packagesDir = "../.lake/packages"
 # resolve to the hosted mathlib4_docs site instead of being regenerated locally.
 [[require]]
 name = "doc-gen4"
-git = "https://github.com/leanprover/doc-gen4.git"
-# Pin official v4.36.0; scripts/build_api_docs.py applies the reviewed local patch.
-rev = "b3ed25bf7905565f793c47f2a13737d742d96f14"
+git = "https://github.com/gametheoryinlean/docgen.git"
+# Pin the tested external-linking-v4.36.0 commit, not a moving branch.
+rev = "4bf5199967b223e4ea2879ab93b2dcd0d9777b8e"
 
 [[require]]
 name = "EconCSLib"
