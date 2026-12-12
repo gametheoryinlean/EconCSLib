@@ -67,8 +67,9 @@ python3 scripts/publish_blueprint.py --no-push
 
 ## CI
 
-`.github/workflows/blueprint.yml` validates pull requests without repository
-secrets. On pushes to `main`, it also generates the static site, checks rendered
-pages, and deploys to `gametheoryinlean/blueprint`.
+`.github/workflows/blueprint.yml` builds and checks the rendered static site
+on pull requests, `main` pushes, and manual runs, including in forks. Only the
+official `gametheoryinlean/EconCSLib` repository on `main` may configure the
+deploy key and publish to `gametheoryinlean/blueprint`.
 
 Deployment credentials are configured outside the repository.
