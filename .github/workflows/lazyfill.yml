@@ -1,0 +1,65 @@
+name: Lazyfill
+
+on:
+  repository_dispatch:
+    types: [lazyfill-advisory-v1]
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/lazyfill.yml
+      - scripts/lazyfill.py
+      - tests/test_lazyfill.py
+
+permissions: {}
+
+jobs:
+  test:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s tests -p 'test_lazyfill.py'
+
+  publish:
+    if: >-
+      github.event_name == 'repository_dispatch' &&
+      github.repository == 'gametheoryinlean/EconCSLib' &&
+      github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: lazyfill-publisher
+    concurrency:
+      group: lazyfill-pr-${{ github.event.client_payload.number }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      pull-requests: read
+      checks: read
+      issues: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: scripts/lazyfill.py
+          sparse-checkout-cone-mode: false
+      - name: Get an installation token for this repository
+        id: lazyfill
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.LAZYFILL_CLIENT_ID }}
+          private-key: ${{ secrets.LAZYFILL_PRIVATE_KEY }}
+          repositories: EconCSLib
+          permission-issues: write
+      - name: Check live approval and publish the advisory
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LAZYFILL_TOKEN: ${{ steps.lazyfill.outputs.token }}
+          APP_SLUG: ${{ steps.lazyfill.outputs.app-slug }}
+        run: |
+          test "$APP_SLUG" = lazyfill
+          python3 -I scripts/lazyfill.py
