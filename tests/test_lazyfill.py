@@ -1,6 +1,7 @@
 """Exercise the publisher with GitHub-shaped fixtures and no network access."""
 
 from copy import deepcopy
+from io import StringIO
 import os
 import unittest
 from unittest.mock import patch
@@ -301,6 +302,16 @@ class LazyfillTokenTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             bot.api("pulls/7/requested_reviewers", data={"reviewers": ["someone"]})
         self.assertEqual(run.call_count, 4)
+
+    @patch.dict(os.environ, {"GH_TOKEN": "read", "LAZYFILL_TOKEN": "publisher"}, clear=True)
+    @patch.object(bot.subprocess, "run")
+    def test_gh_error_reports_status_without_response_body(self, run):
+        run.side_effect = bot.subprocess.CalledProcessError(
+            1, ["gh"], output="private response", stderr="gh: sensitive data (HTTP 403)")
+        with patch.object(bot.sys, "stderr", new_callable=StringIO) as stream:
+            with self.assertRaises(bot.subprocess.CalledProcessError):
+                bot.api("issues/7/comments", data={"body": "private report"})
+        self.assertEqual(stream.getvalue(), "GitHub API returned HTTP 403 for issues/7/comments\n")
 
     @patch.dict(os.environ, {"GH_TOKEN": "read"}, clear=True)
     @patch.object(bot.subprocess, "run")
