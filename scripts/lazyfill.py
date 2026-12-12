@@ -20,16 +20,21 @@ RUBRICS = ("scope", "correctness", "architecture", "reuse", "api-design",
            "proof-quality", "documentation")
 LABELS = {"approve": "No material finding", "needs_human": "Needs human review",
           "request_changes": "Changes suggested", "block": "Blocking concern"}
-BOT_ID = 41898282  # github-actions[bot]
+BOT_ID = 368218138  # lazyfill[bot]
 
 
 def api(path, *, pages=False, data=None):
     args = ["gh", "api", "--hostname", "github.com", f"repos/{REPO}/{path}"]
+    env = os.environ.copy()
+    token = env.pop("LAZYFILL_TOKEN", None)
     if pages:
         args += ["--paginate", "--slurp"]
     if data is not None:
+        if not token or pages or not re.fullmatch(r"issues/[1-9][0-9]*/comments", path):
+            raise ValueError("A Lazyfill installation token and a PR comment target are required")
+        env["GH_TOKEN"] = token
         args += ["--method", "POST", "--input", "-"]
-    response = subprocess.run(args, check=True, capture_output=True, text=True, timeout=60,
+    response = subprocess.run(args, env=env, check=True, capture_output=True, text=True, timeout=60,
                               input=json.dumps(data) if data is not None else None)
     result = json.loads(response.stdout)
     return [item for page in result for item in page] if pages else result
@@ -165,7 +170,9 @@ def publish(event):
     if (not matches(current, number, head) or current["base"]["sha"] != payload["base"]
             or intent(current) != payload["intent"]):
         return "stale_report"
-    api(f"issues/{number}/comments", data={"body": body})
+    comment = api(f"issues/{number}/comments", data={"body": body})
+    if comment["user"]["id"] != BOT_ID:
+        raise RuntimeError("Unexpected comment author. Inspect the PR before retrying.")
     return "published"
 
 

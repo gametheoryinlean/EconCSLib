@@ -1,6 +1,7 @@
 """Exercise the publisher with GitHub-shaped fixtures and no network access."""
 
 from copy import deepcopy
+import os
 import unittest
 from unittest.mock import patch
 
@@ -39,6 +40,7 @@ class LazyfillTest(unittest.TestCase):
         if data is not None:
             self.assertEqual(path, "issues/7/comments")
             self.comments.append(dict(user=dict(id=bot.BOT_ID), body=data["body"]))
+            return self.comments[-1]
         elif path == "pulls/7":
             self.reads += 1
             return self.pr if self.reads == 1 else self.current
@@ -139,6 +141,28 @@ class LazyfillTest(unittest.TestCase):
         with patch.object(bot, "maintainer", side_effect=[True, OSError()]), self.assertRaises(OSError):
             bot.publish(self.event)
         self.assertEqual(self.comments, [])
+
+
+class LazyfillTokenTest(unittest.TestCase):
+    @patch.dict(os.environ, {"GH_TOKEN": "read", "LAZYFILL_TOKEN": "publisher"}, clear=True)
+    @patch.object(bot.subprocess, "run")
+    def test_only_comment_creation_uses_the_app_token(self, run):
+        run.return_value.stdout = "{}"
+        bot.api("pulls/7")
+        self.assertEqual(run.call_args.kwargs["env"], {"GH_TOKEN": "read"})
+        bot.api("issues/7/comments", data={"body": "Example"})
+        self.assertEqual(run.call_args.kwargs["env"], {"GH_TOKEN": "publisher"})
+        self.assertNotIn("publisher", str(run.call_args.args))
+        with self.assertRaises(ValueError):
+            bot.api("pulls/7/reviews", data={})
+        self.assertEqual(run.call_count, 2)
+
+    @patch.dict(os.environ, {"GH_TOKEN": "read"}, clear=True)
+    @patch.object(bot.subprocess, "run")
+    def test_no_personal_or_actions_fallback(self, run):
+        with self.assertRaises(ValueError):
+            bot.api("issues/7/comments", data={"body": "Example"})
+        run.assert_not_called()
 
 
 if __name__ == "__main__":

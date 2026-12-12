@@ -8,7 +8,7 @@ Dismissing the review or requesting changes supersedes that reviewer's approval.
 An ordinary comment leaves the decision unchanged.
 
 The [workflow](../../.github/workflows/lazyfill.yml) writes one conversation
-comment per PR and head as `github-actions[bot]`. The heading identifies
+comment per PR and head as [`lazyfill[bot]`](https://github.com/apps/lazyfill). The heading identifies
 Lazyfill and the text identifies both commits. Old comments remain historical.
 The bot never submits a GitHub review, pushes commits or merges. Branch
 protection and human decisions remain independent of the advisory.
@@ -30,11 +30,15 @@ protection and human decisions remain independent of the advisory.
    Only successful GitHub Actions checks named `build` and `build_blueprint`
    satisfy the required checks. Pending or failed checks also prevent publication.
    The job serializes deliveries per PR and checks for an existing marker from
-   the Actions bot. Only the final comment request writes to the PR.
+   Lazyfill's numeric bot identity. Only the final comment request writes to the PR.
 
-The pull request test job has read-only access. The publication job uses
-the built-in workflow token with read access to contents, checks and PRs,
-and write access to issue comments. It never checks out the proposed head.
+Both jobs use a read-only built-in workflow token. Only the publication job
+can use the `lazyfill-publisher` environment. It checks out the default branch
+commit and requests a short-lived installation token from the organization's
+private Lazyfill GitHub App. The app has Issues write and Metadata read on
+EconCSLib alone. The publisher checks the app slug, uses its token only to
+create the conversation comment and checks the returned author. Missing app
+credentials stop publication.
 The final GitHub read and comment creation are separate requests, so a change
 during that interval can leave a comment on a superseded commit.
 
@@ -58,7 +62,14 @@ skipped. Other partial reviews cannot be published. The
 Merging the workflow into the official default branch makes it available to
 the external listener. A running listener and reviewer are necessary for
 automatic delivery. The pilot listener uses a development webhook connection
-and takes a fresh snapshot after reconnecting. No repository secret is needed.
+and takes a fresh snapshot after reconnecting.
+
+Restrict the `lazyfill-publisher` Actions environment to the `main` branch.
+Keep `LAZYFILL_CLIENT_ID` in its variables and `LAZYFILL_PRIVATE_KEY` in its
+secrets. To rotate the key, generate a new key pair in the app settings,
+update the environment secret, verify delivery and then retire the old key.
+Never give the private key to the listener or the reviewer.
+
 To stop publication, disable **Lazyfill** in Actions and cancel active runs.
 Check the publication step's status before retrying a delivery. An existing
 bot comment for that head prevents duplicate posting.

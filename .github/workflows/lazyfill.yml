@@ -31,6 +31,7 @@ jobs:
       github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    environment: lazyfill-publisher
     concurrency:
       group: lazyfill-pr-${{ github.event.client_payload.number }}
       cancel-in-progress: false
@@ -38,7 +39,7 @@ jobs:
       contents: read
       pull-requests: read
       checks: read
-      issues: write
+      issues: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -46,7 +47,19 @@ jobs:
           persist-credentials: false
           sparse-checkout: scripts/lazyfill.py
           sparse-checkout-cone-mode: false
+      - name: Get an installation token for this repository
+        id: lazyfill
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.LAZYFILL_CLIENT_ID }}
+          private-key: ${{ secrets.LAZYFILL_PRIVATE_KEY }}
+          repositories: EconCSLib
+          permission-issues: write
       - name: Check live approval and publish the advisory
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 -I scripts/lazyfill.py
+          LAZYFILL_TOKEN: ${{ steps.lazyfill.outputs.token }}
+          APP_SLUG: ${{ steps.lazyfill.outputs.app-slug }}
+        run: |
+          test "$APP_SLUG" = lazyfill
+          python3 -I scripts/lazyfill.py
