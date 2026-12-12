@@ -2,7 +2,7 @@ name: Lazyfill
 
 on:
   repository_dispatch:
-    types: [lazyfill-advisory-v1]
+    types: [lazyfill-review-v2]
   pull_request:
     branches: [main]
     paths:
@@ -37,7 +37,7 @@ jobs:
       cancel-in-progress: false
     permissions:
       contents: read
-      pull-requests: read
+      pull-requests: write
       checks: read
       issues: read
     steps:
@@ -55,8 +55,10 @@ jobs:
           private-key: ${{ secrets.LAZYFILL_PRIVATE_KEY }}
           repositories: EconCSLib
           permission-issues: write
-      - name: Check live approval and publish the advisory
+          permission-checks: write
+      - name: Verify the report and reconcile the merge check
         env:
+          LAZYFILL_REPORT_KEY: ${{ secrets.LAZYFILL_REPORT_KEY }}
           GH_TOKEN: ${{ github.token }}
           LAZYFILL_TOKEN: ${{ steps.lazyfill.outputs.token }}
           APP_SLUG: ${{ steps.lazyfill.outputs.app-slug }}

@@ -1,80 +1,89 @@
-# Lazyfill advisory comments
+# Lazyfill pull request review
 
-Lazyfill publishes AI review notes on open, non-draft pull requests targeting
-`gametheoryinlean/EconCSLib`'s `main`. A human with the current GitHub
-**Maintain** or **Admin** role must approve the exact head commit first. The
-author cannot supply this approval. A new head requires a fresh approval.
-Dismissing the review or requesting changes supersedes that reviewer's approval.
-An ordinary comment leaves the decision unchanged.
+The pilot covers open, non-draft PRs targeting `gametheoryinlean/EconCSLib`'s
+`main`. Wait for CI and the [Lazyfill](https://github.com/apps/lazyfill)
+comment. The **Lazyfill / review** check records both the review outcome and
+the human decision on that head commit. Merging is always a separate action.
 
-The [workflow](../../.github/workflows/lazyfill.yml) writes one conversation
-comment per PR and head as [`lazyfill[bot]`](https://github.com/apps/lazyfill). The heading identifies
-Lazyfill and the text identifies both commits. Old comments remain historical.
-The bot never submits a GitHub review, pushes commits or merges. Branch
-protection and human decisions remain independent of the advisory.
+| Outcome after CI | Human step | Check |
+| --- | --- | --- |
+| All seven rubrics approve | Confirm the current commit | Pending until confirmed |
+| Protected files or an explicit unresolved question | Decide the PR manually | Pending until confirmed, labeled as an exception |
+| A block or request for changes | Address the findings and push a revision | Failing even with human approval |
+| Incomplete report, timeout or missing evidence | Investigate the reviewer | No passing result |
 
-## Delivery
+A change request takes precedence over uncertainty. Protected paths include
+workflow, build, policy, governance and review tooling, including renamed
+files. See `PROTECTED_FILES` and `PROTECTED_PREFIXES` in the
+[publisher](../../scripts/lazyfill.py). These PRs skip model review.
 
-1. An external listener receives PR, review and CI notifications. It checks
-   approvals against GitHub before asking an isolated reviewer for a report.
-   The reviewer reads the PR and returns structured results. Its credentials
-   and prompts stay outside Actions.
-2. The listener checks the live PR again and sends a
-   [repository dispatch](https://docs.github.com/en/rest/repos/repos#create-a-repository-dispatch-event)
-   of type `lazyfill-advisory-v1`. The publisher trusts a current human
-   maintainer as the report sender. The sender attests to the source of the
-   model results. That identity alone cannot replace the required PR review.
-3. A job on the default branch loads the [publisher](../../scripts/lazyfill.py)
-   from the workflow commit. It reads the event as JSON and checks the sender,
-   PR, reviewer roles, current checks, description and commit pair against GitHub.
-   Only successful GitHub Actions checks named `build` and `build_blueprint`
-   satisfy the required checks. Pending or failed checks also prevent publication.
-   The job serializes deliveries per PR and checks for an existing marker from
-   Lazyfill's numeric bot identity. Only the final comment request writes to the PR.
+## How to confirm
 
-Both jobs use a read-only built-in workflow token. Only the publication job
-can use the `lazyfill-publisher` environment. It checks out the default branch
-commit and requests a short-lived installation token from the organization's
-private Lazyfill GitHub App. The app has Issues write and Metadata read on
-EconCSLib alone. The publisher checks the app slug, uses its token only to
-create the conversation comment and checks the returned author. Missing app
-credentials stop publication.
-The final GitHub read and comment creation are separate requests, so a change
-during that interval can leave a comment on a superseded commit.
+- **Another contributor's PR** — Use GitHub's **Approve** on the current
+  commit. One human with the current Maintain or Admin role suffices.
+  Lazyfill requests a review only from `lyw-ops` when a decision is needed.
+  A dismissal or subsequent request for changes replaces that reviewer's
+  approval. Ordinary comments have no effect.
+- **A PR by lyw-ops** — GitHub [does not allow authors to approve their own
+  PRs](https://docs.github.com/en/pull-requests/how-tos/review-pull-requests/approving-a-pull-request-with-required-reviews).
+  For the single-maintainer pilot, copy the entire command from Lazyfill's
+  comment into a **new PR conversation comment** after reading the report.
 
-## Report contract
+  ```text
+  /lazyfill approve <full 40-character head SHA>
+  ```
 
-The dispatch's `client_payload` contains a positive integer `number`, lowercase
-40-digit `head` and `base` commit hashes, the `intent` digest computed by
-`scripts.lazyfill.intent` from the title and body, and `results` keyed by rubric.
-Send only review text intended for public display. Keep tokens, raw prompts,
-model logs and unrelated source material out of the event.
+  Only the configured account, matched by numeric ID and login, may confirm
+  its own PR this way while it retains Maintain or Admin access. Earlier
+  comments, edited comments, abbreviations and commands from other users
+  do not count. Delete the confirmation to withdraw it. The check updates
+  asynchronously. Wait for its new state before merging.
 
-Each rubric has a verdict, summary and findings. An `approve` result has no
-findings. Each other result includes a location, issue, evidence and suggested
-fix. A blocking finding in scope, correctness, architecture or reuse can
-terminate the review early. The publisher labels the remaining rubrics as
-skipped. Other partial reviews cannot be published. The
-[offline tests](../../tests/test_lazyfill.py) include example payloads.
+New commits require fresh review and human confirmation. The command never
+submits a GitHub approval, bypasses CI, or merges. A regular approval by
+another eligible maintainer is also valid on the pilot maintainer's PRs.
 
 ## Operation
 
-Merging the workflow into the official default branch makes it available to
-the external listener. A running listener and reviewer are necessary for
-automatic delivery. The pilot listener uses a development webhook connection
-and takes a fresh snapshot after reconnecting.
+1. The event listener checks the official workflow, PR identity and CI on
+   GitHub. For ordinary PRs an isolated read-only reviewer returns structured
+   findings. Only complete reviews or an early blocking finding in one of
+   the first four rubrics can be published.
+2. The listener signs a `lazyfill-review-v2` repository dispatch. The
+   payload binds the PR number, head, base and SHA-256 digest of the title
+   and body. The HMAC covers the repository, event and entire payload.
+   Public review text must exclude secrets, prompts and model logs.
+3. The [workflow](../../.github/workflows/lazyfill.yml) runs trusted code
+   from the default branch. It checks the signature, sender, PR, changed
+   paths, human roles, reviews and checks. GitHub Actions must report
+   successful `build` and `build_blueprint` jobs. Other failing or pending
+   jobs also stop delivery. Only the Lazyfill App's own gate is excluded.
+4. Lazyfill posts a report once per PR, commit and description digest. Later
+   review and comment events reconcile the current human decision using
+   that App's check and report. Reconnecting the listener catches missed
+   events. The existing decision stays tied to the head when unrelated
+   changes land on main. A change to the PR description triggers fresh review.
 
-Restrict the `lazyfill-publisher` Actions environment to the `main` branch.
-Keep `LAZYFILL_CLIENT_ID` in its variables and `LAZYFILL_PRIVATE_KEY` in its
-secrets. To rotate the key, generate a new key pair in the app settings,
-update the environment secret, verify delivery and then retire the old key.
-Never give the private key to the listener or the reviewer.
+Restrict the `lazyfill-publisher` environment to `main`. Store
+`LAZYFILL_CLIENT_ID` as a variable and `LAZYFILL_PRIVATE_KEY` and
+`LAZYFILL_REPORT_KEY` as secrets. The listener alone shares the report key
+(32 random bytes encoded as lowercase hex). Only Actions receives the App
+private key. The App installation covers EconCSLib alone with Issues and
+Checks write access and Metadata read access. The publishing job uses its
+built-in token for reads and to request review from the single configured
+recipient. PR tests use read-only access and no deployment credentials.
 
-To stop publication, disable **Lazyfill** in Actions and cancel active runs.
-Check the publication step's status before retrying a delivery. An existing
-bot comment for that head prevents duplicate posting.
+After the publisher lands on main, require `Lazyfill / review` from the
+Lazyfill App (ID `6182252`) alongside the existing CI rules. Keep GitHub's
+native minimum approval count at zero during the self-confirmation pilot.
+The App check enforces the human requirement. A missing required check
+blocks merging. GitHub attaches checks to commits, so avoid sharing a head
+commit between open PRs. Event delivery and GitHub writes are asynchronous.
 
-Run the publisher tests from the repository root.
+To pause publishing, disable the workflow and cancel active runs. Monitor
+the listener and reviewer, and inspect the Actions log and check on the
+exact head if delivery stalls. A dispatch receipt alone does not establish
+success. Run the [offline tests](../../tests/test_lazyfill.py) from the root.
 
 ```sh
 python3 -m unittest discover -s tests -p 'test_lazyfill.py'
