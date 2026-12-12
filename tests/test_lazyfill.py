@@ -298,7 +298,7 @@ class LazyfillTokenTest(unittest.TestCase):
         self.assertIn("PATCH", run.call_args.args[0])
         self.assertEqual(run.call_args.kwargs["env"], {"GH_TOKEN": "publisher"})
         bot.api("pulls/7/requested_reviewers", data={"reviewers": [bot.OWNER]})
-        self.assertEqual(run.call_args.kwargs["env"], {"GH_TOKEN": "read"})
+        self.assertEqual(run.call_args.kwargs["env"], {"GH_TOKEN": "publisher"})
         with self.assertRaises(ValueError):
             bot.api("pulls/7/requested_reviewers", data={"reviewers": ["someone"]})
         self.assertEqual(run.call_count, 4)
@@ -316,8 +316,11 @@ class LazyfillTokenTest(unittest.TestCase):
     @patch.dict(os.environ, {"GH_TOKEN": "read"}, clear=True)
     @patch.object(bot.subprocess, "run")
     def test_no_personal_or_actions_fallback(self, run):
-        with self.assertRaises(ValueError):
-            bot.api("issues/7/comments", data={"body": "Example"})
+        for path, payload in [("issues/7/comments", {"body": "Example"}),
+                              ("pulls/7/requested_reviewers", {"reviewers": [bot.OWNER]}),
+                              ("check-runs", {})]:
+            with self.assertRaises(ValueError):
+                bot.api(path, data=payload)
         run.assert_not_called()
 
 

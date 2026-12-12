@@ -42,15 +42,14 @@ def api(path, *, pages=False, data=None):
     if pages:
         args += ["--paginate", "--slurp"]
     if data is not None:
-        if pages:
-            raise ValueError("Unexpected pagination on write")
+        if pages or not token:
+            raise ValueError("Writes require an installation token and a single target")
         if re.fullmatch(r"pulls/[1-9][0-9]*/requested_reviewers", path):
             if data != {"reviewers": [OWNER]}:
                 raise ValueError("Unexpected review recipient")
-        elif token and re.fullmatch(r"issues/[1-9][0-9]*/comments|check-runs(?:/[1-9][0-9]*)?", path):
-            env["GH_TOKEN"] = token
-        else:
-            raise ValueError("Unauthorized write or missing installation token")
+        elif not re.fullmatch(r"issues/[1-9][0-9]*/comments|check-runs(?:/[1-9][0-9]*)?", path):
+            raise ValueError("Unauthorized write")
+        env["GH_TOKEN"] = token
         method = "PATCH" if path.startswith("check-runs/") else "POST"
         args += ["--method", method, "--input", "-"]
     try:

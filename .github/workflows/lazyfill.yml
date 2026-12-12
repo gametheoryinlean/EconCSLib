@@ -37,7 +37,7 @@ jobs:
       cancel-in-progress: false
     permissions:
       contents: read
-      pull-requests: write
+      pull-requests: read
       checks: read
       issues: read
     steps:
@@ -54,7 +54,8 @@ jobs:
           client-id: ${{ vars.LAZYFILL_CLIENT_ID }}
           private-key: ${{ secrets.LAZYFILL_PRIVATE_KEY }}
           repositories: EconCSLib
-          permission-issues: write
+          # PR conversation comments use the issues endpoint but need PR access.
+          permission-pull-requests: write
           permission-checks: write
       - name: Verify the report and reconcile the merge check
         env:
