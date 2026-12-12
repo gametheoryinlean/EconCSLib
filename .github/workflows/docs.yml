@@ -57,11 +57,11 @@ jobs:
         run: lake env lean ../.lake/packages/doc-gen4/test/ExternalLinking.lean
 
       - name: Stage repo README into the published site
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        if: github.repository == 'gametheoryinlean/EconCSLib' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         run: cp docbuild/econcslib_doc-README.md docbuild/.lake/build/doc/README.md
 
       - name: Deploy to econcslib_doc
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        if: github.repository == 'gametheoryinlean/EconCSLib' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: peaceiris/actions-gh-pages@v4
         with:
           deploy_key: ${{ secrets.ECONCSLIB_DOC_DEPLOY_KEY }}

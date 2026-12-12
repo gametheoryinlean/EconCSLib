@@ -54,7 +54,9 @@ Output is written to `docbuild/.lake/build/doc/`.
 
 `.github/workflows/docs.yml` builds and verifies documentation on pull requests
 to `main`, but never deploys from a pull request. Deployment is restricted to
-pushes to `main` and manual workflow runs on `main`. The local wrapper can mirror deployment:
+the official `gametheoryinlean/EconCSLib` repository on `main`, including pushes
+and manual runs. Forks build and verify documentation without deploying the
+official site. The local wrapper can mirror deployment:
 
 ```bash
 python3 scripts/build_api_docs.py --deploy --no-push
