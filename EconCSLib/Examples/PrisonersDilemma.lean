@@ -89,4 +89,15 @@ theorem pd_nash_unique : ∀ σ : PD.Profile,
 theorem pd_pareto_suboptimal :
     PD.payoff (fun _ => Cooperate) 0 > PD.payoff (fun _ => Defect) 0 := by decide
 
+/-- Test the pure Nash condition by checking unilateral deviations for both players. -/
+def passesNashTest (σ : PD.Profile) : Prop :=
+  ∀ (i : Fin 2) (a : PDMove), a = σ i →
+    PD.payoff (deviate σ i a) i ≤ PD.payoff σ i
+
+/-- Mutual cooperation is a pure Nash equilibrium of the Prisoner's Dilemma. -/
+theorem cooperation_is_nash : passesNashTest (fun _ => Cooperate) := by
+  show ∀ (i : Fin 2) (a : PDMove), a = Cooperate →
+    PD.payoff (deviate (fun _ => Cooperate) i a) i ≤ PD.payoff (fun _ => Cooperate) i
+  native_decide
+
 end PrisonersDilemma
