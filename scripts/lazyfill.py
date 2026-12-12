@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 import textwrap
 import unicodedata
 
@@ -41,19 +42,25 @@ def api(path, *, pages=False, data=None):
     if pages:
         args += ["--paginate", "--slurp"]
     if data is not None:
-        if pages:
-            raise ValueError("Unexpected pagination on write")
+        if pages or not token:
+            raise ValueError("Writes require an installation token and a single target")
         if re.fullmatch(r"pulls/[1-9][0-9]*/requested_reviewers", path):
             if data != {"reviewers": [OWNER]}:
                 raise ValueError("Unexpected review recipient")
-        elif token and re.fullmatch(r"issues/[1-9][0-9]*/comments|check-runs(?:/[1-9][0-9]*)?", path):
-            env["GH_TOKEN"] = token
-        else:
-            raise ValueError("Unauthorized write or missing installation token")
+        elif not re.fullmatch(r"issues/[1-9][0-9]*/comments|check-runs(?:/[1-9][0-9]*)?", path):
+            raise ValueError("Unauthorized write")
+        env["GH_TOKEN"] = token
         method = "PATCH" if path.startswith("check-runs/") else "POST"
         args += ["--method", method, "--input", "-"]
-    response = subprocess.run(args, env=env, check=True, capture_output=True, text=True, timeout=60,
-                              input=json.dumps(data) if data is not None else None)
+    try:
+        response = subprocess.run(args, env=env, check=True, capture_output=True, text=True, timeout=60,
+                                  input=json.dumps(data) if data is not None else None)
+    except subprocess.CalledProcessError as exc:
+        # Never surface arbitrary API bodies, model text, or authentication headers.
+        status = re.search(r"\bHTTP ([45][0-9]{2})\b", exc.stderr or "")
+        if status:
+            print(f"GitHub API returned HTTP {status[1]} for {path}", file=sys.stderr)
+        raise
     result = json.loads(response.stdout)
     return [item for page in result for item in page] if pages else result
 

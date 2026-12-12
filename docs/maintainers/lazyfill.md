@@ -68,10 +68,12 @@ Restrict the `lazyfill-publisher` environment to `main`. Store
 `LAZYFILL_CLIENT_ID` as a variable and `LAZYFILL_PRIVATE_KEY` and
 `LAZYFILL_REPORT_KEY` as secrets. The listener alone shares the report key
 (32 random bytes encoded as lowercase hex). Only Actions receives the App
-private key. The App installation covers EconCSLib alone with Issues and
-Checks write access and Metadata read access. The publishing job uses its
-built-in token for reads and to request review from the single configured
-recipient. PR tests use read-only access and no deployment credentials.
+private key. The App installation covers EconCSLib alone. The short-lived
+token requests Pull requests and Checks write access, plus implicit Metadata
+read access. PR conversation comments use the issues endpoint, which rejected
+an Issues-only comment permission in the pilot. The publisher allows writes
+only to PR comments, the configured review request and check runs. Both
+jobs use read-only built-in tokens. PR tests receive no deployment credentials.
 
 After the publisher lands on main, require `Lazyfill / review` from the
 Lazyfill App (ID `6182252`) alongside the existing CI rules. Keep GitHub's
