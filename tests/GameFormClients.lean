@@ -1,0 +1,110 @@
+/-
+Copyright (c) 2026 EconCSLib contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+
+import EconCSLib
+import Lean.Elab.Command
+
+/-!
+# Public game-form and probability clients
+
+A one-player form records the chosen Boolean as a point mass. An equivalent
+implementation splits the winning atom and adds a zero-weight atom.
+A second comparison tests why transferring Nash needs deviation coverage.
+-/
+
+namespace GameFormClients
+
+run_cmd do
+  let env ← Lean.getEnv
+  for name in [`EconCSLib.Math.Probability.Effective.Semantics,
+      `EconCSLib.Math.Probability.Effective.Analytic,
+      `EconCSLib.Math.Probability.Effective.UniformSemantics,
+      `EconCSLib.Math.Probability.FiniteLaw.Measure,
+      `EconCSLib.Math.Probability.RationalIntervalUnion.Volume,
+      `EconCSLib.GameTheory.GameForm.LimitSPE] do
+    if env.header.modules.any (·.module == name) then
+      throwError "Unexpected analytic import {name}"
+  for entry in env.header.modules do
+    if (`EconCSLib.Examples).isPrefixOf entry.module ||
+        (`EconCSLib.OpenProblem).isPrefixOf entry.module then
+      throwError "Unexpected root import {entry.module}"
+
+private def splitWin : FiniteLaw Bool where
+  atoms := [(true, 1/2), (false, 0), (true, 1/2)]
+  normalized := by norm_num
+
+private def choice (encode : Bool → FiniteLaw Bool) : LawGameForm Unit where
+  Strategy _ := Bool
+  Outcome := Bool
+  outcomeLaw s := encode (s ())
+
+private def direct := choice FiniteLaw.pure
+private def split := choice fun b => if b then splitWin else FiniteLaw.pure false
+private def stuck := choice fun _ => FiniteLaw.pure false
+
+private def reward (b : Bool) (_ : Unit) : ℚ := if b then 1 else 0
+
+private theorem sameLaw (s : Unit → Bool) :
+    direct.RealizesInDistribution split id s s := by
+  change ((FiniteLaw.pure (s ())).map id).Equivalent
+    (if s () then splitWin else FiniteLaw.pure false)
+  rw [FiniteLaw.map_id]
+  cases s () with
+  | false => exact FiniteLaw.Equivalent.refl _
+  | true =>
+    intro v
+    change (1 : ℚ) * v true + 0 =
+      1/2 * v true + (0 * v false + (1/2 * v true + 0))
+    ring
+
+-- The lengths distinguish the representations, despite equality in distribution.
+example : ¬ direct.RealizesVia split id (fun _ => true) (fun _ => true) := by
+  intro h
+  have bad : (1 : ℕ) = 3 := congrArg (fun law : FiniteLaw Bool => law.atoms.length) h
+  contradiction
+
+example : split.IsNash (fun p i => p.expectRat (fun b => reward b i)) (fun _ => true) := by
+  refine LawGameForm.IsNash.map_of_realizesInDistribution
+    (G := direct) (H := split) (f := id) (s := fun _ => true) (t := fun _ => true)
+    reward (sameLaw _) (fun i b => ⟨b, sameLaw (Function.update (fun _ => true) i b)⟩) ?_
+  intro i b
+  cases i
+  change Bool at b
+  change (FiniteLaw.pure (Function.update (fun _ : Unit => true) () b ())).expectRat
+    (fun x => reward x ()) ≤ (FiniteLaw.pure true).expectRat (fun x => reward x ())
+  cases b <;> simp [reward]
+
+-- The baseline law agrees at false, but only the target can switch to true.
+example :
+    stuck.RealizesInDistribution direct id (fun _ => false) (fun _ => false) ∧
+    stuck.IsNash (fun p i => p.expectRat (fun b => reward b i)) (fun _ => false) ∧
+    ¬ direct.IsNash (fun p i => p.expectRat (fun b => reward b i)) (fun _ => false) := by
+  refine ⟨FiniteLaw.Equivalent.of_eq (FiniteLaw.map_id _), fun _ _ => le_rfl, ?_⟩
+  intro hn
+  have bad := hn () true
+  change (FiniteLaw.pure (Function.update (fun _ : Unit => false) () true ())).expectRat
+    (fun x => reward x ()) ≤ (FiniteLaw.pure false).expectRat (fun x => reward x ()) at bad
+  norm_num [reward] at bad
+
+open EffectiveProbability.UniformUnitInterval
+
+#guard expectRat (.indicator [(-1, 1/2), (1/4, 3/4), (1/4, 3/4)]) = 3/4
+#guard expectRat (.indicator [(1, 0), (1/3, 1/3), (2, 3)]) = 0
+#guard expectRat (.indicator [(-1, 2)]) = 1
+
+-- Pulling back a signed observable through the constant uniform kernel.
+#guard expectRat ((kernel EventCode).pullObservable
+  (.add (.const 1) (.scale (-2) (.indicator [(1/4, 1)])))) = -1/2
+
+-- A deterministic threshold test pulls a Boolean event back to a source interval.
+private def threshold : EffectiveProbability.EffectiveKernel EventCode Bool where
+  pullEvent event :=
+    let low := EffectiveProbability.SimpleObservable.indicator ([(0, 1/4)] : EventCode)
+    if event then low else .add (.const 1) (.scale (-1) low)
+
+#guard expectRat (threshold.pullObservable
+  (.add (.indicator true) (.scale (-1) (.indicator false)))) = -1/2
+
+end GameFormClients

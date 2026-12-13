@@ -26,9 +26,11 @@ import EconCSLib.Algorithm.Online
 
 -- Math: infrastructure with no game vocabulary
 import EconCSLib.Math.Simplex
+import EconCSLib.Math.DependentFiber
 
 -- Math/Probability
 import EconCSLib.Math.Probability.FiniteLaw
+import EconCSLib.Math.Probability.Effective
 
 -- Math/LinearAlgebra
 import EconCSLib.Math.LinearAlgebra.FourierMotzkin
@@ -50,6 +52,9 @@ import EconCSLib.Math.Minimax.MinimaxLoomis
 import EconCSLib.Math.Minimax.Loomis
 import EconCSLib.Math.Minimax.SkewSymmetric
 import EconCSLib.Math.Minimax.Minimax
+
+-- GameTheory/GameForm
+import EconCSLib.GameTheory.GameForm
 
 -- GameTheory/StrategicGame
 import EconCSLib.GameTheory.StrategicGame.Basic

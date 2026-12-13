@@ -9,11 +9,13 @@ import EconCSLib.Examples.EntryDeterrence
 import EconCSLib.Examples.ExtensiveGame.CompletePlayBoundary
 import EconCSLib.Examples.ExtensiveGame.FiniteLawIntegral
 import EconCSLib.Examples.ExtensiveGame.HistoryDiamond
+import EconCSLib.Examples.ExtensiveGame.InfiniteSPEBoundary
 import EconCSLib.Examples.ExtensiveGame.LegacyApiMigration
 import EconCSLib.Examples.ExtensiveGame.ObservedInfoRealization
 import EconCSLib.Examples.ExtensiveGame.StructuralCoreImportBoundary
 import EconCSLib.Examples.ExtensiveGame.TerminalMoverIgnored
 import EconCSLib.Examples.FiniteLaw
+import EconCSLib.Examples.GameForm
 import EconCSLib.Examples.MatchingPennies
 import EconCSLib.Examples.PrisonersDilemma
 import EconCSLib.Examples.RockPaperScissors
