@@ -21,6 +21,13 @@ namespace GameFormLimit
 
 open Examples.InfiniteSPEBoundary
 
+-- The bridge works for any index type and root-dependent real utility.
+example {N : Type*} [d : DecidableEq N] (G : IndexedContinuationGameForm N)
+    (u : G.Root → G.Outcome → N → ℝ) (n : G.Horizon) (s : G.Profile) :
+    G.IsNashOnRootsAt u n s ↔
+      G.IsNashOnRootsForPayoff (fun r t => u r (G.outcome n r t)) s :=
+  @IndexedContinuationGameForm.isNashOnRootsAt_iff_forPayoff N d G u n s
+
 -- Keep the negative result and use exactly the same form in the positive case.
 example : ¬ boundaryForm.IsNashOnRootsForPayoff infinitePayoff finiteWinner :=
   finiteWinner_not_infiniteNashOnRoots

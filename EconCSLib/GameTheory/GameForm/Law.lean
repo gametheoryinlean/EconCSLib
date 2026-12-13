@@ -402,10 +402,7 @@ theorem toGameFormHom_utilityCompatible
     (f : G.Hom H)
     {sourceUtility : FiniteLaw G.Outcome → N → V}
     {targetUtility : FiniteLaw H.Outcome → N → V}
-    (hutility :
-      ∀ (law : FiniteLaw G.Outcome) (i : N),
-        targetUtility (law.map f.outcomeMap) i =
-          sourceUtility law i) :
+    (hutility : f.UtilityCompatible sourceUtility targetUtility) :
     GameForm.Hom.UtilityCompatible
       f.toGameFormHom sourceUtility targetUtility :=
   hutility
@@ -420,10 +417,7 @@ theorem IsNash.comap
     {sourceUtility : FiniteLaw G.Outcome → N → V}
     {targetUtility : FiniteLaw H.Outcome → N → V}
     (f : G.Hom H)
-    (hutility :
-      ∀ (law : FiniteLaw G.Outcome) (i : N),
-        targetUtility (law.map f.outcomeMap) i =
-          sourceUtility law i)
+    (hutility : f.UtilityCompatible sourceUtility targetUtility)
     {profile : G.Profile}
     (hNash :
       H.IsNash targetUtility
@@ -442,10 +436,7 @@ theorem IsNash.map_of_outcomeDeviationCompleteAt
     {sourceUtility : FiniteLaw G.Outcome → N → V}
     {targetUtility : FiniteLaw H.Outcome → N → V}
     (f : G.Hom H)
-    (hutility :
-      ∀ (law : FiniteLaw G.Outcome) (i : N),
-        targetUtility (law.map f.outcomeMap) i =
-          sourceUtility law i)
+    (hutility : f.UtilityCompatible sourceUtility targetUtility)
     {profile : G.Profile}
     (hcomplete :
       f.OutcomeDeviationCompleteAt profile)
@@ -466,10 +457,7 @@ theorem IsNash.map_of_strategySurjective
     {sourceUtility : FiniteLaw G.Outcome → N → V}
     {targetUtility : FiniteLaw H.Outcome → N → V}
     (f : G.Hom H)
-    (hutility :
-      ∀ (law : FiniteLaw G.Outcome) (i : N),
-        targetUtility (law.map f.outcomeMap) i =
-          sourceUtility law i)
+    (hutility : f.UtilityCompatible sourceUtility targetUtility)
     (hsurjective : f.StrategySurjective)
     {profile : G.Profile}
     (hNash : G.IsNash sourceUtility profile) :
@@ -488,10 +476,7 @@ theorem Hom.isNash_iff_of_outcomeDeviationCompleteAt
     (f : G.Hom H)
     {sourceUtility : FiniteLaw G.Outcome → N → V}
     {targetUtility : FiniteLaw H.Outcome → N → V}
-    (hutility :
-      ∀ (law : FiniteLaw G.Outcome) (i : N),
-        targetUtility (law.map f.outcomeMap) i =
-          sourceUtility law i)
+    (hutility : f.UtilityCompatible sourceUtility targetUtility)
     (profile : G.Profile)
     (hcomplete :
       f.OutcomeDeviationCompleteAt profile) :
@@ -512,10 +497,7 @@ theorem Hom.isNash_iff_of_strategySurjective
     (f : G.Hom H)
     {sourceUtility : FiniteLaw G.Outcome → N → V}
     {targetUtility : FiniteLaw H.Outcome → N → V}
-    (hutility :
-      ∀ (law : FiniteLaw G.Outcome) (i : N),
-        targetUtility (law.map f.outcomeMap) i =
-          sourceUtility law i)
+    (hutility : f.UtilityCompatible sourceUtility targetUtility)
     (hsurjective : f.StrategySurjective)
     (profile : G.Profile) :
     G.IsNash sourceUtility profile ↔
@@ -667,10 +649,7 @@ theorem isNash_iff
     (e : G.Iso H)
     {sourceUtility : FiniteLaw G.Outcome → N → V}
     {targetUtility : FiniteLaw H.Outcome → N → V}
-    (hutility :
-      ∀ (law : FiniteLaw G.Outcome) (i : N),
-        targetUtility (law.map e.outcomeEquiv) i =
-          sourceUtility law i)
+    (hutility : e.toHom.UtilityCompatible sourceUtility targetUtility)
     (profile : G.Profile) :
     G.IsNash sourceUtility profile ↔
       H.IsNash targetUtility

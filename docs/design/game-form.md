@@ -28,9 +28,15 @@ the witnesses for `GameForm.Hom.OutcomeDeviationCompleteAt`. The proof of
 transfer the original player's Nash inequalities. If skipping instead led to
 a new outcome paying two, the original optimum would fail on the new menu.
 
-The last step, `accept_isNash_both`, repeats the offer at two target
+`accept_isNash_both` repeats the offer at two target
 roots. A relation can connect the single source root to both copies.
 The same skip witness works at each pair of related roots.
+
+The counterexample `missing_root` keeps both original buttons and maps
+the source root to the first of two target roots. The payoffs agree there.
+At the second root, declining earns one and accepting earns zero.
+Every target strategy has a source representative, yet acceptance fails
+the Nash test at this omitted root.
 
 ## Choosing a realization relation
 
@@ -43,6 +49,11 @@ The same skip witness works at each pair of related roots.
 Exact realization implies realization in distribution. Both relations compose.
 The distributional comparison uses `FiniteLaw.Equivalent` and needs neither an
 enumeration of outcomes nor a decision procedure for equality on outcomes.
+
+For exact law morphisms, `LawGameForm.Hom.UtilityCompatible` compares
+utilities on entire laws. For each source law and player, the target utility
+of its pushforward must equal the source utility of that law. The Nash
+transfer theorems accept this condition as a pointwise equality.
 
 For expected rational payoffs, `LawGameForm.IsNash.map_of_realizesInDistribution`
 transfers a source equilibrium to a target profile. The hypotheses compare
@@ -61,8 +72,9 @@ For a fixed reward, the equilibrium can survive without that coverage.
 ## Continuations
 
 `ContinuationGameForm` uses one complete strategy profile across all roots.
-`IsNashOnRoots` checks the caller's declared set. Identifying this set with
-all proper subgames needs a separate argument about the game representation.
+`IsNashOnRoots` checks the caller's declared set. Using this predicate for
+standard subgame perfection requires a separate argument that the roots
+describe exactly the lawful subgames, including the whole game.
 
 For compatible utilities, a continuation `Hom` maps each source root to
 a target root. Forward transfer uses coverage of declared target roots and matching outcomes
@@ -78,8 +90,12 @@ equivalences and agreement on the declared root sets.
 The opt-in `EconCSLib.GameTheory.GameForm.LimitSPE` module gives a limit result
 under pointwise convergence of each unilateral deviation at each declared
 root. Choosing the current strategy as the deviation covers the original
-payoff. The uniform error certificate is sufficient and covers even
-undeclared roots. In the growing family in the tests, root `r > 0` has its
+payoff. The stronger `UniformDeviationConvergenceAt` certificate records a
+nonnegative error bound for both the original payoff and each deviation,
+even at undeclared roots. The limit proof uses only the deviation bounds
+at declared roots and convergence of the error to zero.
+
+In the growing family in the tests, root `r > 0` has its
 exact payoff once `n ≥ r`. At every horizon the winner still loses one unit
 at root `n + 1`, which precludes uniform convergence.
 The caller supplies the finite payoffs. No link to `G.Horizon` or
@@ -149,11 +165,15 @@ allow different source and target strategy and outcome universes.
 | Deterministic | `GameForm.outcome`, `GameForm.IsNash`, `GameForm.toStrategicGame`, `GameForm.Hom.OutcomeDeviationCompleteAt` |
 | Laws | `LawGameForm.RealizesVia`, `LawGameForm.RealizesInDistribution`, `LawGameForm.IsNash.map_of_realizesInDistribution` |
 | Continuations | `ContinuationGameForm.IsNashOnRoots`, `IndexedContinuationGameForm.outcome` |
-| Fibers | `Equiv.fiberEquivAt` |
+| Relational transfer | `ContinuationGameForm.IsNashOnRoots.mapSimulation_of_outcomeDeviationCompleteAt` |
+| Fibers | `Equiv.fiberEquivAt`, `dependent_apply_eq_cast` |
 | Effective probability in `EffectiveProbability` | `RatOracle.query`, `EffectiveLaw.expect`, `EffectiveLaw.bind`, `UniformUnitInterval.expectRat` |
 
 [`EffectiveProbabilitySmoke.lean`](../../tests/EffectiveProbabilitySmoke.lean)
 checks both endpoints of the oracle answers, including a kernel bind.
+It also tests scaling and subtraction on intervals of positive width.
+The oracle `drifting` returns the requested tolerance as a singleton.
+Its width is always zero, yet no rational value lies in all the answers.
 [`GameFormAnalytic.lean`](../../tests/GameFormAnalytic.lean) thresholds
 a uniform draw at one quarter. It checks the signed expectation of −1/2
 and proves that the event pullbacks represent a deterministic kernel.

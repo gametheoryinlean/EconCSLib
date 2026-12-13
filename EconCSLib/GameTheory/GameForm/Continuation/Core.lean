@@ -36,8 +36,8 @@ structure ContinuationGameForm (N : Type uN) where
   /-- Caller-declared roots at which Nash optimality is tested.
 
   This representation-neutral layer cannot inspect histories or information
-  sets and therefore cannot certify that the predicate describes standard
-  proper subgames. -/
+  sets and therefore cannot certify that the predicate selects exactly
+  the lawful subgame roots. -/
   IsDeclaredRoot : Root → Prop
   /-- Representation-neutral continuation outcome type. -/
   Outcome : Type uO
@@ -63,8 +63,8 @@ def toGameForm (G : ContinuationGameForm N) (root : G.Root) :
 
 Utilities may depend on the root as well as the outcome.  Ordinary
 root-independent terminal utilities are represented by a constant function in
-the first argument.  Standard SPE is obtained only when a representation-aware
-client supplies a lawfully certified proper-subgame root predicate. -/
+the first argument.  For standard SPE, a representation-aware client must
+justify coverage of every lawful subgame, including the whole game. -/
 def IsNashOnRoots
     {V : Type uV} [DecidableEq N] [Preorder V]
     (G : ContinuationGameForm N)
@@ -390,7 +390,7 @@ theorem DeclaredRootSurjective.trans
       targetRoot
   rw [hsourceMap, hmiddleMap]
 
-/-- Subgame-root reflection composes along continuation morphisms. -/
+/-- Reflection of declared roots composes along continuation morphisms. -/
 theorem DeclaredRootReflecting.trans
     {f : G.Hom H} {g : H.Hom K}
     (hf : f.DeclaredRootReflecting)

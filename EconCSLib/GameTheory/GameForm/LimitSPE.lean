@@ -37,9 +37,9 @@ variable {N : Type uN}
 continuation payoff functional.
 
 This is useful when finite and infinite evaluators have different outcome
-representations but share roots and strategies. It becomes an SPE predicate
-only after a representation-aware caller supplies a lawful subgame system as
-the root predicate. -/
+representations but share roots and strategies. Interpreting this predicate
+as standard SPE requires a complete system of lawful subgame roots, including
+the whole game, with payoffs that represent the corresponding continuations. -/
 def IsNashOnRootsForPayoff [DecidableEq N]
     (G : IndexedContinuationGameForm N)
     (payoff : G.Root → G.Profile → N → ℝ)

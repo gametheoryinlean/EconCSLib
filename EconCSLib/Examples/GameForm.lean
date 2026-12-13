@@ -17,6 +17,7 @@ acceptance remains Nash when it pays one and declining pays zero.
 
 The proof matches each possible deviation by its outcome. In particular
 the skip button needs a witness even though no old strategy maps to it.
+The last example keeps every strategy but misses a root where declining pays more.
 -/
 
 @[expose] public section
@@ -72,7 +73,7 @@ theorem accept_isNash_extended :
   accept_isNash.map_of_outcomeDeviationCompleteAt inclusion
     (fun _ _ => rfl) (covers _)
 
-/-- The same menu is offered at either of two target roots. -/
+/-- Offer the same menu at every root of type `R`. -/
 def menu (G : GameForm Unit) (R : Type) : ContinuationGameForm Unit where
   Root := R
   IsDeclaredRoot _ := True
@@ -99,5 +100,34 @@ theorem accept_isNash_both :
   exact h.mapSimulation_of_outcomeDeviationCompleteAt copies
     (fun _ _ _ _ _ => rfl) (fun _ _ => ⟨(), trivial⟩)
     (fun _ _ _ _ => covers (fun _ => true))
+
+/-- Keep both original buttons but map the source root only to the first offer. -/
+def firstOnly : (menu original Unit).Hom (menu original Bool) where
+  rootMap _ := false
+  strategyMap _ := id
+  outcomeMap := id
+  map_declaredRoot _ _ := trivial
+  map_outcome _ _ := rfl
+
+/-- The second offer pays for declining instead of accepting. -/
+def offerPayoff (second accepted : Bool) : Unit → ℕ :=
+  payoff (if second then !accepted else accepted)
+
+/-- Even surjectivity on strategies cannot replace coverage of declared roots.
+The utilities agree on the image, but declining earns one at the omitted root. -/
+theorem missing_root :
+    firstOnly.StrategySurjective ∧
+    firstOnly.UtilityCompatible (fun _ => payoff) offerPayoff ∧
+    ¬ firstOnly.DeclaredRootSurjective ∧
+    (menu original Unit).IsNashOnRoots (fun _ => payoff) (fun _ => true) ∧
+    ¬ (menu original Bool).IsNashOnRoots offerPayoff (firstOnly.mapProfile (fun _ => true)) := by
+  refine ⟨fun _ b => ⟨b, rfl⟩, fun _ _ _ => rfl, ?_, fun _ _ => accept_isNash, ?_⟩
+  · intro h
+    obtain ⟨_, _, heq⟩ := h true trivial
+    cases heq
+  · intro h
+    have bad := h true trivial () false
+    change 1 ≤ (0 : ℕ) at bad
+    exact Nat.not_succ_le_zero 0 bad
 
 end Examples.DeviationCoverage

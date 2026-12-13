@@ -269,26 +269,25 @@ def sub (left right : RatOracle) : RatOracle :=
 
 /-- Scale an oracle.  A nonzero factor rescales the input tolerance by its
 absolute value; a zero factor returns exact zero without querying the input. -/
-def scale (factor : ℚ) (oracle : RatOracle) : RatOracle := by
-  by_cases hfactor : factor = 0
-  · exact exact 0
-  · refine
-      { query := fun tolerance hpositive =>
-          (oracle.query (tolerance / |factor|)
-            (div_pos hpositive (abs_pos.mpr hfactor))).scale factor
-        query_width_le := ?_ }
-    intro tolerance hpositive
-    rw [RatEnclosure.width_scale]
-    calc
-      |factor| *
-          (oracle.query (tolerance / |factor|)
-            (div_pos hpositive (abs_pos.mpr hfactor))).width ≤
-          |factor| * (tolerance / |factor|) :=
-        mul_le_mul_of_nonneg_left
-          (oracle.query_width_le (tolerance / |factor|)
-            (div_pos hpositive (abs_pos.mpr hfactor))) (abs_nonneg factor)
-      _ = tolerance := by
-        field_simp
+def scale (factor : ℚ) (oracle : RatOracle) : RatOracle :=
+  if hfactor : factor = 0 then exact 0
+  else
+    { query := fun tolerance hpositive =>
+        (oracle.query (tolerance / |factor|)
+          (div_pos hpositive (abs_pos.mpr hfactor))).scale factor
+      query_width_le := by
+        intro tolerance hpositive
+        rw [RatEnclosure.width_scale]
+        calc
+          |factor| *
+              (oracle.query (tolerance / |factor|)
+                (div_pos hpositive (abs_pos.mpr hfactor))).width ≤
+              |factor| * (tolerance / |factor|) :=
+            mul_le_mul_of_nonneg_left
+              (oracle.query_width_le (tolerance / |factor|)
+                (div_pos hpositive (abs_pos.mpr hfactor))) (abs_nonneg factor)
+          _ = tolerance := by
+            field_simp }
 
 @[simp]
 theorem exact_query (value tolerance : ℚ) (hpositive : 0 < tolerance) :

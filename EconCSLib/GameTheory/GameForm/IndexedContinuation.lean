@@ -38,9 +38,8 @@ structure IndexedContinuationGameForm (N : Type uN) where
   Horizon : Type uH
   /-- Candidate continuation roots. -/
   Root : Type uR
-  /-- Caller-declared roots at which Nash optimality is tested.  Lawfulness as
-  standard proper subgames is a responsibility of the representation-aware
-  client. -/
+  /-- Caller-declared roots at which Nash optimality is tested. The client
+  must justify their interpretation and completeness for standard SPE. -/
   IsDeclaredRoot : Root → Prop
   /-- Representation-neutral outcome type. -/
   Outcome : Type uO

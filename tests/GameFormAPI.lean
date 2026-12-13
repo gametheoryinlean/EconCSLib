@@ -30,6 +30,19 @@ example [d : DecidableEq N] [o : Preorder U] (G : ContinuationGameForm N) :
 example (G : IndexedContinuationGameForm N) :
     G.Horizon → G.Root → G.Profile → G.Outcome := @IndexedContinuationGameForm.outcome N G
 
+-- The source and target can have different root, strategy and outcome types.
+-- Forward transfer only needs root coverage on the target side.
+example [d : DecidableEq N] [o : Preorder U] (G H : ContinuationGameForm N)
+    (u : G.Root → G.Outcome → N → U) (v : H.Root → H.Outcome → N → U)
+    (S : G.Simulation H) (s : G.Profile) :
+    S.UtilityCompatible u v → S.TargetRootTotal →
+    (∀ r t, ∀ h : S.RootRel r t, H.IsDeclaredRoot t →
+      (S.atHom r t h).OutcomeDeviationCompleteAt s) →
+    G.IsNashOnRoots u s → H.IsNashOnRoots v (S.mapProfile s) :=
+  fun hu ht =>
+    @ContinuationGameForm.IsNashOnRoots.mapSimulation_of_outcomeDeviationCompleteAt
+      N U d o G H u v S hu ht s
+
 section Laws
 
 variable (G : LawGameForm.{u,v,w} N) (H : LawGameForm.{u,x,y} N)
@@ -47,12 +60,25 @@ example (s : G.Profile) (t : H.Profile) (f : G.Outcome → H.Outcome)
     H.IsNash (fun law i => law.expectRat (fun z => r z i)) t :=
   @LawGameForm.IsNash.map_of_realizesInDistribution N G H s t f d r
 
+-- A client can still supply compatibility as a pointwise equation on laws.
+example [DecidableEq N] [Preorder U] (f : G.Hom H)
+    (u : FiniteLaw G.Outcome → N → U) (v : FiniteLaw H.Outcome → N → U)
+    (hu : ∀ (p : FiniteLaw G.Outcome) i, v (p.map f.outcomeMap) i = u p i)
+    (hs : f.StrategySurjective) (s : G.Profile) :
+    G.IsNash u s ↔ H.IsNash v (f.mapProfile s) :=
+  f.isNash_iff_of_strategySurjective hu hs s
+
 end Laws
 
 example {α : Type u} {β : Type v} {W : α → Type w} {Z : β → Type x}
     (base : α ≃ β) (fiber : ∀ i, W i ≃ Z (base i)) (i : α) (j : β) :
     base i = j → (W i ≃ Z j) :=
   @Equiv.fiberEquivAt α β W Z base fiber i j
+
+-- Changing the index of a dependent profile transports its chosen strategy.
+example (G : GameForm N) (s : G.Profile) {i j : N} (h : i = j) :
+    s j = cast (congrArg G.Strategy h) (s i) :=
+  dependent_apply_eq_cast s h
 
 open EffectiveProbability
 
