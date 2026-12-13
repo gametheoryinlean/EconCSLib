@@ -49,6 +49,12 @@ and `open scoped FiniteLaw.MeasureNotation`. The
 checks the resulting integral for a law with duplicate outcomes. To use both
 the executable aggregate and the analytic bridge, import both explicitly.
 
+When using Mathlib's conditional expectation, open `FiniteLaw.MeasureNotation`
+inside a `section` limited to the Dirac calculations. Within that scope the
+parser reads `μ[` as the start of a finite sum, so write `(μ)[f | m]` or
+`MeasureTheory.condExp m μ f` for conditional expectation. After `end` the
+usual `μ[f | m]` works again.
+
 ## §1. Representation and reading order
 
 A `FiniteLaw α` contains a `List (α × ℚ≥0)` and a proof that the weights sum
