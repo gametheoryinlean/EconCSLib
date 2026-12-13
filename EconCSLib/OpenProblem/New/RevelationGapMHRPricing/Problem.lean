@@ -14,6 +14,11 @@ import Mathlib.Probability.Kernel.Basic
 
 /-!
 # 19. The MHR pricing revelation gap
+
+For the truthful pricing part, Han Wu's
+[Lean proof](https://github.com/mimaowang/one-sample-mhr-pricing/blob/5002803ebc7714aee38619ab39146099df998711/Pricing/PricingTheorem.lean)
+establishes the first conjunct of `StrategicMHRRevelationGapQuestion` in
+`OneSamplePricing.truthful_mhr_pricing`.
 -/
 
 
