@@ -314,8 +314,10 @@ structure Iso (G H : IndexedContinuationGameForm N) where
   strategyEquiv : (i : N) → G.Strategy i ≃ H.Strategy i
   /-- Identify outcomes across the two presentations. -/
   outcomeEquiv : G.Outcome ≃ H.Outcome
+  /-- The root equivalence preserves and reflects membership in the declared set. -/
   map_declaredRoot :
     ∀ root, G.IsDeclaredRoot root ↔ H.IsDeclaredRoot (rootEquiv root)
+  /-- Evaluation commutes with transport at every horizon and root. -/
   map_outcome :
     ∀ (horizon : G.Horizon) (root : G.Root) (profile : G.Profile),
       outcomeEquiv (G.outcome horizon root profile) =

@@ -11,13 +11,10 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 
 /-!
-# Boundary regression for finite-to-infinite Nash on declared roots
+# From indexed outcomes to limiting Nash inequalities
 
-A horizon-dependent, nonconstant finite payoff strictly selects one strategy
-at every fuel, while an unrelated infinite payoff strictly selects the other.
-This proves that convergence assumptions in finite-to-infinite transfer of
-Nash optimality on declared roots cannot be omitted. The positive example
-instead pays a vanishing bonus on the winning outcome and uses the limit theorem.
+Reuse one negative example, then prove transfer with a vanishing bonus.
+A growing family of roots separates pointwise from uniform convergence.
 -/
 
 namespace GameFormLimit
@@ -49,9 +46,15 @@ example : boundaryForm.IsNashOnRootsForPayoff infinitePayoff (fun _ => true) := 
   · refine ⟨hbonus, tendsto_one_div_add_atTop_nhds_zero_nat, ?_⟩
     intro n root i deviation
     exact ⟨payoff_error bonus n (hbonus n) root _ i, payoff_error bonus n (hbonus n) root _ i⟩
-  · intro n root _ i deviation
+  · intro n
+    let u : Unit → Bool → Fin 1 → ℝ := fun _ b _ => if b then 1 + bonus n else 0
+    apply (boundaryForm.isNashOnRootsAt_iff_forPayoff u n (fun _ => true)).mp
+    intro root _ i deviation
     obtain rfl := Fin.eq_zero i
-    cases deviation <;> simp [outcomePayoff, boundaryForm, Function.update]
+    change Bool at deviation
+    cases deviation <;>
+      simp [u, IndexedContinuationGameForm.atIndex, ContinuationGameForm.toGameForm,
+        GameForm.deviate, boundaryForm, Function.update]
     exact add_nonneg zero_le_one (hbonus n)
 
 /-- Only positive root indices are declared. The evaluator learns one more root per step. -/

@@ -29,8 +29,8 @@ import EconCSLib.Math.Simplex
 import EconCSLib.Math.DependentFiber
 
 -- Math/Probability
-import EconCSLib.Math.Probability.FiniteLaw
 import EconCSLib.Math.Probability.Effective
+import EconCSLib.Math.Probability.FiniteLaw
 
 -- Math/LinearAlgebra
 import EconCSLib.Math.LinearAlgebra.FourierMotzkin

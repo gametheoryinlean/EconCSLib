@@ -558,7 +558,7 @@ theorem Hom.isNashOnRoots_iff_of_outcomeDeviationCompleteAt
       hNash.comap f hutility
 
 /-- A utility-compatible continuation morphism preserves Nash-on-declared-roots in both
-directions exactly when the required strategy and admissible-root lifting data
+directions when the required strategy and admissible-root lifting data
 are supplied. -/
 theorem Hom.isNashOnRoots_iff_of_surjective
     {V : Type uV} [DecidableEq N] [Preorder V]

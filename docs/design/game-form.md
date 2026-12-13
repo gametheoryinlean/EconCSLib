@@ -28,6 +28,10 @@ the witnesses for `GameForm.Hom.OutcomeDeviationCompleteAt`. The proof of
 transfer the original player's Nash inequalities. If skipping instead led to
 a new outcome paying two, the original optimum would fail on the new menu.
 
+The last step, `accept_isNash_both`, repeats the offer at two target
+roots. A relation can connect the single source root to both copies.
+The same skip witness works at each pair of related roots.
+
 ## Choosing a realization relation
 
 | API | What must agree | When to use it |
@@ -56,6 +60,17 @@ equilibrium. This is why comparing the original profiles alone is insufficient.
 `ContinuationGameForm` uses one complete strategy profile across all roots.
 `IsNashOnRoots` checks the caller's declared set. Identifying this set with
 all proper subgames needs a separate argument about the game representation.
+
+For compatible utilities, a continuation `Hom` maps each source root to
+a target root. Forward transfer uses coverage of declared target roots and matching outcomes
+for unilateral deviations. Reflection tests each declared source root
+through its image. A `Simulation` relates roots and needs explicit root
+coverage in the direction being proved. Its
+`IsNashOnRoots.mapSimulation_of_outcomeDeviationCompleteAt` uses the
+one-root deviation condition at each related pair with declared target.
+Strategy surjectivity is a sufficient special case. An `Iso` records
+equivalences and agreement on the declared root sets.
+
 `IndexedContinuationGameForm` adds a semantic index, for example a horizon.
 The opt-in `EconCSLib.GameTheory.GameForm.LimitSPE` module gives a limit result
 under pointwise convergence of each unilateral deviation at each declared
@@ -64,7 +79,13 @@ payoff. The uniform error certificate is sufficient and covers even
 undeclared roots. In the growing family in the tests, root `r > 0` has its
 exact payoff once `n ≥ r`. At every horizon the winner still loses one unit
 at root `n + 1`, which precludes uniform convergence.
-The caller supplies the finite payoffs. In the positive example, the actual
+The caller supplies the finite payoffs. No link to `G.Horizon` or
+`G.outcome` is implicit. Use `isNashOnRootsAt_iff_forPayoff` to obtain
+the payoff predicate from an actual indexed evaluator. For morphisms,
+`f.atHom n` makes the continuation coverage theorem available at index
+`n` without a global surjectivity requirement on strategies.
+
+In the positive example, the actual
 Boolean outcome earns zero for false and `1 + 1/(n+1)` for true. The error
 bound `1/(n+1)` works for both choices and tends to zero.
 [`GameFormLimit.lean`](../../tests/GameFormLimit.lean) checks both positive cases
@@ -104,7 +125,14 @@ import only Mathlib.
 
 Import `EconCSLib.GameTheory.GameForm` for all stable game forms. The
 deterministic core in `GameForm.Basic` works independently of strategic
-games. Import `EconCSLib.GameTheory.GameForm.Strategic` or either aggregate
+games. On the current branch, files using Lean's `module` header should
+import the modular leaves they need, such as
+`EconCSLib.GameTheory.GameForm.Distribution` or
+`EconCSLib.GameTheory.GameForm.IndexedContinuation`. The strategic-game
+dependency, strategic bridge, game-form aggregate and library root still
+require clients without that header.
+
+Import `EconCSLib.GameTheory.GameForm.Strategic` or either aggregate
 (`GameForm` or `EconCSLib`) for `GameForm.toStrategicGame` and
 `GameForm.isNash_iff_toStrategicGame`. The strategic interpretation turns
 outcome utilities into profile payoffs by composition.
@@ -123,6 +151,11 @@ allow different source and target strategy and outcome universes.
 
 [`EffectiveProbabilitySmoke.lean`](../../tests/EffectiveProbabilitySmoke.lean)
 checks both endpoints of the oracle answers, including a kernel bind.
+[`GameFormAnalytic.lean`](../../tests/GameFormAnalytic.lean) thresholds
+a uniform draw at one quarter. It checks the signed expectation of −1/2
+and proves that the event pullbacks represent a deterministic kernel.
+The same example uses map, bind and kernel composition. In `k.comp l`,
+the kernel `k` runs first and `l` runs second.
 [`GameFormClients.lean`](../../tests/GameFormClients.lean) also exercises
 signed observables and checks that the analytic leaves remain opt-in.
 Before running [the declaration audit](../../tests/GameFormAudit.lean),

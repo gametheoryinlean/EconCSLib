@@ -22,6 +22,7 @@ run_cmd do
   let env ← Lean.getEnv
   for entry in env.header.modules do
     if (`Mathlib.MeasureTheory).isPrefixOf entry.module ||
+        (`Mathlib.Probability).isPrefixOf entry.module ||
         (`EconCSLib.GameTheory).isPrefixOf entry.module ||
         (`EconCSLib.Examples).isPrefixOf entry.module then
       throwError "Unexpected effective probability dependency {entry.module}"

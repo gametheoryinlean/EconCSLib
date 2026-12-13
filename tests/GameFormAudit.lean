@@ -38,6 +38,14 @@ private def auditedModule (name : Name) : Bool :=
 
 elab "#audit_game_form" : command => do
   let env ← getEnv
+  let basic ← liftIO <| importModules #[{ module := `EconCSLib.GameTheory.GameForm.Basic }] {} 0
+  for entry in basic.header.modules do
+    if (`EconCSLib.GameTheory.StrategicGame).isPrefixOf entry.module then
+      throwError "Deterministic core imports {entry.module}"
+  let fiber ← liftIO <| importModules #[{ module := `EconCSLib.Math.DependentFiber }] {} 0
+  for entry in fiber.header.modules do
+    if (`EconCSLib).isPrefixOf entry.module && entry.module != `EconCSLib.Math.DependentFiber then
+      throwError "DependentFiber imports {entry.module}"
   let allowed := #[`propext, `Quot.sound, `Classical.choice]
   let mut declarations : Std.HashMap Name ConstantInfo := {}
   let mut compilerHelpers := 0

@@ -49,6 +49,18 @@ def IsNashOnRootsForPayoff [DecidableEq N]
       payoff root (Function.update profile i deviation) i ≤
         payoff root profile i
 
+/-- A payoff obtained by evaluating an indexed outcome recovers the
+ordinary Nash predicate at that index. Other payoff sequences must supply
+their own link to the intended evaluator. -/
+theorem isNashOnRootsAt_iff_forPayoff [DecidableEq N]
+    (G : IndexedContinuationGameForm N)
+    (utility : G.Root → G.Outcome → N → ℝ)
+    (horizon : G.Horizon) (profile : G.Profile) :
+    G.IsNashOnRootsAt utility horizon profile ↔
+      G.IsNashOnRootsForPayoff
+        (fun root s => utility root (G.outcome horizon root s)) profile :=
+  Iff.rfl
+
 /-- Pointwise convergence on declared roots preserves Nash. A player can keep the
 original strategy, so the convergence premise also covers the candidate profile. -/
 theorem isNashOnRootsForInfinitePayoff_of_tendsto

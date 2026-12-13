@@ -5,7 +5,7 @@ Authors: EconCSLib contributors
 -/
 module
 
-public import EconCSLib.GameTheory.GameForm.Basic
+public import EconCSLib.GameTheory.GameForm.Continuation.Simulation
 public import Mathlib.Data.Nat.Basic
 
 /-!
@@ -71,5 +71,33 @@ theorem accept_isNash_extended :
     extended.IsNash payoff (inclusion.mapProfile (fun _ => true)) :=
   accept_isNash.map_of_outcomeDeviationCompleteAt inclusion
     (fun _ _ => rfl) (covers _)
+
+/-- The same menu is offered at either of two target roots. -/
+def menu (G : GameForm Unit) (R : Type) : ContinuationGameForm Unit where
+  Root := R
+  IsDeclaredRoot _ := True
+  Strategy := G.Strategy
+  Outcome := G.Outcome
+  outcome _ := G.outcome
+
+/-- Relate the original offer to both copies. No function from the single
+source root could cover the two target roots. -/
+def copies : (menu original Unit).Simulation (menu extended Bool) where
+  RootRel _ _ := True
+  strategyMap := inclusion.strategyMap
+  outcomeMap := inclusion.outcomeMap
+  map_declaredRoot _ _ _ := Iff.rfl
+  map_outcome _ _ _ := inclusion.map_outcome
+
+/-- Acceptance is optimal at both roots. The relation covers both menus
+and the same deviation witnesses work at either one. -/
+theorem accept_isNash_both :
+    (menu extended Bool).IsNashOnRoots (fun _ => payoff)
+      (copies.mapProfile (fun _ => true)) := by
+  have h : (menu original Unit).IsNashOnRoots (fun _ => payoff) (fun _ => true) :=
+    fun _ _ => accept_isNash
+  exact h.mapSimulation_of_outcomeDeviationCompleteAt copies
+    (fun _ _ _ _ _ => rfl) (fun _ _ => ⟨(), trivial⟩)
+    (fun _ _ _ _ => covers (fun _ => true))
 
 end Examples.DeviationCoverage

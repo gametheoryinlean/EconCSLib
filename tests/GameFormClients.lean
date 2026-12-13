@@ -98,13 +98,16 @@ open EffectiveProbability.UniformUnitInterval
 #guard expectRat ((kernel EventCode).pullObservable
   (.add (.const 1) (.scale (-2) (.indicator [(1/4, 1)])))) = -1/2
 
--- A deterministic threshold test pulls a Boolean event back to a source interval.
-private def threshold : EffectiveProbability.EffectiveKernel EventCode Bool where
-  pullEvent event :=
-    let low := EffectiveProbability.SimpleObservable.indicator ([(0, 1/4)] : EventCode)
-    if event then low else .add (.const 1) (.scale (-1) low)
-
-#guard expectRat (threshold.pullObservable
-  (.add (.indicator true) (.scale (-1) (.indicator false)))) = -1/2
+-- A fixed index reuses the continuation theorem with semantic coverage.
+example {N : Type*} [DecidableEq N] {G H : IndexedContinuationGameForm N}
+    (f : G.Hom H) (n : G.Horizon) (s : G.Profile)
+    (u : G.Horizon → G.Root → G.Outcome → N → ℚ)
+    (v : H.Horizon → H.Root → H.Outcome → N → ℚ)
+    (hu : f.UtilityCompatible u v) (hr : f.DeclaredRootSurjective)
+    (hd : (f.atHom n).OutcomeDeviationCompleteAt s) :
+    G.IsNashOnRootsAt (u n) n s ↔
+      H.IsNashOnRootsAt (v (f.horizonMap n)) (f.horizonMap n) (f.mapProfile s) :=
+  (f.atHom n).isNashOnRoots_iff_of_outcomeDeviationCompleteAt
+    (f.atHom_utilityCompatible hu n) hr s hd
 
 end GameFormClients

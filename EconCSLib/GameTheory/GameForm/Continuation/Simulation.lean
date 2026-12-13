@@ -49,7 +49,7 @@ structure Simulation (G H : ContinuationGameForm N) where
     (i : N) → G.Strategy i → H.Strategy i
   /-- Map source continuation outcomes. -/
   outcomeMap : G.Outcome → H.Outcome
-  /-- Related roots agree on subgame admissibility. -/
+  /-- Related roots agree on membership in the declared root sets. -/
   map_declaredRoot :
     ∀ (sourceRoot : G.Root) (targetRoot : H.Root),
       RootRel sourceRoot targetRoot →
@@ -211,7 +211,7 @@ def refl (G : ContinuationGameForm N) :
     intro profile
     rfl
 
-/-- The identity simulation covers admissible roots in both directions. -/
+/-- The identity simulation covers every declared source root. -/
 theorem refl_sourceRootTotal
     (G : ContinuationGameForm N) :
     (refl G).SourceRootTotal := by
@@ -557,6 +557,33 @@ theorem IsNashOnRoots.comapSimulation
         hutility sourceRoot targetRoot
         hrelated)
 
+/-- Transfer Nash through a relation by matching outcomes of deviations
+at related declared roots. Each match may depend on the root pair and the
+incumbent profile. No global inverse on strategies is required. -/
+theorem IsNashOnRoots.mapSimulation_of_outcomeDeviationCompleteAt
+    {V : Type uV} [DecidableEq N] [Preorder V]
+    {G H : ContinuationGameForm N}
+    {sourceUtility :
+      G.Root → G.Outcome → N → V}
+    {targetUtility :
+      H.Root → H.Outcome → N → V}
+    (S : G.Simulation H)
+    (hutility :
+      S.UtilityCompatible
+        sourceUtility targetUtility)
+    (htarget : S.TargetRootTotal)
+    {profile : G.Profile}
+    (hdeviation : ∀ r t, ∀ h : S.RootRel r t, H.IsDeclaredRoot t →
+      (S.atHom r t h).OutcomeDeviationCompleteAt profile)
+    (hNash :
+      G.IsNashOnRoots sourceUtility profile) :
+    H.IsNashOnRoots targetUtility
+      (S.mapProfile profile) := by
+  intro t ht
+  obtain ⟨r, h⟩ := htarget t ht
+  exact (hNash r ((S.map_declaredRoot r t h).mpr ht)).map_of_outcomeDeviationCompleteAt
+    (S.atHom r t h) (S.atHom_utilityCompatible hutility r t h) (hdeviation r t h ht)
+
 /-- Source Nash-on-declared-roots maps to the target through a strategy-surjective simulation
 that covers every admissible target root. -/
 theorem IsNashOnRoots.mapSimulation_of_surjective
@@ -577,25 +604,9 @@ theorem IsNashOnRoots.mapSimulation_of_surjective
       G.IsNashOnRoots sourceUtility profile) :
     H.IsNashOnRoots targetUtility
       (S.mapProfile profile) := by
-  intro targetRoot htargetRoot
-  obtain ⟨sourceRoot, hrelated⟩ :=
-    htarget targetRoot htargetRoot
-  have hsourceRoot :
-      G.IsDeclaredRoot sourceRoot :=
-    (S.map_declaredRoot
-      sourceRoot targetRoot hrelated).mpr
-        htargetRoot
-  exact
-    (hNash sourceRoot hsourceRoot
-      ).map_of_strategySurjective
-        (S.atHom
-          sourceRoot targetRoot hrelated)
-        (S.atHom_utilityCompatible
-          hutility sourceRoot targetRoot
-          hrelated)
-        (S.atHom_strategySurjective
-          hstrategy sourceRoot targetRoot
-          hrelated)
+  refine hNash.mapSimulation_of_outcomeDeviationCompleteAt S hutility htarget ?_
+  intro r t h _
+  exact (S.atHom_strategySurjective hstrategy r t h).outcomeDeviationCompleteAt profile
 
 /-- A root-relational simulation preserves Nash-on-declared-roots in both directions when it
 covers admissible roots on both sides and lifts every target strategy. -/
