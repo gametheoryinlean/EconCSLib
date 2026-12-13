@@ -45,6 +45,15 @@ jobs:
       - name: Build examples
         run: lake build EconCSLib.Examples
 
+      - name: Validate finite probability
+        run: |
+          python3 scripts/check_lean_placeholders.py EconCSLib.lean tests/FiniteLaw*.lean
+          lake env lean -DwarningAsError=true tests/FiniteLawAPI.lean
+          lake env lean -DwarningAsError=true tests/FiniteLawSmoke.lean
+          lake env lean -DwarningAsError=true tests/FiniteLawAudit.lean
+          lake env lean -DwarningAsError=true tests/FiniteLawMeasureSmoke.lean
+          lake env lean -DwarningAsError=true tests/FiniteLawClients.lean
+
       - name: Check Lean sources for placeholders
         run: python3 scripts/check_lean_placeholders.py EconCSLib
 
