@@ -279,6 +279,19 @@ def solve (k : ℕ) (c : ℚ) :
     | _, _ => .error .singular
   else .error .absorptionBound
 
+/-- Starting at a terminal state pays its reward immediately. This holds for
+any successful result, including one obtained with the automatic bound. -/
+theorem solve_terminal {k : ℕ} {c : ℚ} {s}
+    (hs : C.solve k c = .ok s) (a : Fin m) :
+    (expectedReward s (.inr a), expectedDuration s (.inr a)) = (C.reward a, 0) := by
+  unfold solve at hs
+  split at hs
+  · split at hs
+    · cases hs
+      rfl
+    · contradiction
+  · contradiction
+
 /-- Exact unfinished probability, identified with the finite executor by
 `run_survival`. No transient state is removed from the supplied domain. -/
 def survival (horizon : ℕ) (i : Fin n) : ℚ := ∑ j, (C.Q ^ horizon) i j
@@ -432,17 +445,16 @@ def autoCheck : Bool := C.admissible (n + 1) C.autoBound
 every state. This theorem supplies its finite-dimensional completeness argument. -/
 theorem autoCheck_iff_reaches :
     C.autoCheck = true ↔ ∀ i, ∃ horizon, C.survival horizon i < 1 := by
-  have hb : C.autoCheck = true ↔ C.autoBound < 1 := by
-    rw [autoCheck, C.admissible_iff]
-    have hnonneg := C.autoBound_bounds.1
-    constructor
-    · exact fun h => h.2.2.1
-    · exact fun h => ⟨Nat.zero_lt_succ n, hnonneg, h, C.survival_le_autoBound⟩
-  erw [hb, autoBound, Finset.sup_lt_iff (by norm_num : (0 : ℚ≥0) < 1)]
-  simp only [Finset.mem_univ, forall_const]
   constructor
-  · exact fun h i => ⟨n + 1, h i⟩
   · intro h i
+    obtain ⟨_, _, hc, hrows⟩ := (C.admissible_iff _ _).mp h
+    exact ⟨n + 1, (hrows i).trans_lt hc⟩
+  · intro h
+    apply (C.admissible_iff _ _).mpr
+    refine ⟨Nat.zero_lt_succ n, C.autoBound_bounds.1, ?_, C.survival_le_autoBound⟩
+    change C.autoBound < 1
+    apply (Finset.sup_lt_iff (show (⊥ : ℚ≥0) < 1 from zero_lt_one)).mpr
+    intro i _
     exact (C.survival_antitone i (Nat.le_succ n)).trans_lt
       ((C.finite_horizon_complete i).mp (h i))
 
@@ -463,6 +475,16 @@ No absorption proof, block bound, candidate solution or rate is supplied. -/
 def autoSolve :
     Except SolveError (((Fin n ⊕ Fin m) → ℚ) × ((Fin n ⊕ Fin m) → ℚ)) :=
   C.solve (n + 1) C.autoBound
+
+/-- Any valid survival bound gives the same result as automatic solving.
+The bound only controls admission to the two fixed Bellman systems. -/
+theorem solve_eq_autoSolve_of_admissible {k : ℕ} {c : ℚ}
+    (h : C.admissible k c = true) : C.solve k c = C.autoSolve := by
+  obtain ⟨_, _, hc, hrows⟩ := (C.admissible_iff k c).mp h
+  have ha : C.autoCheck = true :=
+    C.autoCheck_iff_reaches.mpr fun i => ⟨k, (hrows i).trans_lt hc⟩
+  unfold autoCheck at ha
+  simp only [autoSolve, solve, h, ha, ↓reduceIte]
 
 /-- A failed automatic check preserves the original explicit bound error. -/
 theorem autoSolve_of_rejected (h : C.autoCheck = false) :

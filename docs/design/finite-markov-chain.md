@@ -89,9 +89,12 @@ open FiniteMarkovChain Examples.FiniteMarkovChain
   (Chain.expectedReward s (.inl 0), Chain.expectedDuration s (.inl 0))) = .ok (2, 3)
 ```
 
-The same expression works with `(twoStage.solve 2 (1/2))`. Mapping over
-`Except` propagates errors. A failed caller-supplied bound can be too tight,
-even for a chain that passes the automatic check.
+The same expression works with `(twoStage.solve 2 (1/2))`.
+`solve_eq_autoSolve_of_admissible` proves that every accepted bound gives
+the same result as `autoSolve`, including both functions on all states.
+The bound controls admission to the solver. For example, a one-step bound
+of `1/2` fails here because the first step always leaves state zero's run
+unfinished. Mapping over `Except` propagates that error.
 
 `finite_horizon_complete` proves that any positive-probability terminal route
 has a witness within `n` steps. `autoCheck_iff_reaches` consequently identifies
@@ -109,8 +112,9 @@ The low-level solver also exposes `SolveError.singular`. In the semantic
 leaf, `det_ne_zero` proves that a valid absorption bound excludes singularity,
 and `solve_ne_singular` and `autoSolve_ne_singular` rule out this error
 for both entry points, even when a supplied bound fails.
-Terminal reward is retained verbatim, including negative values, and terminal
-duration is zero.
+For a successful result, `solve_terminal` gives the original reward and
+zero duration at every terminal start. This fact is available from the
+executable import alone, including for negative rewards.
 
 ## Correctness and source organization
 
@@ -121,10 +125,11 @@ survival tending to zero for every supplied start. `autoSolve_correct` proves
 success, both Bellman equations, uniqueness, normalization, integrability,
 and equality between the actual rational output and the two real integrals.
 `solve_integrals` identifies the two named readings with those integrals
-given just the successful observation. The automatic solver is the special
-case with `k = n + 1` and `c = C.autoBound`. The original
-`autoSolve_integrals` also accepts an explicit successful check and the
-pair of ordinary projections.
+given just the successful observation. The same theorem works directly on
+an automatic result, as shown in [`delayed_autoExpectations`](../../EconCSLib/Examples/ExtensiveGame/FiniteMarkovChainSemantics.lean).
+Lean infers `k = n + 1` and `c = C.autoBound`. Existing callers can still
+use `autoSolve_integrals` with an explicit successful check and the pair
+of ordinary projections.
 
 The executable module exposes row expectations, row normalization,
 nonnegativity and survival bounds for reuse in other finite-chain arguments.
@@ -149,9 +154,11 @@ rejection, split horizons, and empty transient or terminal domains. The geometri
 reward and duration integrals using the Bellman equations. Normalization and theorem examples
 use ordinary Lean proofs.
 
-`tests/FiniteMarkovChainClients.lean` checks the root import boundary and
-uses `run_add` for two consecutive resumptions and an arbitrary rational
-payoff observable. These clients work for any finite state counts.
+`tests/FiniteMarkovChainClients.lean` checks the root import boundary,
+two consecutive resumptions, and an arbitrary rational payoff observable.
+It compares two valid bounds for any chain and checks terminal readings
+from a successful automatic result. A separate one-step exit returns
+reward −4 and duration 1.
 
 `tests/FiniteMarkovChainAudit.lean` checks that the executable import excludes
 the semantic leaf, examples and `Mathlib.MeasureTheory` modules. It inspects

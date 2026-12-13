@@ -57,3 +57,13 @@ private def exitNow : Chain 1 1 where
 
 #guard exitNow.autoSolve.map (fun s =>
   (Chain.expectedReward s (.inl 0), Chain.expectedDuration s (.inl 0))) = .ok (-4, 1)
+
+-- The entire pair of functions is independent of which valid bound is used.
+example {k l : ℕ} {c d : ℚ} (hk : C.admissible k c = true) (hl : C.admissible l d = true) :
+    C.solve k c = C.solve l d :=
+  (C.solve_eq_autoSolve_of_admissible hk).trans (C.solve_eq_autoSolve_of_admissible hl).symm
+
+-- No separate autoCheck hypothesis or analytic import is needed at a terminal start.
+example {s : Solution n m} (hs : C.autoSolve = .ok s) (a : Fin m) :
+    (Chain.expectedReward s (.inr a), Chain.expectedDuration s (.inr a)) = (C.reward a, 0) :=
+  C.solve_terminal hs a

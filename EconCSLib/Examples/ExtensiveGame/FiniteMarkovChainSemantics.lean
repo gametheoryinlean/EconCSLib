@@ -43,16 +43,15 @@ theorem twoRewards_autoExpectations :
   simpa using Regression.twoRewards.autoSolve_integrals Regression.automatic_checks.2.1
     0 1 2 Regression.twoRewards_autoResult
 
-/-- Automatic certification of delayed absorption yields the original reward
-integral seven and actual duration integral three. -/
+/-- The automatic result alone certifies both integrals. This use of
+`solve_integrals` needs no separate proof of the automatic check. -/
 theorem delayed_autoExpectations :
     let C := Regression.delayed
     let μ := Measure.sum fun p : ℕ × Fin 1 =>
       ENNReal.ofReal (C.hit p.1 0 p.2 : ℝ) • Measure.dirac p
     (∫ p : ℕ × Fin 1, (C.reward p.2 : ℝ) ∂μ) = 7 ∧
       (∫ p : ℕ × Fin 1, ((p.1 + 1 : ℕ) : ℝ) ∂μ) = 3 := by
-  simpa using Regression.delayed.autoSolve_integrals Regression.automatic_checks.2.2.1
-    0 7 3 Regression.delayed_autoResult
+  simpa using Regression.delayed.solve_integrals 0 7 3 Regression.delayed_autoResult
 
 /-- A rejected global input can still absorb from a particular start: state
 zero terminates after one transition while state one has survival identically one. -/

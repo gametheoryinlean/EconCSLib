@@ -154,38 +154,26 @@ theorem automatic_checks : geometric.autoCheck = true ∧ twoRewards.autoCheck =
 /-- The automatic geometric solution retains reward seven and mean duration two. -/
 theorem geometric_autoResult :
     geometric.autoSolve.map (fun vt => (vt.1 (.inl 0), vt.2 (.inl 0))) = .ok (7, 2) := by
-  have h : geometric.autoCheck = true := by decide +kernel
-  unfold Chain.autoCheck at h
-  rw [Chain.autoSolve, Chain.solve, ite_eq_left h]
-  unfold geometric
-  solve_chain
+  rw [← geometric.solve_eq_autoSolve_of_admissible (k := 1) (c := 1 / 2) (by decide +kernel)]
+  exact geometric_result
 
 /-- The automatically solved mixture preserves the original signed terminal payoffs. -/
 theorem twoRewards_autoResult :
     twoRewards.autoSolve.map (fun vt => (vt.1 (.inl 0), vt.2 (.inl 0))) = .ok (1, 2) := by
-  have h : twoRewards.autoCheck = true := by decide +kernel
-  unfold Chain.autoCheck at h
-  rw [Chain.autoSolve, Chain.solve, ite_eq_left h]
-  unfold twoRewards
-  solve_chain
+  rw [← twoRewards.solve_eq_autoSolve_of_admissible (k := 1) (c := 1 / 2) (by decide +kernel)]
+  exact twoRewards_result
 
 /-- Automatic multi-step absorption handles a state with no immediate terminal edge. -/
 theorem delayed_autoResult :
     delayed.autoSolve.map (fun vt => (vt.1 (.inl 0), vt.2 (.inl 0))) = .ok (7, 3) := by
-  have h : delayed.autoCheck = true := by decide +kernel
-  unfold Chain.autoCheck at h
-  rw [Chain.autoSolve, Chain.solve, ite_eq_left h]
-  unfold delayed
-  solve_chain
+  rw [← delayed.solve_eq_autoSolve_of_admissible (k := 2) (c := 1 / 2) (by decide +kernel)]
+  exact delayed_result
 
 /-- An already terminal start returns its own reward and duration zero. -/
 theorem alreadyTerminal_autoResult :
     twoRewards.autoSolve.map (fun vt => (vt.1 (.inr 1), vt.2 (.inr 1))) = .ok (5, 0) := by
-  have h : twoRewards.autoCheck = true := by decide +kernel
-  unfold Chain.autoCheck at h
-  rw [Chain.autoSolve, Chain.solve, ite_eq_left h]
-  unfold twoRewards
-  solve_chain
+  rw [← twoRewards.solve_eq_autoSolve_of_admissible (k := 1) (c := 1 / 2) (by decide +kernel)]
+  exact alreadyTerminal_result
 
 /-- Empty transient rows give exactly zero bound, for both empty-domain cases. -/
 theorem empty_bounds : terminalOnly.autoBound = 0 ∧ empty.autoBound = 0 := by
