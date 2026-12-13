@@ -47,6 +47,24 @@ example {I : Type v} [f : Fintype I] [o : LinearOrder I] {X : I → Type u} :
 example : (α → β → Prop) → FiniteLaw α → FiniteLaw β → Type (max u v) :=
   @FiniteLaw.RelCoupling.{u,v} α β
 
+-- Record construction and projections are part of the supported interface.
+example (law : FiniteLaw α) : FiniteLaw α where
+  atoms := law.atoms
+  normalized := law.normalized
+
+example {R : α → β → Prop} {p : FiniteLaw α} {q : FiniteLaw β}
+    (c : FiniteLaw.RelCoupling R p q) : FiniteLaw.RelCoupling R p q where
+  joint := c.joint
+  leftEquivalent := c.leftEquivalent
+  rightEquivalent := c.rightEquivalent
+  leftPositive := c.leftPositive
+  rightPositive := c.rightPositive
+
+-- The support theorem also applies to functions, with no equality decision supplied.
+example {p q : FiniteLaw (α → β)} (h : p.Equivalent q) (f : α → β) :
+    p.HasPositiveAtom f ↔ q.HasPositiveAtom f :=
+  h.hasPositiveAtom_iff f
+
 -- The target type precedes the source type in this theorem.
 example [d : DecidableEq β] (law : FiniteLaw α) (next : α → FiniteLaw β) (target : β) :
     (law.bind next).mass target =

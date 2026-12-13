@@ -779,6 +779,14 @@ theorem Equivalent.mass [DecidableEq α] {left right : FiniteLaw α}
     (h : left.Equivalent right) (outcome : α) : left.mass outcome = right.mass outcome :=
   h.eventMass (fun candidate => decide (candidate = outcome))
 
+/-- Equivalent presentations have the same positive support. The equality
+decision used to compare masses is local to the proof. -/
+theorem Equivalent.hasPositiveAtom_iff {left right : FiniteLaw α}
+    (h : left.Equivalent right) (outcome : α) :
+    left.HasPositiveAtom outcome ↔ right.HasPositiveAtom outcome := by
+  classical
+  rw [← mass_ne_zero_iff_hasPositiveAtom, ← mass_ne_zero_iff_hasPositiveAtom, h.mass]
+
 theorem Equivalent.bind {left right : FiniteLaw α}
     (h : left.Equivalent right)
     {leftNext rightNext : α → FiniteLaw β}
@@ -887,8 +895,7 @@ private theorem totalWeight_map_div
   | cons atom atoms ih =>
       simp [ih, add_div]
 
-/-- Normalize an explicitly nonzero finite weighted list. Inlining lets the
-checked version share the total with its zero test. -/
+/-- Divide each weight by the nonzero total of the supplied list. -/
 @[inline]
 def normalize (atoms : List (α × ℚ≥0))
     (hnonzero : totalWeight atoms ≠ 0) : FiniteLaw α :=

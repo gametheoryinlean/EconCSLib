@@ -29,10 +29,19 @@ compatibility set in the `FiniteLaw` namespace.
 | Normalize and update | `normalize?`, `condition?`, `conditionOnFiber` |
 | Combine laws | `independentPair`, `fintypePi`, `RelCoupling` |
 
-The test applies these declarations with explicit universe and argument
-orders. In particular, `@FiniteLaw.mass_bind` takes the target type first.
-Other visible helpers are outside this compatibility set. Keep the same
-client when refactoring their implementation.
+Record clients also use `FiniteLaw.atoms`, `normalized` and the five
+`RelCoupling` fields (`joint`, `leftEquivalent`, `rightEquivalent`,
+`leftPositive`, `rightPositive`). Keep record construction and these
+projections available. `Equivalent.hasPositiveAtom_iff` transports support
+without requiring a caller to decide equality.
+
+The test deliberately retains the existing explicit calling conventions.
+In `@FiniteLaw.mass_bind` the target type precedes the source.
+In `@FiniteLaw.conditionOnFiber` the signal sort precedes the sample type.
+Ordinary calls infer both.
+Theorems used in the game and measure clients below are checked at those
+use sites. They have no separate guarantee for every explicit argument
+order. The same applies to additional lemmas in the reading guide.
 
 For integration use `import EconCSLib.Math.Probability.FiniteLaw.Measure`
 and `open scoped FiniteLaw.MeasureNotation`. The
@@ -102,8 +111,8 @@ to retain the dependence between coordinates.
 
 ## §3. Partial conditioning and fresh queries
 
-`normalize?` returns `none` for an empty or zero-total-weight list. The
-total weight is computed once and reused across the normalization pass.
+`normalize?` returns `none` for an empty or zero-total-weight list. A
+successful normalization divides the listed weights by their sum.
 `condition?` and `conditionOnFiber` consequently return `none` on a zero-mass
 event or fiber. A successful posterior whose expected payoff is zero remains
 `some 0` after mapping expectation over the result. Callers must handle an
@@ -175,7 +184,9 @@ index implementation helpers with a safe total definition in the same module.
 An opaque wrapper from `partial def` is rejected. The audit replays safe
 declarations into an environment containing only external imports. It
 reports generated helpers and declarations already present in that
-environment separately. A name collision requires identical safe
+environment separately. Each implementation module must contribute declarations.
+The audit checks that every safe declaration submitted for replay is present
+in the resulting kernel environment. A name collision requires identical safe
 `ConstantInfo`. The standard logical-axiom allowance does not permit
 noncomputable runtime definitions.
 
@@ -198,13 +209,12 @@ Run the following checks from the repository root.
 ```bash
 lake build
 lake build EconCSLib.Examples
-lake build EconCSLib.Math.Probability.FiniteLaw.Measure
 lake env lean -DwarningAsError=true tests/FiniteLawAPI.lean
 lake env lean -DwarningAsError=true tests/FiniteLawClients.lean
 lake env lean -DwarningAsError=true tests/FiniteLawSmoke.lean
 lake env lean -DwarningAsError=true tests/FiniteLawAudit.lean
 lake env lean -DwarningAsError=true tests/FiniteLawMeasureSmoke.lean
-python3 scripts/check_lean_placeholders.py EconCSLib EconCSLib.lean
+python3 scripts/check_lean_placeholders.py EconCSLib EconCSLib.lean tests/FiniteLaw*.lean
 git diff --check
 ```
 

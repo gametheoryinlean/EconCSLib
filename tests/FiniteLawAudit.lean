@@ -31,11 +31,13 @@ elab "#audit_finite_law" : command => do
   let env ← getEnv
   let allowed := #[`propext, `Quot.sound, `Classical.choice]
   let mut declarations : Std.HashMap Name ConstantInfo := {}
+  let mut owners : NameSet := {}
   let mut compilerHelpers := 0
   for (name, info) in env.constants.toList do
     if let some index := env.getModuleIdxFor? name then
       let owner := (env.header.modules[index]!).module
       if isFiniteLawModule owner then
+        owners := owners.insert owner
         if isNoncomputable env name then
           throwError "Noncomputable finite-law declaration: {name}"
         if info.isUnsafe || info.isPartial then
@@ -59,8 +61,10 @@ elab "#audit_finite_law" : command => do
           unless allowed.contains axiomName do
             throwError "Forbidden finite-law axiom dependency: {name} uses {axiomName}"
         declarations := declarations.insert name info
-  if declarations.isEmpty then
-    throwError "The finite-law audit found no declarations"
+  -- The aggregate only imports modules. Each implementation must contribute.
+  for leaf in [`Core, `Product, `Conditioning, `Coupling, `DeferredSampling, `Measure] do
+    unless owners.contains (`EconCSLib.Math.Probability.FiniteLaw ++ leaf) do
+      throwError "Missing finite-law declarations from {leaf}"
   let imports := env.header.modules.filterMap fun entry =>
     if isFiniteLawModule entry.module then none
     else some ({ module := entry.module } : Import)
@@ -77,10 +81,18 @@ elab "#audit_finite_law" : command => do
         throwError "Conflicting replay declaration: {name}"
       declarations := declarations.erase name
       alreadyImported := alreadyImported + 1
-  let _ ← liftIO <| base.toKernelEnv.replay declarations
+  let replayed ← liftIO <| base.toKernelEnv.replay declarations
+  let mut checked := 0
+  for (name, info) in declarations.toList do
+    unless info.isUnsafe || info.isPartial do
+      unless (replayed.find? name).isSome do
+        throwError "Missing replayed declaration: {name}"
+      checked := checked + 1
+  unless checked + compilerHelpers + alreadyImported == total do
+    throwError "Inconsistent finite-law replay counts"
   logInfo m!"FiniteLaw: {total} declarations; zero noncomputable declarations; \
     standard axiom dependencies; kernel replay passed for \
-    {declarations.size - compilerHelpers} safe declarations \
+    {checked} safe declarations \
     ({compilerHelpers} generated compiler helpers excluded from replay; \
     {alreadyImported} identical external declarations already imported)."
 

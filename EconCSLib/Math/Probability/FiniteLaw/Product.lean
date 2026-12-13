@@ -241,8 +241,8 @@ theorem finPi_map (k : ℕ)
 
 /-- Independent product over an explicitly enumerable finite index type.
 
-The supplied linear order turns `Fintype.elems` into an executable sorted
-enumeration; no classical `Fintype.equivFin` choice is used. -/
+The algorithm uses the supplied linear order to sort `Finset.univ`
+and enumerate the coordinates. -/
 def fintypePi {I : Type*} [Fintype I] [LinearOrder I]
     {X : I → Type uα}
     (laws : (i : I) → FiniteLaw (X i)) :

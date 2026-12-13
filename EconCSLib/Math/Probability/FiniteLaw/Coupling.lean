@@ -12,8 +12,8 @@ public import EconCSLib.Math.Probability.FiniteLaw.Product
 
 A relational coupling is represented by a finite law on the subtype of
 related pairs.  The relation proof therefore travels with every joint atom;
-dependent coupling composition never extracts data from an existential proof
-and never needs classical choice.
+dependent coupling composition reads its data from these joint laws.
+Proofs of their properties may use classical reasoning.
 
 Marginals are compared by exact rational expectations.  Positive-atom
 projection equivalences are retained explicitly because support transfer is

@@ -13,9 +13,8 @@ public import Mathlib.Algebra.BigOperators.Ring.Finset
 # Conditioning finite executable laws
 
 Conditioning is deliberately partial.  A positive-mass Boolean event produces
-the exact rationally normalized restriction; a zero-mass event produces
-`none`.  In particular, this layer never invents an off-path posterior through
-classical choice.
+the exact rationally normalized restriction. A zero-mass event produces
+`none`. A client that needs a fallback law supplies it explicitly.
 
 ## Main definitions
 
@@ -29,7 +28,7 @@ classical choice.
 
 namespace FiniteLaw
 
-universe uα uβ
+universe uα
 
 /-- Keep event atoms at their old weight and zero every other occurrence. -/
 def restrictAtoms (law : FiniteLaw α) (event : α → Bool) :
@@ -99,7 +98,7 @@ theorem fiberPossible_iff_hasPositiveAtom [DecidableEq β] (law : FiniteLaw α)
 /-- Posterior law after observing one fiber.
 
 An impossible fiber returns `none`; no off-path law is manufactured. -/
-def conditionOnFiber [DecidableEq β]
+def conditionOnFiber {β : Sort*} {α : Type*} [DecidableEq β]
     (law : FiniteLaw α) (observe : α → β) (value : β) :
     Option (FiniteLaw α) :=
   law.condition?

@@ -13,10 +13,10 @@ public import Mathlib.Data.Fintype.BigOperators
 
 Fresh-query trees and an exact deferred-decisions theorem.
 
-A `FreshQueryTree` may terminate, draw from an arbitrary chance `FiniteLaw`, or
-query one coordinate from a finite family of independent laws.  Querying
-removes that key from the remaining finite set, so freshness is structural:
-no branch can query one coordinate twice.
+A `FreshQueryTree` may terminate, draw from a chance law on a type in
+the coordinate universe, or query one coordinate from a finite family of
+independent laws. Querying removes that key from the remaining finite set.
+No branch can query one coordinate twice.
 
 There are two semantics:
 
@@ -30,10 +30,9 @@ Chance draws may be interleaved with adaptive coordinate queries.  The proof
 uses the commutativity of FiniteLaw bind at chance nodes and the finite dependent
 product split theorem at query nodes.
 
-This module is representation-neutral.  In particular, an observed EFG with
-no absent-mindedness can compile its bounded execution to a fresh-query tree,
-after which mixed-plan versus behavioral deferred sampling is a direct
-application of the theorem here.
+To use this theorem in a game, a client must represent its execution by a
+fresh-query tree and relate both sampling procedures to the game laws.
+The result here compares the two laws of a supplied tree.
 
 ## Main definitions
 

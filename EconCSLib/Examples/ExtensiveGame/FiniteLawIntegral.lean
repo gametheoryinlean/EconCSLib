@@ -107,9 +107,6 @@ end MeasureInterpretation
 
 section Regression
 
-/-- Use the discrete σ-algebra for the finite-law interpretation. -/
-local instance natMeasurableSpace : MeasurableSpace ℕ := ⊤
-
 /-- A sparse law with a duplicated state and a zero-weight occurrence, on an
 infinite ambient state type. -/
 def splitLaw : FiniteLaw ℕ where

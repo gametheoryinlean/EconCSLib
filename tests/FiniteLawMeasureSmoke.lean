@@ -15,9 +15,7 @@ namespace FiniteLawMeasureSmoke
 
 variable {α : Type*}
 
-local notation "μ[" atoms "]" =>
-  List.foldr (fun (atom : _ × ℚ≥0) rest =>
-    ((Prod.snd atom : ℚ≥0) : ENNReal) • Measure.dirac (Prod.fst atom) + rest) 0 atoms
+open scoped FiniteLaw.MeasureNotation
 
 private def repeated (x : α) : FiniteLaw α where
   atoms := [(x, 1 / 4), (x, 0), (x, 3 / 4)]
