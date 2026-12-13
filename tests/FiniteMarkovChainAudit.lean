@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 
 import EconCSLib.Examples.FiniteMarkovChain
+import EconCSLib.Examples.ExtensiveGame.FiniteMarkovChainSemantics
 import Lean
 import Lean.Replay
 import Lean.Meta.Constructions.CtorIdx
@@ -12,8 +13,8 @@ import Lean.Compiler.ImplementedByAttr
 /-!
 # Finite-chain computability and proof audit
 
-Inspect declarations owned by both finite-chain library modules and the worked
-example, including private and generated declarations. Reject noncomputable definitions, unsafe
+Inspect declarations owned by both finite-chain library modules and all three
+examples, including private and generated declarations. Reject noncomputable definitions, unsafe
 or partial declarations other than verified compiler-generated helpers,
 and axiom dependencies beyond Lean's standard logical axioms.
 Replay the safe declarations into an environment containing only external
@@ -24,16 +25,19 @@ open Lean Elab Command
 
 private def isFiniteChainModule (name : Name) : Bool :=
   (`EconCSLib.Math.Probability.FiniteMarkovChain).isPrefixOf name ||
-  name == `EconCSLib.Examples.FiniteMarkovChain
+  name == `EconCSLib.Examples.FiniteMarkovChain ||
+  name == `EconCSLib.Examples.ExtensiveGame.FiniteMarkovChain ||
+  name == `EconCSLib.Examples.ExtensiveGame.FiniteMarkovChainSemantics
 
 elab "#audit_finite_chain" : command => do
   let env ← getEnv
   let executable ← liftIO <| importModules
     #[{ module := `EconCSLib.Math.Probability.FiniteMarkovChain }] {} 0
   for entry in executable.header.modules do
-    if entry.module == `EconCSLib.Math.Probability.FiniteMarkovChain.Semantics ||
-        entry.module == `EconCSLib.Examples.FiniteMarkovChain then
-      throwError "Executable finite-chain import includes the semantic leaf or examples"
+    if (`Mathlib.MeasureTheory).isPrefixOf entry.module ||
+        (`EconCSLib.Examples).isPrefixOf entry.module ||
+        entry.module == `EconCSLib.Math.Probability.FiniteMarkovChain.Semantics then
+      throwError "Executable finite-chain import includes {entry.module}"
   let allowed := #[`propext, `Quot.sound, `Classical.choice]
   let mut declarations : Std.HashMap Name ConstantInfo := {}
   let mut owners : NameSet := {}
@@ -68,7 +72,9 @@ elab "#audit_finite_chain" : command => do
         declarations := declarations.insert name info
   for owner in [`EconCSLib.Math.Probability.FiniteMarkovChain,
       `EconCSLib.Math.Probability.FiniteMarkovChain.Semantics,
-      `EconCSLib.Examples.FiniteMarkovChain] do
+      `EconCSLib.Examples.FiniteMarkovChain,
+      `EconCSLib.Examples.ExtensiveGame.FiniteMarkovChain,
+      `EconCSLib.Examples.ExtensiveGame.FiniteMarkovChainSemantics] do
     unless owners.contains owner do
       throwError "Missing finite-chain declarations from {owner}"
   let imports := env.header.modules.filterMap fun entry =>

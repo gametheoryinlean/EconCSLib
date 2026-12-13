@@ -101,14 +101,7 @@ theorem delayed_expectations :
       ENNReal.ofReal (C.hit p.1 0 p.2 : ℝ) • Measure.dirac p
     (∫ p : ℕ × Fin 1, (C.reward p.2 : ℝ) ∂μ) = 7 ∧
       (∫ p : ℕ × Fin 1, ((p.1 + 1 : ℕ) : ℝ) ∂μ) = 3 := by
-  have hb : Regression.delayed.admissible 2 (1 / 2) = true := by
-    norm_num [admissible, Q, Regression.delayed, pow_two, Matrix.mul_apply, Fin.sum_univ_two]
-  obtain ⟨v, t, hs, _, _, _, _, hsemantic⟩ := Regression.delayed.solve_correct hb
-  have hv : v 0 = 7 ∧ t 0 = 3 := by
-    have heq := congrArg (Except.map (fun vt => (vt.1 (.inl 0), vt.2 (.inl 0)))) hs
-    rw [Regression.delayed_result] at heq
-    simpa only [Except.map, Sum.elim_inl, Except.ok.injEq, Prod.mk.injEq, eq_comm] using heq
-  obtain ⟨_, _, _, he, ht⟩ := hsemantic 0
-  exact ⟨he.trans (by exact_mod_cast hv.1), ht.trans (by exact_mod_cast hv.2)⟩
+  simpa using Regression.delayed.solve_integrals (k := 2) (c := 1 / 2)
+    0 7 3 Regression.delayed_result
 
 end Examples.ExtensiveGame.FiniteMarkovChain.Chain

@@ -415,14 +415,47 @@ theorem autoSolve_success_iff : (∃ vt, C.autoSolve = .ok vt) ↔ C.AbsorbsAll 
     obtain ⟨v, t, hs, _⟩ := C.autoSolve_correct (C.autoCheck_iff_absorbsAll.mpr h)
     exact ⟨_, hs⟩
 
-/-- The only possible automatic solver error is rejection of full-domain
-absorption; the retained low-level singular error is unreachable here. -/
-theorem autoSolve_ne_singular : C.autoSolve ≠ .error .singular := by
-  cases h : C.autoCheck with
-  | false => simp [C.autoSolve_of_rejected h]
+/-- A failed bound is rejected before solving. A valid one ensures both
+systems have solutions, so neither branch can return a singularity error. -/
+theorem solve_ne_singular (k : ℕ) (c : ℚ) : C.solve k c ≠ .error .singular := by
+  cases h : C.admissible k c with
+  | false => simp [solve, h]
   | true =>
-    obtain ⟨v, t, hs, _⟩ := C.autoSolve_correct h
+    obtain ⟨_, _, hs, _⟩ := C.solve_correct h
     simp [hs]
+
+/-- Automatic solving inherits the exclusion of the singularity error. -/
+theorem autoSolve_ne_singular : C.autoSolve ≠ .error .singular :=
+  C.solve_ne_singular _ _
+
+private theorem solve_integrals_of_admissible {k : ℕ} {c : ℚ}
+    (h : C.admissible k c = true) (i : Fin n) (value duration : ℚ)
+    (result : (C.solve k c).map (fun vt => (vt.1 (.inl i), vt.2 (.inl i))) =
+      .ok (value, duration)) :
+    let μ := Measure.sum fun p : ℕ × Fin m =>
+      ENNReal.ofReal (C.hit p.1 i p.2 : ℝ) • Measure.dirac p
+    (∫ p : ℕ × Fin m, (C.reward p.2 : ℝ) ∂μ) = (value : ℝ) ∧
+      (∫ p : ℕ × Fin m, ((p.1 + 1 : ℕ) : ℝ) ∂μ) = (duration : ℝ) := by
+  obtain ⟨v, t, hs, _, _, _, _, hsemantic⟩ := C.solve_correct h
+  have hv : v i = value ∧ t i = duration := by
+    rw [hs] at result
+    simpa only [Except.map, Sum.elim_inl, Except.ok.injEq, Prod.mk.injEq] using result
+  obtain ⟨_, _, _, he, ht⟩ := hsemantic i
+  exact ⟨he.trans (congrArg (fun q : ℚ => (q : ℝ)) hv.1),
+    ht.trans (congrArg (fun q : ℚ => (q : ℝ)) hv.2)⟩
+
+/-- The named readings of any successful solve at a transient start equal
+the two first-hit integrals. Success itself certifies the supplied bound. -/
+theorem solve_integrals {k : ℕ} {c : ℚ} (i : Fin n) (value duration : ℚ)
+    (result : (C.solve k c).map (fun s =>
+      (expectedReward s (.inl i), expectedDuration s (.inl i))) = .ok (value, duration)) :
+    let μ := Measure.sum fun p : ℕ × Fin m =>
+      ENNReal.ofReal (C.hit p.1 i p.2 : ℝ) • Measure.dirac p
+    (∫ p : ℕ × Fin m, (C.reward p.2 : ℝ) ∂μ) = (value : ℝ) ∧
+      (∫ p : ℕ × Fin m, ((p.1 + 1 : ℕ) : ℝ) ∂μ) = (duration : ℝ) := by
+  cases h : C.admissible k c with
+  | false => simp [solve, h, Except.map] at result
+  | true => exact C.solve_integrals_of_admissible h i value duration result
 
 /-- A pair observed in the automatic output is the pair of original first-hit
 integrals. This is a reusable consumer of the full automatic correctness theorem. -/
@@ -432,14 +465,7 @@ theorem autoSolve_integrals (h : C.autoCheck = true) (i : Fin n) (value duration
     let μ := Measure.sum fun p : ℕ × Fin m =>
       ENNReal.ofReal (C.hit p.1 i p.2 : ℝ) • Measure.dirac p
     (∫ p : ℕ × Fin m, (C.reward p.2 : ℝ) ∂μ) = (value : ℝ) ∧
-      (∫ p : ℕ × Fin m, ((p.1 + 1 : ℕ) : ℝ) ∂μ) = (duration : ℝ) := by
-  obtain ⟨v, t, hs, _, _, _, _, hsemantic⟩ := C.autoSolve_correct h
-  have hv : v i = value ∧ t i = duration := by
-    rw [hs] at result
-    simpa only [Except.map, Sum.elim_inl, Except.ok.injEq, Prod.mk.injEq] using result
-  obtain ⟨_, _, _, he, ht⟩ := hsemantic i
-  exact ⟨he.trans (congrArg (fun q : ℚ => (q : ℝ)) hv.1),
-    ht.trans (congrArg (fun q : ℚ => (q : ℝ)) hv.2)⟩
-
+      (∫ p : ℕ × Fin m, ((p.1 + 1 : ℕ) : ℝ) ∂μ) = (duration : ℝ) :=
+  C.solve_integrals_of_admissible (k := n + 1) (c := C.autoBound) h i value duration result
 
 end FiniteMarkovChain.Chain

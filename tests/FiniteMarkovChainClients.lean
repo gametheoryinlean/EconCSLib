@@ -47,3 +47,13 @@ example (a b : ℕ) (i : Fin n)
     (C.run (a + b) i).expectRat f =
       (C.run a i).expectRat (fun s => (C.resume a b s).expectRat f) := by
   rw [C.run_add, FiniteLaw.expectRat_bind]
+
+-- A one-step exit exercises both named readings with only the root import.
+private def exitNow : Chain 1 1 where
+  transient _ _ := 0
+  terminal _ _ := 1
+  normalized := by intro i; simp
+  reward _ := -4
+
+#guard exitNow.autoSolve.map (fun s =>
+  (Chain.expectedReward s (.inl 0), Chain.expectedDuration s (.inl 0))) = .ok (-4, 1)

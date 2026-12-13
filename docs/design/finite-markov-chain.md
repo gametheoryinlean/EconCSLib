@@ -107,7 +107,8 @@ class silently removed.
 
 The low-level solver also exposes `SolveError.singular`. In the semantic
 leaf, `det_ne_zero` proves that a valid absorption bound excludes singularity,
-and `autoSolve_ne_singular` excludes that error from automatic solving.
+and `solve_ne_singular` and `autoSolve_ne_singular` rule out this error
+for both entry points, even when a supplied bound fails.
 Terminal reward is retained verbatim, including negative values, and terminal
 duration is zero.
 
@@ -119,7 +120,11 @@ first-hit law, reward and time integrability, then `solve_correct`.
 survival tending to zero for every supplied start. `autoSolve_correct` proves
 success, both Bellman equations, uniqueness, normalization, integrability,
 and equality between the actual rational output and the two real integrals.
-`autoSolve_integrals` exposes the equality for an observed output pair.
+`solve_integrals` identifies the two named readings with those integrals
+given just the successful observation. The automatic solver is the special
+case with `k = n + 1` and `c = C.autoBound`. The original
+`autoSolve_integrals` also accepts an explicit successful check and the
+pair of ordinary projections.
 
 The executable module exposes row expectations, row normalization,
 nonnegativity and survival bounds for reuse in other finite-chain arguments.
@@ -149,9 +154,9 @@ uses `run_add` for two consecutive resumptions and an arbitrary rational
 payoff observable. These clients work for any finite state counts.
 
 `tests/FiniteMarkovChainAudit.lean` checks that the executable import excludes
-the semantic leaf and examples, then discovers declarations owned by both
-library modules and the worked example, including private and generated
-ones. It rejects noncomputable declarations and nonstandard axiom dependencies,
+the semantic leaf, examples and `Mathlib.MeasureTheory` modules. It inspects
+declarations owned by both library modules and all three example files,
+including private and generated ones. It rejects noncomputable declarations and nonstandard axiom dependencies,
 then replays safe declarations in a fresh environment containing only external
 imports. Recursion helpers and constructor-index implementations must have a safe
 total definition in the same owner module. The audit checks Lean's compiler
