@@ -11,7 +11,8 @@ import Lean.Elab.Command
 
 A one-player form records the chosen Boolean as a point mass. An equivalent
 implementation splits the winning atom and adds a zero-weight atom.
-A second comparison tests why transferring Nash needs deviation coverage.
+A second comparison holds the profile laws fixed and changes the reward.
+An unmatched deviation can be profitable under one reward and harmless under another.
 -/
 
 namespace GameFormClients
@@ -87,6 +88,28 @@ example :
   change (FiniteLaw.pure (Function.update (fun _ : Unit => false) () true ())).expectRat
     (fun x => reward x ()) ≤ (FiniteLaw.pure false).expectRat (fun x => reward x ()) at bad
   norm_num [reward] at bad
+
+-- Reverse the rewards. Switching to true still has no matching source law,
+-- but now pays less. Both profiles are Nash for this particular reward.
+private def reversed (b : Bool) : ℚ := if b then 0 else 1
+
+example :
+    stuck.RealizesInDistribution direct id (fun _ => false) (fun _ => false) ∧
+    stuck.IsNash (fun p _ => p.expectRat reversed) (fun _ => false) ∧
+    direct.IsNash (fun p _ => p.expectRat reversed) (fun _ => false) ∧
+    ¬ ∃ a : Bool, stuck.RealizesInDistribution direct id
+      (stuck.deviate (fun _ => false) () a) (direct.deviate (fun _ => false) () true) := by
+  refine ⟨FiniteLaw.Equivalent.of_eq (FiniteLaw.map_id _), fun _ _ => le_rfl, ?_, ?_⟩
+  · intro i b
+    cases i
+    change Bool at b
+    change (FiniteLaw.pure b).expectRat reversed ≤ (FiniteLaw.pure false).expectRat reversed
+    cases b <;> norm_num [reversed]
+  · rintro ⟨a, ha⟩
+    have he := LawGameForm.realizesInDistribution_iff_expectRat.mp ha reversed
+    change (FiniteLaw.pure false).expectRat reversed =
+      (FiniteLaw.pure true).expectRat reversed at he
+    norm_num [reversed] at he
 
 open EffectiveProbability.UniformUnitInterval
 

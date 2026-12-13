@@ -95,11 +95,11 @@ def IsNash {U : Type*} [DecidableEq N] [Preorder U]
 /-- A morphism between deterministic game forms.
 
 Strategies map player by player, outcomes map forward, and the evaluator
-square commutes. No injectivity or surjectivity is required. Consequently,
-Nash equilibrium of the mapped target profile reflects to the source: every
-source deviation has a mapped target deviation. Forward Nash transfer needs
-an additional deviation-lifting condition and is deliberately not built into
-this structure. -/
+square commutes. No injectivity or surjectivity is required. With compatible
+utilities, Nash equilibrium of the mapped profile reflects to the source
+because every source deviation has a mapped target deviation. For the
+forward direction, matching the outcome of every target deviation suffices.
+A particular payoff may also make unmatched deviations unprofitable. -/
 structure Hom (G H : GameForm N) where
   /-- Map each player's source strategy into a target strategy. -/
   strategyMap : (i : N) → G.Strategy i → H.Strategy i

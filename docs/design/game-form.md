@@ -53,7 +53,10 @@ each such pair. The source payoff uses the target reward after the outcome map.
 The test also exhibits a source that always returns false. At the profile
 choosing false, its law agrees with that of a player who can change the result
 to true. If true pays one and false pays zero, only the first profile is an
-equilibrium. This is why comparing the original profiles alone is insufficient.
+equilibrium. Comparing the original profiles alone is insufficient.
+Reverse the rewards and both profiles are Nash, even though the switch to
+true still has no match. Matching every deviation is sufficient for transfer.
+For a fixed reward, the equilibrium can survive without that coverage.
 
 ## Continuations
 
