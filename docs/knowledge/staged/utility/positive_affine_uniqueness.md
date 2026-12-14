@@ -13,6 +13,14 @@ lean:
     - IsPositiveAffineOf.preserves_le
     - IsPositiveAffineOf.preserves_representation
     - IsPositiveAffineOf.symm
+    - IsPositiveAffineOf.isLinearUtility
+    - IsPositiveAffineOf.expectedValue
+    - IsLinearUtility.isPositiveAffineOf
+    - IsLinearUtility.isPositiveAffineOf_iff
+    - IsLinearUtility.isPositiveAffineOf_of_representsPreference
+    - IsLinearUtility.representsPreference_iff_isPositiveAffineOf
+    - expectedValue_isPositiveAffineOf_iff
+    - expectedValue_representsPreference_iff_isPositiveAffineOf
 verification:
   statement: accepted
   proof: accepted
@@ -37,13 +45,20 @@ represents the same preference relation.
 
 ## Proof Sketch
 
-The order-preserving direction is immediate from $a>0$. For uniqueness, compare
-the two representations on degenerate lotteries and use linearity over lotteries
-to extend the affine relation from outcomes to all lotteries.
+The order-preserving direction is immediate from $a>0$. For uniqueness, if $u$
+is constant over all lotteries then $v$ is also constant and differs by an
+additive shift ($a=1$). Otherwise choose two lotteries $L_{\min}, L_{\max}$
+with $u(L_{\min}) < u(L_{\max})$ (hence $v(L_{\min}) < v(L_{\max})$) and set
+$a = (v(L_{\max}) - v(L_{\min})) / (u(L_{\max}) - u(L_{\min})) > 0$ and
+$b = v(L_{\min}) - a\,u(L_{\min})$. For any lottery $L$, taking an appropriate
+convex mixture `Lottery.mix` of $L, L_{\min}, L_{\max}$ yields an indifference
+between two lotteries under $u$, hence under $v$, and linearity of $u$ and $v$
+forces $v(L) = a\,u(L) + b$. Evaluating on degenerate lotteries `Lottery.pure`
+specializes the equivalence directly to outcome payoff functions.
 
-The Lean library has the positive-affine relation and its order-preservation and
-inverse lemmas. The full uniqueness theorem for linear utility functionals is
-still an open theorem target in `EconCSLib/Utility/Lottery.lean`.
+All directions (linear-utility uniqueness, preference-representation
+biconditionals, and outcome-level expected-utility uniqueness) are formally
+verified in `EconCSLib/Foundation/Utility/AffineTransform.lean`.
 
 ## References
 
