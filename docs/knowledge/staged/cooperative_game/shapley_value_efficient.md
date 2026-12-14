@@ -13,10 +13,17 @@ uses:
 lean:
   modules:
     - EconCSLib.GameTheory.CoalitionalGame.ShapleyValue
+  declarations:
+    - CoalitionalGame.shapleyWeight
+    - CoalitionalGame.sum_filter_not_mem_eq_sum_mem_erase
+    - CoalitionalGame.sum_filter_not_mem_comm
+    - CoalitionalGame.sum_shapleyValue
+    - CoalitionalGame.shapleyValue_isEfficient
+    - CoalitionalGame.shapleyValue_satisfiesEfficiency
 verification:
   statement: accepted
-  proof: gap
-  alignment: pending
+  proof: accepted
+  alignment: aligned
 tags:
   - coalitional-game
   - shapley-value
@@ -33,14 +40,18 @@ $$
 ## Proof Sketch
 
 Expand the Shapley formula and exchange the sums over players and predecessor
-coalitions. Each coalition marginal contribution appears with the number of
-orders in which it is the relevant predecessor set. The resulting telescoping
-over permutations leaves exactly $v(N)-v(\varnothing)=v(N)$.
+coalitions. Reindexing the positive terms `(i, S)` with `i ∉ S` to `(T, i)` via
+`T = S ∪ {i}` and exchanging the order of summation in the negative terms groups
+the total sum by coalition `T ⊆ N`. Every proper nonempty coalition `∅ ≠ T ⊂ N`
+appears with equal positive and negative weights
+$|T|!(|N|-|T|)!/|N|!$ and cancels identically, leaving $v(N)-v(\varnothing)=v(N)$.
 
 ## Lean Status
 
-The Lean module defines the Shapley value. Efficiency remains a blueprint
-target with a combinatorial proof route.
+Proved in `EconCSLib.GameTheory.CoalitionalGame.ShapleyValue` via
+`CoalitionalGame.sum_shapleyValue`, `CoalitionalGame.shapleyValue_isEfficient`,
+and `CoalitionalGame.shapleyValue_satisfiesEfficiency`, together with reusable
+coalition-sum reindexing lemmas.
 
 ## References
 
