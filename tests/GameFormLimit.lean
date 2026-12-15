@@ -49,11 +49,12 @@ example : boundaryForm.IsNashOnRootsForPayoff infinitePayoff (fun _ => true) := 
   let bonus : ℕ → ℝ := fun n => 1 / ((n : ℝ) + 1)
   have hbonus (n : ℕ) : 0 ≤ bonus n := by unfold bonus; positivity
   apply boundaryForm.isNashOnRootsForInfinitePayoff_of_uniformDeviationConvergence
+    (l := Filter.atTop)
     (outcomePayoff bonus) infinitePayoff _ bonus
-  · refine ⟨tendsto_one_div_add_atTop_nhds_zero_nat, ?_⟩
+  · refine ⟨tendsto_one_div_add_atTop_nhds_zero_nat, Filter.Eventually.of_forall ?_⟩
     intro n root _ i deviation
     exact payoff_error bonus n (hbonus n) root _ i
-  · intro n
+  · refine Filter.Eventually.of_forall fun n => ?_
     let u : Unit → Bool → Fin 1 → ℝ := fun _ b _ => if b then 1 + bonus n else 0
     apply (boundaryForm.isNashOnRootsAt_iff_forPayoff u n (fun _ => true)).mp
     intro root _ i deviation
@@ -83,24 +84,25 @@ private def winner : growingForm.Profile := fun _ => true
 
 -- Each declared root eventually has its exact payoff. Root zero never does for the winner.
 example : growingForm.IsNashOnRootsForPayoff limit winner := by
-  apply growingForm.isNashOnRootsForInfinitePayoff_of_tendsto truncated
+  apply growingForm.isNashOnRootsForInfinitePayoff_of_tendsto (l := Filter.atTop) truncated
   · intro r hr i deviation
     apply tendsto_atTop_of_eventually_const (i₀ := (r : ℕ))
     intro n hn
     change 0 < r at hr
     simp [truncated, limit, growingForm, hr, hn]
-  · intro n r _ i deviation
+  · refine Filter.Eventually.of_forall fun n => ?_
+    intro r _ i deviation
     obtain rfl := Fin.eq_zero i
     change Bool at deviation
     cases deviation <;> simp [truncated, winner, Function.update]
     split <;> norm_num
 
 -- Even among declared roots, the payoff error at root n + 1 is always one.
-example : ¬ ∃ error, growingForm.UniformDeviationConvergenceAt truncated limit winner error := by
+example : ¬ ∃ error,
+    growingForm.UniformDeviationConvergenceAt Filter.atTop truncated limit winner error := by
   rintro ⟨error, hlim, hbound⟩
-  have hlarge (n : ℕ) : 1 ≤ error n := by
-    simpa [truncated, growingForm, winner, limit] using
-      hbound n (n + 1) (Nat.succ_pos n) 0 true
-  exact one_pos.not_ge (le_of_tendsto_of_tendsto' tendsto_const_nhds hlim hlarge)
+  have hlarge : ∀ᶠ n in Filter.atTop, 1 ≤ error n := hbound.mono fun n hn => by
+    simpa [truncated, growingForm, winner, limit] using hn (n + 1) (Nat.succ_pos n) 0 true
+  exact one_pos.not_ge (ge_of_tendsto hlim hlarge)
 
 end GameFormLimit

@@ -357,6 +357,21 @@ def refl (G : IndexedContinuationGameForm N) : G.Iso G where
   map_declaredRoot := fun _ => Iff.rfl
   map_outcome := by intros; rfl
 
+/-- Reverse an indexed-continuation isomorphism. -/
+def symm (e : G.Iso H) : H.Iso G where
+  horizonEquiv := e.horizonEquiv.symm
+  rootEquiv := e.rootEquiv.symm
+  strategyEquiv := fun i => (e.strategyEquiv i).symm
+  outcomeEquiv := e.outcomeEquiv.symm
+  map_declaredRoot := by
+    intro root
+    simpa using (e.map_declaredRoot (e.rootEquiv.symm root)).symm
+  map_outcome := by
+    intro horizon root profile
+    apply e.outcomeEquiv.injective
+    rw [e.map_outcome]
+    simp
+
 /-- Compose indexed-continuation isomorphisms. -/
 def trans (e : G.Iso H) (f : H.Iso K) : G.Iso K where
   horizonEquiv := e.horizonEquiv.trans f.horizonEquiv

@@ -73,6 +73,13 @@ theorem expectRat_eq_integral
     exact RationalIntervalUnion.probability_eq_volume event |>.symm
   · exact hdenotes
 
+/-- The exact rational expectation of every simple observable is the integral
+of its canonical denotation under unit-interval volume. -/
+theorem expectRat_eq_integral_denote (observable : SimpleObservable EventCode) :
+    (expectRat observable : ℝ) =
+      ∫ x, observable.denote eventSemantics x ∂(volume : Measure (Set.Icc (0 : ℝ) 1)) :=
+  expectRat_eq_integral (observable.denotes_denote eventSemantics)
+
 /-- The constant effective uniform kernel represents the constant analytic
 kernel whose value is unit-interval volume. -/
 theorem kernel_represents_volume

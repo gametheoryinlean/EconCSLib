@@ -637,5 +637,4 @@ theorem Simulation.isNashOnRoots_iff_of_total
       hNash.comapSimulation
         S hutility hsource
 
-
 end ContinuationGameForm

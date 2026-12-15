@@ -22,7 +22,9 @@ probability measure.
 The main correctness theorem proves, by structural induction, that the
 executable oracle for a finite rational simple observable encloses its
 Bochner integral.  The proof-only `SimpleObservable.Denotes` relation keeps
-the analytic function out of executable data.  Pushforward, law bind, and
+the analytic function out of executable data; `SimpleObservable.denote` is the
+canonical real function, and `denotes_denote` lets the `_denote` corollaries
+drop the hand-written derivation.  Pushforward, law bind, and
 kernel composition correctness follow from explicit map and kernel
 representation certificates.  Shrinking oracle lengths also make the
 represented real value unique, yielding exact-integral theorems for
@@ -236,6 +238,28 @@ theorem Denotes.integrable {semantics : EventSemantics EventCode α}
   | add hleft hright ihLeft ihRight => exact ihLeft.add ihRight
   | scale coefficient h ih => exact ih.const_mul _
 
+/-- The real function denoted by a simple observable under an event
+interpretation. Indicators of the denoted sets are not computable, so this
+function lives in the analytic leaf; executable queries never inspect it. -/
+noncomputable def denote (semantics : EventSemantics EventCode α) :
+    SimpleObservable EventCode → α → ℝ
+  | .const value => fun _ => (value : ℝ)
+  | .indicator event => (semantics.denote event).indicator fun _ => (1 : ℝ)
+  | .add left right => fun x => denote semantics left x + denote semantics right x
+  | .scale coefficient observable => fun x => (coefficient : ℝ) * denote semantics observable x
+
+/-- Every simple observable denotes its canonical real function, so theorems
+stated with a `Denotes` hypothesis apply to `denote` without a hand-written
+derivation. -/
+theorem denotes_denote (semantics : EventSemantics EventCode α)
+    (observable : SimpleObservable EventCode) :
+    observable.Denotes semantics (observable.denote semantics) := by
+  induction observable with
+  | const value => exact .const value
+  | indicator event => exact .indicator event
+  | add left right ihLeft ihRight => exact .add ihLeft ihRight
+  | scale coefficient observable ih => exact .scale coefficient ih
+
 end SimpleObservable
 
 namespace EffectiveLaw
@@ -279,6 +303,15 @@ theorem Represents.expect_integral {law : EffectiveLaw EventCode}
       symm
       exact integral_const_mul (μ := μ) (coefficient : ℝ) _
 
+/-- The executable expectation oracle represents the integral of the
+observable's canonical denotation. -/
+theorem Represents.expect_integral_denote {law : EffectiveLaw EventCode}
+    {semantics : EventSemantics EventCode α} {μ : Measure α}
+    (represents : law.Represents semantics μ)
+    (observable : SimpleObservable EventCode) :
+    (law.expect observable).Represents (∫ x, observable.denote semantics x ∂μ) :=
+  represents.expect_integral (observable.denotes_denote semantics)
+
 end EffectiveLaw
 
 namespace ExactLaw
@@ -315,6 +348,13 @@ theorem expectRat_eq_integral
   · exact
       (law.toEffective_represents semantics μ hprobability hmass).expect_integral
         hdenotes
+
+/-- Exact rational expectation agrees with the integral of the observable's
+canonical denotation. -/
+theorem expectRat_eq_integral_denote (observable : SimpleObservable EventCode) :
+    (law.expectRat observable : ℝ) = ∫ x, observable.denote semantics x ∂μ :=
+  law.expectRat_eq_integral semantics μ hprobability hmass
+    (observable.denotes_denote semantics)
 
 end ExactLaw
 

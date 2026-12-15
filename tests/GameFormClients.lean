@@ -13,6 +13,8 @@ A one-player form records the chosen Boolean as a point mass. An equivalent
 implementation splits the winning atom and adds a zero-weight atom.
 A second comparison holds the profile laws fixed and changes the reward.
 An unmatched deviation can be profitable under one reward and harmless under another.
+A two-player coordination form transfers Nash to a split-atom implementation
+through matching unilateral deviations of either player.
 -/
 
 namespace GameFormClients
@@ -110,6 +112,52 @@ example :
     change (FiniteLaw.pure false).expectRat reversed =
       (FiniteLaw.pure true).expectRat reversed at he
     norm_num [reversed] at he
+
+-- Two players coordinate on a Boolean. The second implementation splits the
+-- realized pair into two half-weight atoms, for every profile, so each
+-- deviation of either player is matched by the same deviation in the source.
+private def twice {α : Type} (x : α) : FiniteLaw α where
+  atoms := [(x, 1/2), (x, 1/2)]
+  normalized := by norm_num
+
+private theorem pure_equivalent_twice {α : Type} (x : α) :
+    (FiniteLaw.pure x).Equivalent (twice x) := by
+  intro v
+  change (1 : ℚ) * v x + 0 = 1/2 * v x + (1/2 * v x + 0)
+  ring
+
+private def pairForm (encode : Bool × Bool → FiniteLaw (Bool × Bool)) :
+    LawGameForm (Fin 2) where
+  Strategy _ := Bool
+  Outcome := Bool × Bool
+  outcomeLaw s := encode (s 0, s 1)
+
+private def pairDirect := pairForm FiniteLaw.pure
+private def pairSplit := pairForm twice
+
+private def coordinate (x : Bool × Bool) (_ : Fin 2) : ℚ := if x.1 = x.2 then 1 else 0
+
+private theorem pairSameLaw (s : Fin 2 → Bool) :
+    pairDirect.RealizesInDistribution pairSplit id s s := by
+  change ((FiniteLaw.pure (s 0, s 1)).map id).Equivalent (twice (s 0, s 1))
+  rw [FiniteLaw.map_id]
+  exact pure_equivalent_twice _
+
+private theorem pairDirect_nash :
+    pairDirect.IsNash (fun p i => p.expectRat (fun x => coordinate x i)) (fun _ => true) := by
+  intro i b
+  change Bool at b
+  change (FiniteLaw.pure ((Function.update (fun _ : Fin 2 => true) i b) 0,
+      (Function.update (fun _ : Fin 2 => true) i b) 1)).expectRat (fun x => coordinate x i) ≤
+    (FiniteLaw.pure (true, true)).expectRat (fun x => coordinate x i)
+  rw [FiniteLaw.expectRat_pure, FiniteLaw.expectRat_pure]
+  fin_cases i <;> cases b <;> simp [coordinate, Function.update]
+
+example :
+    pairSplit.IsNash (fun p i => p.expectRat (fun x => coordinate x i)) (fun _ => true) :=
+  LawGameForm.IsNash.map_of_realizesInDistribution (G := pairDirect) (H := pairSplit)
+    (f := id) (s := fun _ => true) (t := fun _ => true) coordinate (pairSameLaw _)
+    (fun _ b => ⟨b, pairSameLaw _⟩) pairDirect_nash
 
 open EffectiveProbability.UniformUnitInterval
 

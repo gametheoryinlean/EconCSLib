@@ -94,10 +94,12 @@ under pointwise convergence of each unilateral deviation at each declared
 root. Choosing the current strategy as the deviation covers the incumbent
 payoff. The stronger `UniformDeviationConvergenceAt` certificate records one
 error bound, tending to zero, for every unilateral deviation at every
-declared root. For finite-horizon truncations, the continuity at infinity
-of Fudenberg and Levine (1983) implies this certificate. Their limit theorem
-covers `ε`-subgame-perfect equilibria; this module is a single-profile
-analogue that assumes exact Nash on declared roots at every index.
+declared root. Both theorems take any index type with a nontrivial filter
+and need Nash only eventually along it. The argument is a single-profile
+analogue of Fudenberg and Levine (1983). Their continuity at infinity bounds
+payoffs in the original valuation; it yields this certificate only when every
+root's continuation payoff is that valuation and the finite payoffs are its
+truncations, not when payoffs are renormalized at each root.
 
 In the growing family in the tests, root `r > 0` has its
 exact payoff once `n ≥ r`. At every horizon the winner still loses one unit
@@ -137,15 +139,17 @@ Use `EconCSLib.Math.Probability.Effective.Analytic` to connect these queries
 to measures, kernels and integrals. In particular,
 `EffectiveProbability.UniformUnitInterval.expectRat_eq_integral` proves the
 rational result for a certified simple observable agrees with its volume
-integral. A finite list of intervals describes an event of a continuous law.
+integral. `SimpleObservable.denote` is the canonical real function of an
+observable, and the `_denote` corollaries, such as
+`UniformUnitInterval.expectRat_eq_integral_denote`, need no hand-written
+`Denotes` derivation. A finite list of intervals describes an event of a continuous law.
 It does not turn the uniform distribution into a finitely supported law.
 
 ## Supported entry points
 
 Import `EconCSLib.GameTheory.GameForm` for all stable game forms. The
 deterministic core in `GameForm.Basic` works independently of strategic
-games. On the current branch, files using Lean's `module` header should
-import the modular leaves they need, such as
+games. Files using Lean's `module` header should import the modular leaves they need, such as
 `EconCSLib.GameTheory.GameForm.Distribution` or
 `EconCSLib.GameTheory.GameForm.IndexedContinuation`. The strategic-game
 dependency, strategic bridge, game-form aggregate and library root still
@@ -184,3 +188,6 @@ Before running [the declaration audit](../../tests/GameFormAudit.lean),
 build `EconCSLib.Examples` and `EconCSLib.Math.Probability.Effective.Analytic`.
 The examples include the limit counterexample. The audit checks both examples and
 the library modules, including the strategic interpretation and analytic leaves.
+Executable modules and examples must contain no noncomputable declaration.
+Analytic leaves may contain only the declarations on the audit's reviewed
+list, currently `SimpleObservable.denote`.

@@ -585,5 +585,4 @@ theorem Hom.isNashOnRoots_iff_of_surjective
   · exact fun hNash =>
       hNash.comap f hutility
 
-
 end ContinuationGameForm

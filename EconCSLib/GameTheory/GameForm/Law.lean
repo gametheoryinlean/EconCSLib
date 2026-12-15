@@ -49,7 +49,7 @@ without duplicating their proofs.
 * `IsNash.comap`, `IsNash.map_of_strategySurjective`, and
   `Hom.isNash_iff_of_strategySurjective`.
 * `Iso.isNash_iff`.
-* `Iso.ext`, `Iso.refl_trans`, `Iso.trans_refl`, and `Iso.trans_assoc`.
+* `Iso.ext`, `Iso.symm`, `Iso.refl_trans`, `Iso.trans_refl`, and `Iso.trans_assoc`.
 -/
 
 @[expose] public section
@@ -573,6 +573,37 @@ def refl (G : LawGameForm N) : G.Iso G where
   strategyEquiv := fun _ => Equiv.refl _
   outcomeEquiv := Equiv.refl _
   map_outcomeLaw := RealizesVia.refl
+
+/-- Reverse a strict law isomorphism. -/
+def symm (e : G.Iso H) : H.Iso G where
+  strategyEquiv := fun i => (e.strategyEquiv i).symm
+  outcomeEquiv := e.outcomeEquiv.symm
+  map_outcomeLaw := by
+    intro profile
+    let source : G.Profile := fun i => (e.strategyEquiv i).symm (profile i)
+    have hsource : e.mapProfile source = profile := by
+      funext i
+      exact (e.strategyEquiv i).apply_symm_apply (profile i)
+    have hlaw := e.map_outcomeLaw source
+    change (G.outcomeLaw source).map e.outcomeEquiv = H.outcomeLaw (e.mapProfile source) at hlaw
+    change (H.outcomeLaw profile).map e.outcomeEquiv.symm = G.outcomeLaw source
+    rw [← hsource, ← hlaw, FiniteLaw.map_comp]
+    simp only [Function.comp_def, Equiv.symm_apply_apply]
+    exact FiniteLaw.map_id (G.outcomeLaw source)
+
+/-- A strict law isomorphism and its inverse map profiles back and forth. -/
+@[simp]
+theorem symm_mapProfile_mapProfile (e : G.Iso H) (profile : G.Profile) :
+    e.symm.mapProfile (e.mapProfile profile) = profile := by
+  funext i
+  exact (e.strategyEquiv i).symm_apply_apply (profile i)
+
+/-- A strict law isomorphism and its inverse map profiles back and forth. -/
+@[simp]
+theorem mapProfile_symm_mapProfile (e : G.Iso H) (profile : H.Profile) :
+    e.mapProfile (e.symm.mapProfile profile) = profile := by
+  funext i
+  exact (e.strategyEquiv i).apply_symm_apply (profile i)
 
 /-- Compose strict law isomorphisms. -/
 def trans (e : G.Iso H) (f : H.Iso K) :

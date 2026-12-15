@@ -14,8 +14,11 @@ import Mathlib.Tactic.NormNum
 
 A horizon-dependent, nonconstant finite payoff strictly selects one strategy
 at every horizon, while an unrelated infinite payoff strictly selects the other.
-This proves that convergence assumptions in finite-to-infinite transfer of
-Nash optimality on declared roots cannot be omitted.
+This deliberately degenerate witness shows only that finite-to-infinite
+transfer of Nash optimality on declared roots needs some convergence
+hypothesis: the finite payoffs diverge and say nothing about the infinite
+one. `tests/GameFormLimit.lean` contains a sharper family whose payoffs
+converge at every declared root but not uniformly.
 -/
 
 @[expose] public section
@@ -52,7 +55,7 @@ def finiteWinner : Fin 1 → Bool :=
   fun _ => false
 
 /-- The candidate is Nash on every declared root for every finite evaluator. -/
-theorem finiteWinner_isNashOnRoots_at_every_fuel :
+theorem finiteWinner_isNashOnRoots_at_every_horizon :
     ∀ n,
       boundaryForm.IsNashOnRootsForPayoff
         (finitePayoff n) finiteWinner := by
@@ -86,16 +89,17 @@ theorem finiteNashOnRoots_does_not_imply_infiniteNashOnRoots :
   intro himp
   exact
     finiteWinner_not_infiniteNashOnRoots
-      (himp finiteWinner_isNashOnRoots_at_every_fuel)
+      (himp finiteWinner_isNashOnRoots_at_every_horizon)
 
 /-- No error function certifies uniform convergence for the finite winner:
 at horizon `n`, already its own payoff misses the infinite payoff by `n + 1`. -/
 theorem no_uniform_deviation_convergence (error : ℕ → ℝ) :
-    ¬ boundaryForm.UniformDeviationConvergenceAt
+    ¬ boundaryForm.UniformDeviationConvergenceAt Filter.atTop
       finitePayoff infinitePayoff finiteWinner error := by
   rintro ⟨htendsto, hbound⟩
-  obtain ⟨n, hn⟩ := (htendsto.eventually (gt_mem_nhds (show (0 : ℝ) < 1 by norm_num))).exists
-  have h := hbound n () trivial 0 false
+  obtain ⟨n, hn, hbound⟩ :=
+    ((htendsto.eventually (gt_mem_nhds (show (0 : ℝ) < 1 by norm_num))).and hbound).exists
+  have h := hbound () trivial 0 false
   change |(n : ℝ) + 1 - 0| ≤ error n at h
   rw [sub_zero] at h
   exact hn.not_ge ((show (1 : ℝ) ≤ (n : ℝ) + 1 from le_add_of_nonneg_left

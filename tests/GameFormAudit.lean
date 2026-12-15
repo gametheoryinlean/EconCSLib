@@ -17,8 +17,10 @@ import Lean.Compiler.ImplementedByAttr
 # Game-form computability and proof audit
 
 Audit the game forms, effective probability queries and interval unions.
-Include both examples, analytic modules and generated
-declarations. Reject noncomputable definitions, unsafe
+Include both examples, analytic modules and generated declarations. Executable
+modules and examples must contain no noncomputable declaration; analytic
+leaves may contain only the reviewed declarations in `reviewedNoncomputable`,
+and a listed declaration that is missing or computable also fails. Reject unsafe
 or partial declarations other than Lean-generated recursive and constructor-index
 implementation helpers, and axiom dependencies beyond Lean's standard logical axioms.
 Replay the safe declarations into an environment containing only external
@@ -33,6 +35,13 @@ private def auditedModule (name : Name) : Bool :=
   (`EconCSLib.GameTheory.GameForm).isPrefixOf name ||
   name == `EconCSLib.Examples.GameForm ||
   name == `EconCSLib.Examples.GameForm.LimitBoundary
+
+/-- Reviewed noncomputable declarations, each with the analytic module that
+owns it. Each is a semantic object built from executable data and tied to
+the executable layer by proved lemmas. -/
+private def reviewedNoncomputable : List (Name × Name) :=
+  [(`EffectiveProbability.SimpleObservable.denote,
+    `EconCSLib.Math.Probability.Effective.Semantics)]
 
 elab "#audit_game_form" : command => do
   let env ← getEnv
@@ -49,8 +58,8 @@ elab "#audit_game_form" : command => do
       let owner := (env.header.modules[index]!).module
       if auditedModule owner then
         owners := owners.insert owner
-        if isNoncomputable env name then
-          throwError "Noncomputable game-form declaration: {name}"
+        if isNoncomputable env name && !reviewedNoncomputable.contains (name, owner) then
+          throwError "Unreviewed noncomputable game-form declaration: {name}"
         if info.isUnsafe || info.isPartial then
           -- Lean 4.36 also emits an unsafe implementation for a kernel-safe
           -- constructor-index function. Require its inductive and the actual
@@ -72,6 +81,11 @@ elab "#audit_game_form" : command => do
           unless allowed.contains axiomName do
             throwError "Forbidden game-form axiom dependency: {name} uses {axiomName}"
         declarations := declarations.insert name info
+  for (name, owner) in reviewedNoncomputable do
+    let some index := env.getModuleIdxFor? name
+      | throwError "Missing reviewed noncomputable declaration: {name}"
+    unless (env.header.modules[index]!).module == owner && isNoncomputable env name do
+      throwError "Reviewed declaration {name} is not a noncomputable member of {owner}"
   for name in [`EconCSLib.Examples.GameForm,
       `EconCSLib.Examples.GameForm.LimitBoundary,
       `EconCSLib.GameTheory.GameForm.Basic,
@@ -115,7 +129,8 @@ elab "#audit_game_form" : command => do
       checked := checked + 1
   unless checked + compilerHelpers + alreadyImported == total do
     throwError "Inconsistent game-form replay counts"
-  logInfo m!"GameFormAndProbability: {total} declarations; zero noncomputable declarations; \
+  logInfo m!"GameFormAndProbability: {total} declarations; \
+    {reviewedNoncomputable.length} reviewed analytic noncomputable declarations; \
     standard axiom dependencies; kernel replay passed for \
     {checked} safe declarations \
     ({compilerHelpers} generated compiler helpers excluded from replay; \
