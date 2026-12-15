@@ -47,11 +47,11 @@ jobs:
 
       - name: Validate game forms and effective probability
         run: |
-          python3 scripts/check_lean_placeholders.py tests/GameForm*.lean tests/EffectiveProbabilitySmoke.lean
+          python3 scripts/check_lean_placeholders.py tests/GameForm*.lean tests/Effective*.lean
           lake build EconCSLib.Math.Probability.Effective.Analytic \
-            EconCSLib.GameTheory.GameForm.LimitSPE EconCSLib.Examples.GameForm \
-            EconCSLib.Examples.ExtensiveGame.InfiniteSPEBoundary
-          lake env lean -DwarningAsError=true tests/GameFormAnalytic.lean
+            EconCSLib.GameTheory.GameForm.LimitNash EconCSLib.Examples.GameForm \
+            EconCSLib.Examples.GameForm.LimitBoundary
+          lake env lean -DwarningAsError=true tests/EffectiveUniformThreshold.lean
           lake env lean -DwarningAsError=true tests/GameFormAPI.lean
           lake env lean -DwarningAsError=true tests/GameFormClients.lean
           lake env lean -DwarningAsError=true tests/GameFormLimit.lean

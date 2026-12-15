@@ -469,8 +469,9 @@ theorem IsNashOnRoots.comap
 unilateral deviation at the corresponding source continuation is realized by
 a source deviation with the same mapped outcome.
 
-This replaces literal strategy surjectivity by the weaker, semantic condition
-needed for realization-equivalent EFG strategy models. -/
+This replaces literal strategy surjectivity by a weaker, semantic condition,
+for strategy models in which distinct strategies can produce the same
+outcome. -/
 theorem IsNashOnRoots.map_of_outcomeDeviationCompleteAt
     {V : Type uV} [DecidableEq N] [Preorder V]
     {G H : ContinuationGameForm N}

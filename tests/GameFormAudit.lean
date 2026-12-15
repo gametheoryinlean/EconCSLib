@@ -4,11 +4,10 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 
 import EconCSLib.GameTheory.GameForm
-import EconCSLib.GameTheory.GameForm.LimitSPE
+import EconCSLib.GameTheory.GameForm.LimitNash
 import EconCSLib.Math.Probability.Effective.Analytic
-import EconCSLib.Math.DependentFiber
 import EconCSLib.Examples.GameForm
-import EconCSLib.Examples.ExtensiveGame.InfiniteSPEBoundary
+import EconCSLib.Examples.GameForm.LimitBoundary
 import Lean
 import Lean.Replay
 import Lean.Meta.Constructions.CtorIdx
@@ -17,8 +16,8 @@ import Lean.Compiler.ImplementedByAttr
 /-!
 # Game-form computability and proof audit
 
-Audit the game forms, effective probability queries, interval unions, and
-dependent-fiber equivalences. Include both examples, analytic modules and generated
+Audit the game forms, effective probability queries and interval unions.
+Include both examples, analytic modules and generated
 declarations. Reject noncomputable definitions, unsafe
 or partial declarations other than Lean-generated recursive and constructor-index
 implementation helpers, and axiom dependencies beyond Lean's standard logical axioms.
@@ -33,8 +32,7 @@ private def auditedModule (name : Name) : Bool :=
   (`EconCSLib.Math.Probability.RationalIntervalUnion).isPrefixOf name ||
   (`EconCSLib.GameTheory.GameForm).isPrefixOf name ||
   name == `EconCSLib.Examples.GameForm ||
-  name == `EconCSLib.Examples.ExtensiveGame.InfiniteSPEBoundary ||
-  name == `EconCSLib.Math.DependentFiber
+  name == `EconCSLib.Examples.GameForm.LimitBoundary
 
 elab "#audit_game_form" : command => do
   let env ← getEnv
@@ -42,10 +40,6 @@ elab "#audit_game_form" : command => do
   for entry in basic.header.modules do
     if (`EconCSLib.GameTheory.StrategicGame).isPrefixOf entry.module then
       throwError "Deterministic core imports {entry.module}"
-  let fiber ← liftIO <| importModules #[{ module := `EconCSLib.Math.DependentFiber }] {} 0
-  for entry in fiber.header.modules do
-    if (`EconCSLib).isPrefixOf entry.module && entry.module != `EconCSLib.Math.DependentFiber then
-      throwError "DependentFiber imports {entry.module}"
   let allowed := #[`propext, `Quot.sound, `Classical.choice]
   let mut declarations : Std.HashMap Name ConstantInfo := {}
   let mut compilerHelpers := 0
@@ -79,21 +73,21 @@ elab "#audit_game_form" : command => do
             throwError "Forbidden game-form axiom dependency: {name} uses {axiomName}"
         declarations := declarations.insert name info
   for name in [`EconCSLib.Examples.GameForm,
-      `EconCSLib.Examples.ExtensiveGame.InfiniteSPEBoundary,
+      `EconCSLib.Examples.GameForm.LimitBoundary,
       `EconCSLib.GameTheory.GameForm.Basic,
       `EconCSLib.GameTheory.GameForm.Strategic,
       `EconCSLib.GameTheory.GameForm.Law, `EconCSLib.GameTheory.GameForm.Distribution,
       `EconCSLib.GameTheory.GameForm.Continuation.Core,
       `EconCSLib.GameTheory.GameForm.Continuation.Iso,
       `EconCSLib.GameTheory.GameForm.Continuation.Simulation,
-      `EconCSLib.GameTheory.GameForm.IndexedContinuation, `EconCSLib.GameTheory.GameForm.LimitSPE,
+      `EconCSLib.GameTheory.GameForm.IndexedContinuation, `EconCSLib.GameTheory.GameForm.LimitNash,
       `EconCSLib.Math.Probability.Effective.Core,
       `EconCSLib.Math.Probability.Effective.Enclosure,
       `EconCSLib.Math.Probability.Effective.Semantics,
       `EconCSLib.Math.Probability.RationalIntervalUnion,
       `EconCSLib.Math.Probability.Effective.Uniform,
       `EconCSLib.Math.Probability.Effective.UniformSemantics,
-      `EconCSLib.Math.Probability.RationalIntervalUnion.Volume, `EconCSLib.Math.DependentFiber] do
+      `EconCSLib.Math.Probability.RationalIntervalUnion.Volume] do
     unless owners.contains name do
       throwError "No declarations audited for {name}"
   let imports := env.header.modules.filterMap fun entry =>

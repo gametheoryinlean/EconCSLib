@@ -24,6 +24,6 @@ families of continuation game forms sharing one complete strategy space, and
 an arbitrary-index adapter for bounded, total, or limiting semantics.
 
 Law realization supports both exact lists and equality in distribution.
-The `GameForm.LimitSPE` path is available by explicit import;
+The `GameForm.LimitNash` path is available by explicit import;
 it is not part of this stable aggregate.
 -/

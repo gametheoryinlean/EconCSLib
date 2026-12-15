@@ -53,7 +53,7 @@ information.
 
 @[expose] public section
 
-universe uN uS uO uT uP
+universe uN uS uO
 
 /-- A deterministic strategy/outcome game form.
 
@@ -228,8 +228,8 @@ represented by a source deviation.
 This is strictly weaker than strategy surjectivity.  The target strategy need
 not be the image of a source strategy; only its resulting outcome in the
 current opponents' context must equal the mapped outcome of some source
-deviation.  This is the appropriate condition for realization-equivalent
-strategy models such as mixed and behavioral EFG strategies. -/
+deviation.  It suits strategy models in which distinct strategies can
+produce the same outcome. -/
 def OutcomeDeviationCompleteAt [DecidableEq N]
     (f : G.Hom H) (profile : G.Profile) : Prop :=
   ∀ (i : N) (targetStrategy : H.Strategy i),

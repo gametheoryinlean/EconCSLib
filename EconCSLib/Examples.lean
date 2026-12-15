@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 
 -- Tutorial on deviation coverage and transfer between menus
 import EconCSLib.Examples.GameForm
+import EconCSLib.Examples.GameForm.LimitBoundary
 
 import EconCSLib.Examples.CandidateChoice
 import EconCSLib.Examples.CentipedeGame
@@ -12,7 +13,6 @@ import EconCSLib.Examples.EntryDeterrence
 import EconCSLib.Examples.ExtensiveGame.CompletePlayBoundary
 import EconCSLib.Examples.ExtensiveGame.FiniteLawIntegral
 import EconCSLib.Examples.ExtensiveGame.HistoryDiamond
-import EconCSLib.Examples.ExtensiveGame.InfiniteSPEBoundary
 import EconCSLib.Examples.ExtensiveGame.LegacyApiMigration
 import EconCSLib.Examples.ExtensiveGame.ObservedInfoRealization
 import EconCSLib.Examples.ExtensiveGame.StructuralCoreImportBoundary

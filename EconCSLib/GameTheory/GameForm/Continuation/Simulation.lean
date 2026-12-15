@@ -557,8 +557,9 @@ theorem IsNashOnRoots.comapSimulation
         hutility sourceRoot targetRoot
         hrelated)
 
-/-- Transfer Nash through a relation by matching outcomes of deviations
-at related declared roots. Each match may depend on the root pair and the
+/-- Transfer Nash through a relation by matching outcomes of deviations.
+Every declared target root needs one related source root at which every target
+deviation is matched; the match may depend on that root pair and the
 incumbent profile. No global inverse on strategies is required. -/
 theorem IsNashOnRoots.mapSimulation_of_outcomeDeviationCompleteAt
     {V : Type uV} [DecidableEq N] [Preorder V]
@@ -571,18 +572,17 @@ theorem IsNashOnRoots.mapSimulation_of_outcomeDeviationCompleteAt
     (hutility :
       S.UtilityCompatible
         sourceUtility targetUtility)
-    (htarget : S.TargetRootTotal)
     {profile : G.Profile}
-    (hdeviation : ∀ r t, ∀ h : S.RootRel r t, H.IsDeclaredRoot t →
+    (hdeviation : ∀ t, H.IsDeclaredRoot t → ∃ r, ∃ h : S.RootRel r t,
       (S.atHom r t h).OutcomeDeviationCompleteAt profile)
     (hNash :
       G.IsNashOnRoots sourceUtility profile) :
     H.IsNashOnRoots targetUtility
       (S.mapProfile profile) := by
   intro t ht
-  obtain ⟨r, h⟩ := htarget t ht
+  obtain ⟨r, h, hcomplete⟩ := hdeviation t ht
   exact (hNash r ((S.map_declaredRoot r t h).mpr ht)).map_of_outcomeDeviationCompleteAt
-    (S.atHom r t h) (S.atHom_utilityCompatible hutility r t h) (hdeviation r t h ht)
+    (S.atHom r t h) (S.atHom_utilityCompatible hutility r t h) hcomplete
 
 /-- Source Nash-on-declared-roots maps to the target through a strategy-surjective simulation
 that covers every admissible target root. -/
@@ -604,9 +604,10 @@ theorem IsNashOnRoots.mapSimulation_of_surjective
       G.IsNashOnRoots sourceUtility profile) :
     H.IsNashOnRoots targetUtility
       (S.mapProfile profile) := by
-  refine hNash.mapSimulation_of_outcomeDeviationCompleteAt S hutility htarget ?_
-  intro r t h _
-  exact (S.atHom_strategySurjective hstrategy r t h).outcomeDeviationCompleteAt profile
+  refine hNash.mapSimulation_of_outcomeDeviationCompleteAt S hutility ?_
+  intro t ht
+  obtain ⟨r, h⟩ := htarget t ht
+  exact ⟨r, h, (S.atHom_strategySurjective hstrategy r t h).outcomeDeviationCompleteAt profile⟩
 
 /-- A root-relational simulation preserves Nash-on-declared-roots in both directions when it
 covers admissible roots on both sides and lifts every target strategy. -/

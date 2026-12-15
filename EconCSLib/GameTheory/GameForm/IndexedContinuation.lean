@@ -171,12 +171,14 @@ def trans (f : G.Hom H) (g : H.Hom K) : G.Hom K where
           (f.horizonMap horizon) (f.rootMap root)
           (f.mapProfile profile)
 
+/-- The identity morphism leaves profiles unchanged. -/
 @[simp]
 theorem refl_mapProfile
     (G : IndexedContinuationGameForm N) (profile : G.Profile) :
     (refl G).mapProfile profile = profile :=
   rfl
 
+/-- A composite morphism maps profiles through both components in turn. -/
 @[simp]
 theorem trans_mapProfile
     (f : G.Hom H) (g : H.Hom K) (profile : G.Profile) :
@@ -184,16 +186,19 @@ theorem trans_mapProfile
       g.mapProfile (f.mapProfile profile) :=
   rfl
 
+/-- The identity is a left unit for composition. -/
 @[simp]
 theorem refl_trans (f : G.Hom H) :
     (refl G).trans f = f := by
   ext <;> rfl
 
+/-- The identity is a right unit for composition. -/
 @[simp]
 theorem trans_refl (f : G.Hom H) :
     f.trans (refl H) = f := by
   ext <;> rfl
 
+/-- Composition of indexed morphisms is associative. -/
 theorem trans_assoc
     {L : IndexedContinuationGameForm N}
     (f : G.Hom H) (g : H.Hom K) (h : K.Hom L) :

@@ -25,8 +25,9 @@ In `Examples.DeviationCoverage`, read `not_surjective` and `covers` together.
 The first proves the menu has a genuinely new strategy. The second supplies
 the witnesses for `GameForm.Hom.OutcomeDeviationCompleteAt`. The proof of
 `accept_isNash_extended` uses these witnesses and utility compatibility to
-transfer the original player's Nash inequalities. If skipping instead led to
-a new outcome paying two, the original optimum would fail on the new menu.
+transfer the original player's Nash inequalities. Coverage matters: if
+skipping instead led to a new outcome paying two, accepting would no longer be
+optimal on the new menu. That variant is described here, not formalized.
 
 `accept_isNash_both` repeats the offer at two target
 roots. A relation can connect the single source root to both copies.
@@ -81,19 +82,22 @@ a target root. Forward transfer uses coverage of declared target roots and match
 for unilateral deviations. Reflection tests each declared source root
 through its image. A `Simulation` relates roots and needs explicit root
 coverage in the direction being proved. Its
-`IsNashOnRoots.mapSimulation_of_outcomeDeviationCompleteAt` uses the
-one-root deviation condition at each related pair with declared target.
+`IsNashOnRoots.mapSimulation_of_outcomeDeviationCompleteAt` needs, for each
+declared target root, one related source root at which the one-root
+deviation condition holds.
 Strategy surjectivity is a sufficient special case. An `Iso` records
 equivalences and agreement on the declared root sets.
 
 `IndexedContinuationGameForm` adds a semantic index, for example a horizon.
-The opt-in `EconCSLib.GameTheory.GameForm.LimitSPE` module gives a limit result
+The opt-in `EconCSLib.GameTheory.GameForm.LimitNash` module gives a limit result
 under pointwise convergence of each unilateral deviation at each declared
-root. Choosing the current strategy as the deviation covers the original
-payoff. The stronger `UniformDeviationConvergenceAt` certificate records a
-nonnegative error bound for both the original payoff and each deviation,
-even at undeclared roots. The limit proof uses only the deviation bounds
-at declared roots and convergence of the error to zero.
+root. Choosing the current strategy as the deviation covers the incumbent
+payoff. The stronger `UniformDeviationConvergenceAt` certificate records one
+error bound, tending to zero, for every unilateral deviation at every
+declared root. For finite-horizon truncations, the continuity at infinity
+of Fudenberg and Levine (1983) implies this certificate. Their limit theorem
+covers `ε`-subgame-perfect equilibria; this module is a single-profile
+analogue that assumes exact Nash on declared roots at every index.
 
 In the growing family in the tests, root `r > 0` has its
 exact payoff once `n ≥ r`. At every horizon the winner still loses one unit
@@ -108,7 +112,7 @@ In the positive example, the actual
 Boolean outcome earns zero for false and `1 + 1/(n+1)` for true. The error
 bound `1/(n+1)` works for both choices and tends to zero.
 [`GameFormLimit.lean`](../../tests/GameFormLimit.lean) checks both positive cases
-and reuses the [counterexample](../../EconCSLib/Examples/ExtensiveGame/InfiniteSPEBoundary.lean)
+and reuses the [counterexample](../../EconCSLib/Examples/GameForm/LimitBoundary.lean)
 with a different, unrelated infinite payoff. Every finite horizon favors
 false, while the infinite payoff favors true.
 
@@ -116,7 +120,7 @@ false, while the infinite payoff favors true.
 
 The stable import includes `EconCSLib.Math.Probability.Effective`. A
 `RatOracle` answers positive tolerance requests with rational intervals
-of bounded width. An oracle alone need not enclose any one common value.
+of bounded length. An oracle alone need not enclose any one common value.
 The separate enclosure and representation predicates express correctness. A concrete
 backend computes the exact uniform probability of a finite union of closed
 rational intervals in the unit interval. It clips bounds and uses
@@ -135,10 +139,6 @@ to measures, kernels and integrals. In particular,
 rational result for a certified simple observable agrees with its volume
 integral. A finite list of intervals describes an event of a continuous law.
 It does not turn the uniform distribution into a finitely supported law.
-
-`EconCSLib.Math.DependentFiber` supplies the independent equivalences needed
-when the types of available actions vary with their indices. These helpers
-import only Mathlib.
 
 ## Supported entry points
 
@@ -166,15 +166,14 @@ allow different source and target strategy and outcome universes.
 | Laws | `LawGameForm.RealizesVia`, `LawGameForm.RealizesInDistribution`, `LawGameForm.IsNash.map_of_realizesInDistribution` |
 | Continuations | `ContinuationGameForm.IsNashOnRoots`, `IndexedContinuationGameForm.outcome` |
 | Relational transfer | `ContinuationGameForm.IsNashOnRoots.mapSimulation_of_outcomeDeviationCompleteAt` |
-| Fibers | `Equiv.fiberEquivAt`, `dependent_apply_eq_cast` |
 | Effective probability in `EffectiveProbability` | `RatOracle.query`, `EffectiveLaw.expect`, `EffectiveLaw.bind`, `UniformUnitInterval.expectRat` |
 
 [`EffectiveProbabilitySmoke.lean`](../../tests/EffectiveProbabilitySmoke.lean)
 checks both endpoints of the oracle answers, including a kernel bind.
-It also tests scaling and subtraction on intervals of positive width.
+It also tests scaling and subtraction on intervals of positive length.
 The oracle `drifting` returns the requested tolerance as a singleton.
-Its width is always zero, yet no rational value lies in all the answers.
-[`GameFormAnalytic.lean`](../../tests/GameFormAnalytic.lean) thresholds
+Its length is always zero, yet no rational value lies in all the answers.
+[`EffectiveUniformThreshold.lean`](../../tests/EffectiveUniformThreshold.lean) thresholds
 a uniform draw at one quarter. It checks the signed expectation of −1/2
 and proves that the event pullbacks represent a deterministic kernel.
 The same example uses map, bind and kernel composition. In `k.comp l`,

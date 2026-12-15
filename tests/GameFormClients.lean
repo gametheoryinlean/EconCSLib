@@ -24,7 +24,7 @@ run_cmd do
       `EconCSLib.Math.Probability.Effective.UniformSemantics,
       `EconCSLib.Math.Probability.FiniteLaw.Measure,
       `EconCSLib.Math.Probability.RationalIntervalUnion.Volume,
-      `EconCSLib.GameTheory.GameForm.LimitSPE] do
+      `EconCSLib.GameTheory.GameForm.LimitNash] do
     if env.header.modules.any (·.module == name) then
       throwError "Unexpected analytic import {name}"
   for entry in env.header.modules do

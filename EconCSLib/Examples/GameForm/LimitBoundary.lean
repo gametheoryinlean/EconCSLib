@@ -5,7 +5,7 @@ Authors: EconCSLib contributors
 -/
 module
 
-public import EconCSLib.GameTheory.GameForm.LimitSPE
+public import EconCSLib.GameTheory.GameForm.LimitNash
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 
@@ -13,14 +13,14 @@ import Mathlib.Tactic.NormNum
 # Boundary regression for finite-to-infinite Nash on declared roots
 
 A horizon-dependent, nonconstant finite payoff strictly selects one strategy
-at every fuel, while an unrelated infinite payoff strictly selects the other.
+at every horizon, while an unrelated infinite payoff strictly selects the other.
 This proves that convergence assumptions in finite-to-infinite transfer of
 Nash optimality on declared roots cannot be omitted.
 -/
 
 @[expose] public section
 
-namespace Examples.InfiniteSPEBoundary
+namespace Examples.LimitBoundary
 
 /-- One-player family used to expose the missing-convergence boundary. -/
 def boundaryForm : IndexedContinuationGameForm (Fin 1) where
@@ -88,16 +88,17 @@ theorem finiteNashOnRoots_does_not_imply_infiniteNashOnRoots :
     finiteWinner_not_infiniteNashOnRoots
       (himp finiteWinner_isNashOnRoots_at_every_fuel)
 
-/-- Even the undeviated payoff error is at least one at every horizon. -/
+/-- No error function certifies uniform convergence for the finite winner:
+at horizon `n`, already its own payoff misses the infinite payoff by `n + 1`. -/
 theorem no_uniform_deviation_convergence (error : ℕ → ℝ) :
     ¬ boundaryForm.UniformDeviationConvergenceAt
       finitePayoff infinitePayoff finiteWinner error := by
-  rintro ⟨_, htendsto, hbound⟩
+  rintro ⟨htendsto, hbound⟩
   obtain ⟨n, hn⟩ := (htendsto.eventually (gt_mem_nhds (show (0 : ℝ) < 1 by norm_num))).exists
-  have h := (hbound n () 0 true).1
+  have h := hbound n () trivial 0 false
   change |(n : ℝ) + 1 - 0| ≤ error n at h
   rw [sub_zero] at h
   exact hn.not_ge ((show (1 : ℝ) ≤ (n : ℝ) + 1 from le_add_of_nonneg_left
     (Nat.cast_nonneg n)).trans ((le_abs_self _).trans h))
 
-end Examples.InfiniteSPEBoundary
+end Examples.LimitBoundary

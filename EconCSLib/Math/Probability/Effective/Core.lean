@@ -14,7 +14,7 @@ This module defines a measure-free executable language for probability and
 expectation queries.  An event type is syntax chosen by a concrete model.  A
 `SimpleObservable` is a finite rational linear combination of indicators of
 those event codes, and an `EffectiveLaw` answers each event query with a
-certified rational enclosure oracle.
+rational interval oracle.
 
 Pushforwards are represented by executable preimage compilers.  Kernels use
 their expectation-transformer form: `pullEvent` turns a target event into a
@@ -102,6 +102,7 @@ theorem mapEvents_id {EventCode : Type uEvent}
   | add left right ihLeft ihRight => simp [mapEvents, ihLeft, ihRight]
   | scale coefficient observable ih => simp [mapEvents, ih]
 
+/-- Recompiling events twice is recompiling by the composite map. -/
 theorem mapEvents_comp
     {FirstCode : Type uEvent} {SecondCode : Type vEvent}
     {ThirdCode : Type wEvent}
@@ -118,7 +119,7 @@ theorem mapEvents_comp
 end SimpleObservable
 
 /-- An effective probability law queried only through a chosen event-code
-language.  Each query returns an arbitrary-precision rational enclosure oracle.
+language.  Each query returns an arbitrary-precision rational interval oracle.
 -/
 structure EffectiveLaw (EventCode : Type uEvent) where
   /-- Arbitrary-precision mass oracle for one coded event. -/
@@ -162,6 +163,8 @@ theorem expect_scale (law : EffectiveLaw EventCode) (coefficient : ℚ)
       RatOracle.scale coefficient (law.expect observable) :=
   rfl
 
+/-- Effective laws are equal when they answer every event query with the
+same oracle. -/
 @[ext]
 theorem ext {left right : EffectiveLaw EventCode}
     (hmass : ∀ event, left.mass event = right.mass event) : left = right := by
@@ -330,6 +333,8 @@ def comp {MiddleCode : Type vEvent} {TargetCode : Type wEvent}
     EffectiveKernel SourceCode TargetCode where
   pullEvent event := outer.pullObservable (inner.pullEvent event)
 
+/-- Pulling an observable back through a composite kernel pulls it back
+through the second kernel, then the first. -/
 theorem pullObservable_comp {MiddleCode : Type vEvent} {TargetCode : Type wEvent}
     (outer : EffectiveKernel SourceCode MiddleCode)
     (inner : EffectiveKernel MiddleCode TargetCode)
@@ -342,6 +347,8 @@ theorem pullObservable_comp {MiddleCode : Type vEvent} {TargetCode : Type wEvent
   | add left right ihLeft ihRight => simp [pullObservable, ihLeft, ihRight]
   | scale coefficient observable ih => simp [pullObservable, ih]
 
+/-- Effective kernels are equal when they pull back every event to the same
+observable. -/
 @[ext]
 theorem ext {left right : EffectiveKernel SourceCode TargetCode}
     (hpull : ∀ event, left.pullEvent event = right.pullEvent event) :

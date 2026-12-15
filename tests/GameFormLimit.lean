@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-import EconCSLib.Examples.ExtensiveGame.InfiniteSPEBoundary
+import EconCSLib.Examples.GameForm.LimitBoundary
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Linarith
@@ -19,7 +19,7 @@ A growing family of roots separates pointwise from uniform convergence.
 
 namespace GameFormLimit
 
-open Examples.InfiniteSPEBoundary
+open Examples.LimitBoundary
 
 -- The bridge works for any index type and root-dependent real utility.
 example {N : Type*} [d : DecidableEq N] (G : IndexedContinuationGameForm N)
@@ -50,9 +50,9 @@ example : boundaryForm.IsNashOnRootsForPayoff infinitePayoff (fun _ => true) := 
   have hbonus (n : ℕ) : 0 ≤ bonus n := by unfold bonus; positivity
   apply boundaryForm.isNashOnRootsForInfinitePayoff_of_uniformDeviationConvergence
     (outcomePayoff bonus) infinitePayoff _ bonus
-  · refine ⟨hbonus, tendsto_one_div_add_atTop_nhds_zero_nat, ?_⟩
-    intro n root i deviation
-    exact ⟨payoff_error bonus n (hbonus n) root _ i, payoff_error bonus n (hbonus n) root _ i⟩
+  · refine ⟨tendsto_one_div_add_atTop_nhds_zero_nat, ?_⟩
+    intro n root _ i deviation
+    exact payoff_error bonus n (hbonus n) root _ i
   · intro n
     let u : Unit → Bool → Fin 1 → ℝ := fun _ b _ => if b then 1 + bonus n else 0
     apply (boundaryForm.isNashOnRootsAt_iff_forPayoff u n (fun _ => true)).mp
@@ -97,9 +97,10 @@ example : growingForm.IsNashOnRootsForPayoff limit winner := by
 
 -- Even among declared roots, the payoff error at root n + 1 is always one.
 example : ¬ ∃ error, growingForm.UniformDeviationConvergenceAt truncated limit winner error := by
-  rintro ⟨error, _, hlim, hbound⟩
+  rintro ⟨error, hlim, hbound⟩
   have hlarge (n : ℕ) : 1 ≤ error n := by
-    simpa [truncated, growingForm, winner, limit] using (hbound n (n + 1) 0 true).1
+    simpa [truncated, growingForm, winner, limit] using
+      hbound n (n + 1) (Nat.succ_pos n) 0 true
   exact one_pos.not_ge (le_of_tendsto_of_tendsto' tendsto_const_nhds hlim hlarge)
 
 end GameFormLimit

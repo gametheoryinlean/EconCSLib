@@ -35,13 +35,13 @@ example (G : IndexedContinuationGameForm N) :
 example [d : DecidableEq N] [o : Preorder U] (G H : ContinuationGameForm N)
     (u : G.Root → G.Outcome → N → U) (v : H.Root → H.Outcome → N → U)
     (S : G.Simulation H) (s : G.Profile) :
-    S.UtilityCompatible u v → S.TargetRootTotal →
-    (∀ r t, ∀ h : S.RootRel r t, H.IsDeclaredRoot t →
+    S.UtilityCompatible u v →
+    (∀ t, H.IsDeclaredRoot t → ∃ r, ∃ h : S.RootRel r t,
       (S.atHom r t h).OutcomeDeviationCompleteAt s) →
     G.IsNashOnRoots u s → H.IsNashOnRoots v (S.mapProfile s) :=
-  fun hu ht =>
+  fun hu =>
     @ContinuationGameForm.IsNashOnRoots.mapSimulation_of_outcomeDeviationCompleteAt
-      N U d o G H u v S hu ht s
+      N U d o G H u v S hu s
 
 section Laws
 
@@ -70,19 +70,9 @@ example [DecidableEq N] [Preorder U] (f : G.Hom H)
 
 end Laws
 
-example {α : Type u} {β : Type v} {W : α → Type w} {Z : β → Type x}
-    (base : α ≃ β) (fiber : ∀ i, W i ≃ Z (base i)) (i : α) (j : β) :
-    base i = j → (W i ≃ Z j) :=
-  @Equiv.fiberEquivAt α β W Z base fiber i j
-
--- Changing the index of a dependent profile transports its chosen strategy.
-example (G : GameForm N) (s : G.Profile) {i j : N} (h : i = j) :
-    s j = cast (congrArg G.Strategy h) (s i) :=
-  dependent_apply_eq_cast s h
-
 open EffectiveProbability
 
-example : RatOracle → (ε : ℚ) → 0 < ε → RatEnclosure := RatOracle.query
+example : RatOracle → (ε : ℚ) → 0 < ε → NonemptyInterval ℚ := RatOracle.query
 example : EffectiveLaw N → SimpleObservable N → RatOracle := @EffectiveLaw.expect N
 example : EffectiveLaw N → EffectiveKernel N U → EffectiveLaw U := @EffectiveLaw.bind N U
 example : SimpleObservable UniformUnitInterval.EventCode → ℚ := UniformUnitInterval.expectRat

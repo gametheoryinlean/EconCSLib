@@ -24,7 +24,7 @@ executable oracle for a finite rational simple observable encloses its
 Bochner integral.  The proof-only `SimpleObservable.Denotes` relation keeps
 the analytic function out of executable data.  Pushforward, law bind, and
 kernel composition correctness follow from explicit map and kernel
-representation certificates.  Shrinking oracle widths also make the
+representation certificates.  Shrinking oracle lengths also make the
 represented real value unique, yielding exact-integral theorems for
 `ExactLaw` backends.
 
@@ -49,54 +49,52 @@ structure EventSemantics (EventCode : Type uEvent) (α : Type uα)
   /-- Every event in the selected language is measurable. -/
   measurable_denote : ∀ event, MeasurableSet (denote event)
 
-namespace RatEnclosure
-
-/-- A real value lies in a rational enclosure after exact coercion of both
+/-- A real value lies in a rational interval after exact coercion of both
 endpoints to `ℝ`. -/
-def ContainsReal (interval : RatEnclosure) (value : ℝ) : Prop :=
-  (interval.lower : ℝ) ≤ value ∧ value ≤ (interval.upper : ℝ)
+def ContainsReal (interval : NonemptyInterval ℚ) (value : ℝ) : Prop :=
+  (interval.fst : ℝ) ≤ value ∧ value ≤ (interval.snd : ℝ)
 
 /-- Rational membership implies membership after exact coercion to `ℝ`. -/
-theorem Contains.containsReal {interval : RatEnclosure} {value : ℚ}
-    (h : interval.Contains value) : interval.ContainsReal (value : ℝ) := by
+theorem containsReal_of_mem {interval : NonemptyInterval ℚ} {value : ℚ}
+    (h : value ∈ interval) : ContainsReal interval (value : ℝ) := by
+  rw [NonemptyInterval.mem_def] at h
   constructor
   · exact_mod_cast h.1
   · exact_mod_cast h.2
 
+/-- A singleton interval contains its own value. -/
 @[simp]
-theorem containsReal_exact (value : ℚ) :
-    (exact value).ContainsReal (value : ℝ) := by
+theorem containsReal_pure (value : ℚ) :
+    ContainsReal (NonemptyInterval.pure value) (value : ℝ) := by
   simp [ContainsReal]
 
 /-- Real interval membership is preserved by Minkowski addition. -/
-theorem ContainsReal.add {left right : RatEnclosure} {x y : ℝ}
-    (hx : left.ContainsReal x) (hy : right.ContainsReal y) :
-    (left.add right).ContainsReal (x + y) := by
-  exact ⟨by exact_mod_cast add_le_add hx.1 hy.1,
-    by exact_mod_cast add_le_add hx.2 hy.2⟩
+theorem ContainsReal.add {left right : NonemptyInterval ℚ} {x y : ℝ}
+    (hx : ContainsReal left x) (hy : ContainsReal right y) :
+    ContainsReal (left + right) (x + y) := by
+  simp only [ContainsReal, NonemptyInterval.fst_add, NonemptyInterval.snd_add, Rat.cast_add]
+  exact ⟨add_le_add hx.1 hy.1, add_le_add hx.2 hy.2⟩
 
 /-- Real interval membership is preserved by rational scaling. -/
-theorem ContainsReal.scale {interval : RatEnclosure} {value : ℝ}
-    (hvalue : interval.ContainsReal value) (factor : ℚ) :
-    (interval.scale factor).ContainsReal ((factor : ℝ) * value) := by
+theorem ContainsReal.scale {interval : NonemptyInterval ℚ} {value : ℝ}
+    (hvalue : ContainsReal interval value) (factor : ℚ) :
+    ContainsReal (scaleInterval factor interval) ((factor : ℝ) * value) := by
   by_cases hfactor : 0 ≤ factor
-  · rw [ContainsReal, scale_lower_of_nonneg interval hfactor,
-      scale_upper_of_nonneg interval hfactor]
+  · rw [ContainsReal, scaleInterval_fst_of_nonneg interval hfactor,
+      scaleInterval_snd_of_nonneg interval hfactor]
     have hfactorReal : (0 : ℝ) ≤ (factor : ℝ) := by
       exact_mod_cast hfactor
     constructor
     · simpa using mul_le_mul_of_nonneg_left hvalue.1 hfactorReal
     · simpa using mul_le_mul_of_nonneg_left hvalue.2 hfactorReal
   · have hnegative : factor < 0 := lt_of_not_ge hfactor
-    rw [ContainsReal, scale_lower_of_neg interval hnegative,
-      scale_upper_of_neg interval hnegative]
+    rw [ContainsReal, scaleInterval_fst_of_neg interval hnegative,
+      scaleInterval_snd_of_neg interval hnegative]
     have hfactorReal : (factor : ℝ) ≤ 0 := by
       exact_mod_cast hnegative.le
     constructor
     · simpa using mul_le_mul_of_nonpos_left hvalue.2 hfactorReal
     · simpa using mul_le_mul_of_nonpos_left hvalue.1 hfactorReal
-
-end RatEnclosure
 
 namespace RatOracle
 
@@ -104,14 +102,14 @@ namespace RatOracle
 returns a rational interval containing that same value. -/
 def Represents (oracle : RatOracle) (value : ℝ) : Prop :=
   ∀ tolerance hpositive,
-    (oracle.query tolerance hpositive).ContainsReal value
+    ContainsReal (oracle.query tolerance hpositive) value
 
 /-- A purely rational enclosure certificate also represents the coerced real
 value. -/
 theorem Encloses.represents {oracle : RatOracle} {value : ℚ}
     (h : oracle.Encloses value) : oracle.Represents (value : ℝ) := by
   intro tolerance hpositive
-  exact (h tolerance hpositive).containsReal
+  exact containsReal_of_mem (h tolerance hpositive)
 
 /-- Representation respects equality of the represented real value. -/
 theorem Represents.congr {oracle : RatOracle} {x y : ℝ}
@@ -141,7 +139,7 @@ theorem Represents.scale {oracle : RatOracle} {value : ℝ}
   intro tolerance hpositive
   by_cases hfactor : factor = 0
   · subst factor
-    simpa using RatEnclosure.containsReal_exact 0
+    simpa using containsReal_pure 0
   · have hquery : 0 < tolerance / |factor| :=
       div_pos hpositive (abs_pos.mpr hfactor)
     rw [scale_query_of_ne oracle hfactor hpositive]
@@ -154,25 +152,25 @@ private theorem le_of_represents {oracle : RatOracle} {x y : ℝ}
   obtain ⟨tolerance, hpositive, htolerance⟩ :=
     exists_pos_rat_lt (sub_pos.mpr hyx)
   let interval := oracle.query tolerance hpositive
-  have hxmem : interval.ContainsReal x := hx tolerance hpositive
-  have hymem : interval.ContainsReal y := hy tolerance hpositive
+  have hxmem : ContainsReal interval x := hx tolerance hpositive
+  have hymem : ContainsReal interval y := hy tolerance hpositive
   have hspan : x - y ≤
-      (interval.upper : ℝ) - (interval.lower : ℝ) := by
+      (interval.snd : ℝ) - (interval.fst : ℝ) := by
     linarith [hxmem.2, hymem.1]
-  have hwidthRat := oracle.query_width_le tolerance hpositive
-  have hwidth :
-      ((interval.upper : ℝ) - (interval.lower : ℝ)) ≤
+  have hlengthRat := oracle.query_length_le tolerance hpositive
+  have hlength :
+      ((interval.snd : ℝ) - (interval.fst : ℝ)) ≤
         (tolerance : ℝ) := by
-    have hcast : (interval.width : ℝ) ≤ (tolerance : ℝ) := by
-      exact_mod_cast hwidthRat
-    simpa [RatEnclosure.width] using hcast
+    have hcast : (interval.length : ℝ) ≤ (tolerance : ℝ) := by
+      exact_mod_cast hlengthRat
+    simpa [NonemptyInterval.length] using hcast
   linarith
 
-/-- Two real values represented by the same shrinking-width oracle are equal.
+/-- Two real values represented by the same shrinking-length oracle are equal.
 
 If one value were strictly larger, density of the rationals would provide a
 positive rational tolerance smaller than their gap.  Both values lie in the
-same queried interval, while the oracle contract makes that interval no wider
+same queried interval, while the oracle contract makes that interval no longer
 than the chosen tolerance, a contradiction. -/
 theorem Represents.unique {oracle : RatOracle} {x y : ℝ}
     (hx : oracle.Represents x) (hy : oracle.Represents y) : x = y :=

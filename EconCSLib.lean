@@ -26,7 +26,6 @@ import EconCSLib.Algorithm.Online
 
 -- Math: infrastructure with no game vocabulary
 import EconCSLib.Math.Simplex
-import EconCSLib.Math.DependentFiber
 
 -- Math/Probability
 import EconCSLib.Math.Probability.Effective

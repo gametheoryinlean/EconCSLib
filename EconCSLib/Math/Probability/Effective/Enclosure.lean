@@ -7,26 +7,29 @@ module
 
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Algebra.Order.Field.Rat
-public import Mathlib.Tactic.FieldSimp
-public import Mathlib.Tactic.Linarith
-public import Mathlib.Tactic.Ring
+public import Mathlib.Algebra.Order.Interval.Basic
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
 
 /-!
-# Executable rational enclosures
+# Executable rational interval oracles
 
 This module provides the arithmetic foundation for effective probability
-interfaces.  A `RatEnclosure` is a closed interval with rational endpoints,
-and a `RatOracle` returns such an interval at every positive rational
-tolerance.  The oracle contract bounds the interval width by the requested
-tolerance; a separate semantic layer can state which real quantity lies in
-all returned intervals.
+interfaces. Intervals are Mathlib's `NonemptyInterval ℚ`, whose sum,
+negation, difference and `length` are already executable. A `RatOracle`
+returns such an interval at every positive rational tolerance, and its
+contract bounds the interval length by the requested tolerance. The oracle
+alone does not say which value it approximates: `RatOracle.Encloses` states
+that one rational value lies in every answer, and a separate semantic layer
+states the same for a real value.
 
 All definitions here are executable and use exact rational arithmetic.
 There is deliberately no dependency on measures, kernels, integration, or
 real-valued semantics.
 
 The oracle operations split an addition or subtraction tolerance equally
-between their two inputs.  Scaling a nonzero oracle queries its input at
+between their two inputs. Scaling a nonzero oracle queries its input at
 `tolerance / |factor|`; scaling by zero returns the exact zero oracle.
 -/
 
@@ -34,197 +37,80 @@ between their two inputs.  Scaling a nonzero oracle queries its input at
 
 namespace EffectiveProbability
 
-/-- A nonempty closed interval with rational endpoints. -/
-structure RatEnclosure where
-  /-- Lower endpoint. -/
-  lower : ℚ
-  /-- Upper endpoint. -/
-  upper : ℚ
-  /-- The endpoint order certifying that the interval is nonempty. -/
-  lower_le_upper : lower ≤ upper
-
-namespace RatEnclosure
-
-/-- Exact rational width of an enclosure. -/
-def width (interval : RatEnclosure) : ℚ :=
-  interval.upper - interval.lower
-
-/-- A rational value belongs to an enclosure exactly when it lies between
-the two endpoints. -/
-def Contains (interval : RatEnclosure) (value : ℚ) : Prop :=
-  interval.lower ≤ value ∧ value ≤ interval.upper
-
-/-- The singleton enclosure containing an exact rational value. -/
-def exact (value : ℚ) : RatEnclosure :=
-  ⟨value, value, le_rfl⟩
-
-/-- Pointwise negation of a rational enclosure. -/
-def neg (interval : RatEnclosure) : RatEnclosure :=
-  ⟨-interval.upper, -interval.lower, neg_le_neg interval.lower_le_upper⟩
-
-/-- Minkowski sum of two rational enclosures. -/
-def add (left right : RatEnclosure) : RatEnclosure :=
-  ⟨left.lower + right.lower, left.upper + right.upper,
-    add_le_add left.lower_le_upper right.lower_le_upper⟩
-
-/-- Minkowski difference of two rational enclosures. -/
-def sub (left right : RatEnclosure) : RatEnclosure :=
-  left.add right.neg
-
-/-- Scale an enclosure, reversing its endpoints when the factor is negative. -/
-def scale (factor : ℚ) (interval : RatEnclosure) : RatEnclosure :=
+/-- Scale a rational interval, reversing its endpoints when the factor is
+negative. Mathlib's interval multiplication does not cover signed factors. -/
+def scaleInterval (factor : ℚ) (interval : NonemptyInterval ℚ) : NonemptyInterval ℚ :=
   if hfactor : 0 ≤ factor then
-    ⟨factor * interval.lower, factor * interval.upper,
-      mul_le_mul_of_nonneg_left interval.lower_le_upper hfactor⟩
+    ⟨(factor * interval.fst, factor * interval.snd),
+      mul_le_mul_of_nonneg_left interval.fst_le_snd hfactor⟩
   else
-    ⟨factor * interval.upper, factor * interval.lower,
-      mul_le_mul_of_nonpos_left interval.lower_le_upper
-        (le_of_lt (lt_of_not_ge hfactor))⟩
+    ⟨(factor * interval.snd, factor * interval.fst),
+      mul_le_mul_of_nonpos_left interval.fst_le_snd (le_of_lt (lt_of_not_ge hfactor))⟩
 
+/-- A nonnegative factor scales the lower endpoint. -/
 @[simp]
-theorem exact_lower (value : ℚ) : (exact value).lower = value := rfl
-
-@[simp]
-theorem exact_upper (value : ℚ) : (exact value).upper = value := rfl
-
-@[simp]
-theorem neg_lower (interval : RatEnclosure) :
-    interval.neg.lower = -interval.upper := rfl
-
-@[simp]
-theorem neg_upper (interval : RatEnclosure) :
-    interval.neg.upper = -interval.lower := rfl
-
-@[simp]
-theorem add_lower (left right : RatEnclosure) :
-    (left.add right).lower = left.lower + right.lower := rfl
-
-@[simp]
-theorem add_upper (left right : RatEnclosure) :
-    (left.add right).upper = left.upper + right.upper := rfl
-
-@[simp]
-theorem sub_lower (left right : RatEnclosure) :
-    (left.sub right).lower = left.lower - right.upper := by
-  simp [sub, sub_eq_add_neg]
-
-@[simp]
-theorem sub_upper (left right : RatEnclosure) :
-    (left.sub right).upper = left.upper - right.lower := by
-  simp [sub, sub_eq_add_neg]
-
-@[simp]
-theorem scale_lower_of_nonneg (interval : RatEnclosure) {factor : ℚ}
+theorem scaleInterval_fst_of_nonneg (interval : NonemptyInterval ℚ) {factor : ℚ}
     (hfactor : 0 ≤ factor) :
-    (interval.scale factor).lower = factor * interval.lower := by
-  simp [scale, hfactor]
+    (scaleInterval factor interval).fst = factor * interval.fst := by
+  simp [scaleInterval, hfactor]
 
+/-- A nonnegative factor scales the upper endpoint. -/
 @[simp]
-theorem scale_upper_of_nonneg (interval : RatEnclosure) {factor : ℚ}
+theorem scaleInterval_snd_of_nonneg (interval : NonemptyInterval ℚ) {factor : ℚ}
     (hfactor : 0 ≤ factor) :
-    (interval.scale factor).upper = factor * interval.upper := by
-  simp [scale, hfactor]
+    (scaleInterval factor interval).snd = factor * interval.snd := by
+  simp [scaleInterval, hfactor]
 
+/-- A negative factor sends the upper endpoint to the lower one. -/
 @[simp]
-theorem scale_lower_of_neg (interval : RatEnclosure) {factor : ℚ}
+theorem scaleInterval_fst_of_neg (interval : NonemptyInterval ℚ) {factor : ℚ}
     (hfactor : factor < 0) :
-    (interval.scale factor).lower = factor * interval.upper := by
-  simp [scale, not_le.mpr hfactor]
+    (scaleInterval factor interval).fst = factor * interval.snd := by
+  simp [scaleInterval, not_le.mpr hfactor]
 
+/-- A negative factor sends the lower endpoint to the upper one. -/
 @[simp]
-theorem scale_upper_of_neg (interval : RatEnclosure) {factor : ℚ}
+theorem scaleInterval_snd_of_neg (interval : NonemptyInterval ℚ) {factor : ℚ}
     (hfactor : factor < 0) :
-    (interval.scale factor).upper = factor * interval.lower := by
-  simp [scale, not_le.mpr hfactor]
+    (scaleInterval factor interval).snd = factor * interval.fst := by
+  simp [scaleInterval, not_le.mpr hfactor]
 
-/-- Every certified enclosure has nonnegative width. -/
-theorem width_nonneg (interval : RatEnclosure) : 0 ≤ interval.width := by
-  exact sub_nonneg.mpr interval.lower_le_upper
-
+/-- Scaling multiplies the length by the absolute value of the factor. -/
 @[simp]
-theorem width_exact (value : ℚ) : (exact value).width = 0 := by
-  simp [width]
-
-@[simp]
-theorem width_neg (interval : RatEnclosure) :
-    interval.neg.width = interval.width := by
-  simp [width, neg, sub_eq_add_neg]
-  ring
-
-@[simp]
-theorem width_add (left right : RatEnclosure) :
-    (left.add right).width = left.width + right.width := by
-  simp [width, add]
-  ring
-
-@[simp]
-theorem width_sub (left right : RatEnclosure) :
-    (left.sub right).width = left.width + right.width := by
-  simp [sub]
-
-@[simp]
-theorem width_scale (factor : ℚ) (interval : RatEnclosure) :
-    (interval.scale factor).width = |factor| * interval.width := by
+theorem length_scaleInterval (factor : ℚ) (interval : NonemptyInterval ℚ) :
+    (scaleInterval factor interval).length = |factor| * interval.length := by
   by_cases hfactor : 0 ≤ factor
-  · simp [scale, width, hfactor, abs_of_nonneg hfactor]
+  · simp [scaleInterval, NonemptyInterval.length, hfactor, abs_of_nonneg hfactor]
     ring
   · have hnegative : factor < 0 := lt_of_not_ge hfactor
-    simp [scale, width, hfactor, abs_of_neg hnegative]
+    simp [scaleInterval, NonemptyInterval.length, hfactor, abs_of_neg hnegative]
     ring
-
-@[simp]
-theorem contains_exact (value : ℚ) : (exact value).Contains value := by
-  simp [Contains]
-
-/-- Negation preserves interval membership. -/
-theorem Contains.neg {interval : RatEnclosure} {value : ℚ}
-    (hvalue : interval.Contains value) :
-    interval.neg.Contains (-value) := by
-  rcases hvalue with ⟨hlower, hupper⟩
-  exact ⟨neg_le_neg hupper, neg_le_neg hlower⟩
-
-/-- Addition preserves interval membership. -/
-theorem Contains.add {left right : RatEnclosure} {x y : ℚ}
-    (hx : left.Contains x) (hy : right.Contains y) :
-    (left.add right).Contains (x + y) := by
-  exact ⟨add_le_add hx.1 hy.1, add_le_add hx.2 hy.2⟩
-
-/-- Subtraction preserves interval membership. -/
-theorem Contains.sub {left right : RatEnclosure} {x y : ℚ}
-    (hx : left.Contains x) (hy : right.Contains y) :
-    (left.sub right).Contains (x - y) := by
-  simpa only [RatEnclosure.sub, sub_eq_add_neg] using hx.add hy.neg
 
 /-- Rational scaling preserves interval membership. -/
-theorem Contains.scale {interval : RatEnclosure} {value factor : ℚ}
-    (hvalue : interval.Contains value) :
-    (interval.scale factor).Contains (factor * value) := by
+theorem mul_mem_scaleInterval {interval : NonemptyInterval ℚ} {value : ℚ}
+    (hvalue : value ∈ interval) (factor : ℚ) :
+    factor * value ∈ scaleInterval factor interval := by
+  rw [NonemptyInterval.mem_def] at hvalue ⊢
   by_cases hfactor : 0 ≤ factor
-  · simpa [Contains, scale, hfactor] using
-      (show factor * interval.lower ≤ factor * value ∧
-          factor * value ≤ factor * interval.upper from
-        ⟨mul_le_mul_of_nonneg_left hvalue.1 hfactor,
-          mul_le_mul_of_nonneg_left hvalue.2 hfactor⟩)
+  · rw [scaleInterval_fst_of_nonneg interval hfactor,
+      scaleInterval_snd_of_nonneg interval hfactor]
+    exact ⟨mul_le_mul_of_nonneg_left hvalue.1 hfactor,
+      mul_le_mul_of_nonneg_left hvalue.2 hfactor⟩
   · have hnegative : factor < 0 := lt_of_not_ge hfactor
-    have hnonpos : factor ≤ 0 := hnegative.le
-    change (interval.scale factor).lower ≤ factor * value ∧
-      factor * value ≤ (interval.scale factor).upper
-    rw [scale_lower_of_neg interval hnegative,
-      scale_upper_of_neg interval hnegative]
-    exact ⟨mul_le_mul_of_nonpos_left hvalue.2 hnonpos,
-      mul_le_mul_of_nonpos_left hvalue.1 hnonpos⟩
+    rw [scaleInterval_fst_of_neg interval hnegative,
+      scaleInterval_snd_of_neg interval hnegative]
+    exact ⟨mul_le_mul_of_nonpos_left hvalue.2 hnegative.le,
+      mul_le_mul_of_nonpos_left hvalue.1 hnegative.le⟩
 
-end RatEnclosure
-
-/-- An executable oracle returning an interval of width at most every
-requested positive rational tolerance.  Which mathematical value the oracle
+/-- An executable oracle returning an interval of length at most every
+requested positive rational tolerance. Which mathematical value the oracle
 represents is intentionally specified outside this data structure. -/
 structure RatOracle where
   /-- Query the oracle at a positive rational tolerance. -/
-  query : (tolerance : ℚ) → 0 < tolerance → RatEnclosure
-  /-- Every returned interval is at most as wide as requested. -/
-  query_width_le : ∀ tolerance hpositive,
-    (query tolerance hpositive).width ≤ tolerance
+  query : (tolerance : ℚ) → 0 < tolerance → NonemptyInterval ℚ
+  /-- Every returned interval is at most as long as requested. -/
+  query_length_le : ∀ tolerance hpositive,
+    (query tolerance hpositive).length ≤ tolerance
 
 namespace RatOracle
 
@@ -232,89 +118,95 @@ namespace RatOracle
 The semantic compatibility layer supplies the analogous real-valued
 representation predicate. -/
 def Encloses (oracle : RatOracle) (value : ℚ) : Prop :=
-  ∀ tolerance hpositive, (oracle.query tolerance hpositive).Contains value
+  ∀ tolerance hpositive, value ∈ oracle.query tolerance hpositive
 
 /-- The constant oracle for an exact rational value. -/
 def exact (value : ℚ) : RatOracle where
-  query := fun _ _ => RatEnclosure.exact value
-  query_width_le := by
+  query := fun _ _ => NonemptyInterval.pure value
+  query_length_le := by
     intro tolerance hpositive
     simpa using hpositive.le
 
 /-- Negate every interval returned by an oracle. -/
 def neg (oracle : RatOracle) : RatOracle where
-  query := fun tolerance hpositive =>
-    (oracle.query tolerance hpositive).neg
-  query_width_le := by
+  query := fun tolerance hpositive => -oracle.query tolerance hpositive
+  query_length_le := by
     intro tolerance hpositive
-    simpa using oracle.query_width_le tolerance hpositive
+    simpa using oracle.query_length_le tolerance hpositive
 
 /-- Add two oracles, assigning half of the requested tolerance to each
 operand. -/
 def add (left right : RatOracle) : RatOracle where
   query := fun tolerance hpositive =>
-    (left.query (tolerance / 2) (half_pos hpositive)).add
-      (right.query (tolerance / 2) (half_pos hpositive))
-  query_width_le := by
+    left.query (tolerance / 2) (half_pos hpositive) +
+      right.query (tolerance / 2) (half_pos hpositive)
+  query_length_le := by
     intro tolerance hpositive
-    rw [RatEnclosure.width_add]
-    have hleft := left.query_width_le (tolerance / 2) (half_pos hpositive)
-    have hright := right.query_width_le (tolerance / 2) (half_pos hpositive)
+    rw [NonemptyInterval.length_add]
+    have hleft := left.query_length_le (tolerance / 2) (half_pos hpositive)
+    have hright := right.query_length_le (tolerance / 2) (half_pos hpositive)
     linarith
 
 /-- Subtract two oracles, assigning half of the requested tolerance to each
 operand. -/
-def sub (left right : RatOracle) : RatOracle :=
-  left.add right.neg
+def sub (left right : RatOracle) : RatOracle where
+  query := fun tolerance hpositive =>
+    left.query (tolerance / 2) (half_pos hpositive) -
+      right.query (tolerance / 2) (half_pos hpositive)
+  query_length_le := by
+    intro tolerance hpositive
+    rw [NonemptyInterval.length_sub]
+    have hleft := left.query_length_le (tolerance / 2) (half_pos hpositive)
+    have hright := right.query_length_le (tolerance / 2) (half_pos hpositive)
+    linarith
 
-/-- Scale an oracle.  A nonzero factor rescales the input tolerance by its
+/-- Scale an oracle. A nonzero factor rescales the input tolerance by its
 absolute value; a zero factor returns exact zero without querying the input. -/
 def scale (factor : ℚ) (oracle : RatOracle) : RatOracle :=
   if hfactor : factor = 0 then exact 0
   else
     { query := fun tolerance hpositive =>
-        (oracle.query (tolerance / |factor|)
-          (div_pos hpositive (abs_pos.mpr hfactor))).scale factor
-      query_width_le := by
+        scaleInterval factor
+          (oracle.query (tolerance / |factor|) (div_pos hpositive (abs_pos.mpr hfactor)))
+      query_length_le := by
         intro tolerance hpositive
-        rw [RatEnclosure.width_scale]
+        rw [length_scaleInterval]
         calc
           |factor| *
               (oracle.query (tolerance / |factor|)
-                (div_pos hpositive (abs_pos.mpr hfactor))).width ≤
+                (div_pos hpositive (abs_pos.mpr hfactor))).length ≤
               |factor| * (tolerance / |factor|) :=
             mul_le_mul_of_nonneg_left
-              (oracle.query_width_le (tolerance / |factor|)
+              (oracle.query_length_le (tolerance / |factor|)
                 (div_pos hpositive (abs_pos.mpr hfactor))) (abs_nonneg factor)
           _ = tolerance := by
             field_simp }
 
 @[simp]
 theorem exact_query (value tolerance : ℚ) (hpositive : 0 < tolerance) :
-    (exact value).query tolerance hpositive = RatEnclosure.exact value :=
+    (exact value).query tolerance hpositive = NonemptyInterval.pure value :=
   rfl
 
 @[simp]
 theorem neg_query (oracle : RatOracle) (tolerance : ℚ)
     (hpositive : 0 < tolerance) :
-    oracle.neg.query tolerance hpositive =
-      (oracle.query tolerance hpositive).neg :=
+    oracle.neg.query tolerance hpositive = -oracle.query tolerance hpositive :=
   rfl
 
 @[simp]
 theorem add_query (left right : RatOracle) (tolerance : ℚ)
     (hpositive : 0 < tolerance) :
     (left.add right).query tolerance hpositive =
-      (left.query (tolerance / 2) (half_pos hpositive)).add
-        (right.query (tolerance / 2) (half_pos hpositive)) :=
+      left.query (tolerance / 2) (half_pos hpositive) +
+        right.query (tolerance / 2) (half_pos hpositive) :=
   rfl
 
 @[simp]
 theorem sub_query (left right : RatOracle) (tolerance : ℚ)
     (hpositive : 0 < tolerance) :
     (left.sub right).query tolerance hpositive =
-      (left.query (tolerance / 2) (half_pos hpositive)).sub
-        (right.query (tolerance / 2) (half_pos hpositive)) := by
+      left.query (tolerance / 2) (half_pos hpositive) -
+        right.query (tolerance / 2) (half_pos hpositive) :=
   rfl
 
 @[simp]
@@ -325,35 +217,38 @@ theorem scale_zero (oracle : RatOracle) : oracle.scale 0 = exact 0 := by
 theorem scale_query_of_ne (oracle : RatOracle) {factor tolerance : ℚ}
     (hfactor : factor ≠ 0) (hpositive : 0 < tolerance) :
     (oracle.scale factor).query tolerance hpositive =
-      (oracle.query (tolerance / |factor|)
-        (div_pos hpositive (abs_pos.mpr hfactor))).scale factor := by
+      scaleInterval factor
+        (oracle.query (tolerance / |factor|) (div_pos hpositive (abs_pos.mpr hfactor))) := by
   simp [RatOracle.scale, hfactor]
 
 /-- The exact rational oracle encloses its value. -/
 theorem exact_encloses (value : ℚ) : (exact value).Encloses value := by
   intro tolerance hpositive
-  exact RatEnclosure.contains_exact value
+  exact NonemptyInterval.mem_pure_self value
 
 /-- Correct rational enclosure is preserved by oracle negation. -/
 theorem Encloses.neg {oracle : RatOracle} {value : ℚ}
     (hvalue : oracle.Encloses value) :
     oracle.neg.Encloses (-value) := by
   intro tolerance hpositive
-  exact (hvalue tolerance hpositive).neg
+  exact NonemptyInterval.neg_mem_neg _ _ (hvalue tolerance hpositive)
 
 /-- Correct rational enclosure is preserved by oracle addition. -/
 theorem Encloses.add {left right : RatOracle} {x y : ℚ}
     (hx : left.Encloses x) (hy : right.Encloses y) :
     (left.add right).Encloses (x + y) := by
   intro tolerance hpositive
-  exact (hx (tolerance / 2) (half_pos hpositive)).add
-    (hy (tolerance / 2) (half_pos hpositive))
+  have hx' := NonemptyInterval.mem_def.mp (hx (tolerance / 2) (half_pos hpositive))
+  have hy' := NonemptyInterval.mem_def.mp (hy (tolerance / 2) (half_pos hpositive))
+  exact NonemptyInterval.mem_def.mpr ⟨add_le_add hx'.1 hy'.1, add_le_add hx'.2 hy'.2⟩
 
 /-- Correct rational enclosure is preserved by oracle subtraction. -/
 theorem Encloses.sub {left right : RatOracle} {x y : ℚ}
     (hx : left.Encloses x) (hy : right.Encloses y) :
     (left.sub right).Encloses (x - y) := by
-  simpa only [RatOracle.sub, sub_eq_add_neg] using hx.add hy.neg
+  intro tolerance hpositive
+  exact NonemptyInterval.sub_mem_sub _ _
+    (hx (tolerance / 2) (half_pos hpositive)) (hy (tolerance / 2) (half_pos hpositive))
 
 /-- Correct rational enclosure is preserved by oracle scaling. -/
 theorem Encloses.scale {oracle : RatOracle} {value : ℚ}
@@ -362,10 +257,10 @@ theorem Encloses.scale {oracle : RatOracle} {value : ℚ}
   intro tolerance hpositive
   by_cases hfactor : factor = 0
   · subst factor
-    simp
+    simpa using NonemptyInterval.mem_pure_self (0 : ℚ)
   · rw [scale_query_of_ne oracle hfactor hpositive]
-    exact (hvalue (tolerance / |factor|)
-      (div_pos hpositive (abs_pos.mpr hfactor))).scale
+    exact mul_mem_scaleInterval
+      (hvalue (tolerance / |factor|) (div_pos hpositive (abs_pos.mpr hfactor))) factor
 
 end RatOracle
 

@@ -98,8 +98,7 @@ theorem accept_isNash_both :
   have h : (menu original Unit).IsNashOnRoots (fun _ => payoff) (fun _ => true) :=
     fun _ _ => accept_isNash
   exact h.mapSimulation_of_outcomeDeviationCompleteAt copies
-    (fun _ _ _ _ _ => rfl) (fun _ _ => ⟨(), trivial⟩)
-    (fun _ _ _ _ => covers (fun _ => true))
+    (fun _ _ _ _ _ => rfl) (fun _ _ => ⟨(), trivial, covers (fun _ => true)⟩)
 
 /-- Keep both original buttons but map the source root only to the first offer. -/
 def firstOnly : (menu original Unit).Hom (menu original Bool) where
