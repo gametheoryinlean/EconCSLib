@@ -1,0 +1,509 @@
+{
+  "schema": 1,
+  "scope": {
+    "include": [
+      "EconCSLib.GameTheory",
+      "EconCSLib.Math",
+      "EconCSLib.Foundation",
+      "EconCSLib.Examples.CandidateChoice",
+      "EconCSLib.Examples.CentipedeGame",
+      "EconCSLib.Examples.EntryDeterrence",
+      "EconCSLib.Examples.ExtensiveGame",
+      "EconCSLib.Examples.FiniteLaw",
+      "EconCSLib.Examples.MatchingPennies",
+      "EconCSLib.Examples.PrisonersDilemma",
+      "EconCSLib.Examples.RockPaperScissors",
+      "EconCSLib.Examples.SimpleGameTree",
+      "EconCSLib.Examples.StrategicGame",
+      "EconCSLib.Examples.TicTacToe"
+    ],
+    "exclude": [
+      "EconCSLib.Foundation.CostM"
+    ]
+  },
+  "executable_modules": [
+    "EconCSLib.Math.Probability.FiniteLaw",
+    "EconCSLib.Math.Probability.FiniteLaw.Conditioning",
+    "EconCSLib.Math.Probability.FiniteLaw.Core",
+    "EconCSLib.Math.Probability.FiniteLaw.Coupling",
+    "EconCSLib.Math.Probability.FiniteLaw.DeferredSampling",
+    "EconCSLib.Math.Probability.FiniteLaw.Product"
+  ],
+  "legacy_noncomputable_sections": [
+    "EconCSLib/GameTheory/StrategicGame/Nash.lean",
+    "EconCSLib/Math/FixedPoint/Brouwer.lean",
+    "EconCSLib/Math/FixedPoint/Scarf.lean"
+  ],
+  "declarations": [
+    {
+      "declaration": "BigSimplex",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "CoalitionalGame.shapleyValue",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "CoalitionalGame.shapleyWeight",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "EconCSLib.StrategicGame.Examples.diagonalGameStrategy",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "EconCSLib.StrategicGame.Examples.diagonalGameValue",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "EconCSLib.StrategicGame.Examples.matchingPenniesUniform",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "EconCSLib.StrategicGame.Examples.threeByTwoColOpt",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "EconCSLib.StrategicGame.Examples.threeByTwoRowOpt",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "EconCSLib.StrategicGame.Examples.twoByTwoColumnMixed",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "EconCSLib.StrategicGame.Examples.twoByTwoMixedValue",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "EconCSLib.StrategicGame.Examples.twoByTwoRowMixed",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "EconCSLib.StrategicGame.uniformDist",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "ExtensiveGame.expectedPayoff",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "ExtensiveGame.expectedPayoffFrom",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "ExtensiveGame.reachProb",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "ExtensiveGame.reachProbFrom",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "Fcolor",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "GameTree.optStrategy",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "GameTree.outcome",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "GameTree.toStrategicGame",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "IndexedLOrder.colorful",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "IndexedLOrder.dbcountingset",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "IndexedLOrder.m_element",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "IndexedLOrder.pick_colorful_point",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "Loomis.Ay",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "Loomis.By",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "Loomis.colRatio",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "Loomis.lamB.aux",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "Loomis.lamB0",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "Loomis.muB.aux",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "Loomis.muB0",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "Loomis.rowRatio",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "Loomis.xA",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "Loomis.xB",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "MatrixGame.AdmissibleSequence.mu",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "MatrixGame.E",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "MatrixGame.Ei",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "MatrixGame.Ej",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "MatrixGame.dualityGap",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "MatrixGame.empiricalFrequency",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "MatrixGame.expectedPayoff",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "MatrixGame.guarantee_I",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "MatrixGame.guarantee_II",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "MatrixGame.maximin",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "MatrixGame.minimax",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "MatrixGame.normMax",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "MatrixGame.payoffAgainstColumn",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "MatrixGame.payoffAgainstRow",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "MatrixGame.realisedCumPayoff",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "MatrixGame.support",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "MatrixGame.toMixedProfile",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "MatrixGame.toStrategicGame",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "MatrixGame.value",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "MinimaxLoomis.E",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "MinimaxLoomis.dropEquiv",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "MinimaxLoomis.extendDropColumn",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "MinimaxLoomis.extendDropRow",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "MinimaxLoomis.lam.aux",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "MinimaxLoomis.lam0",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "MinimaxLoomis.mu.aux",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "MinimaxLoomis.mu0",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "StochasticGameTree.expectedPayoff",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "StochasticGameTree.expectedPayoffWithFuel",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "StrategicGame.g_function",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "StrategicGame.nash_map",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "StrategicGame.welfare",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "TT.CoestdSimplex",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "TT.ILO",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "TTtostdSimplex",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "_private.EconCSLib.GameTheory.StrategicGame.Nash.0.StrategicGame.nash_map_aux",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "_private.EconCSLib.Math.Minimax.Loomis.0.Loomis.colOffset",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "_private.EconCSLib.Math.Minimax.Loomis.0.Loomis.dropCol",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "_private.EconCSLib.Math.Minimax.Loomis.0.Loomis.dropRow",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "_private.EconCSLib.Math.Minimax.Loomis.0.Loomis.rowOffset",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "blockSum",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "blockWeight",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "deficit",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "embed_from_product",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "g1",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "gpkg",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "hpkg",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "index_combine",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "index_split",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "prefix_sum",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "project_to_product",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "pushTowardsZ",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "room_point_seq",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "room_seq",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "stdSimplex.affineCombination",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "stdSimplex.pick",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "tPush",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "total_card",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "uniformProduct",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    },
+    {
+      "declaration": "z_uniform",
+      "reason": "baseline",
+      "bridge_lemmas": []
+    }
+  ]
+}

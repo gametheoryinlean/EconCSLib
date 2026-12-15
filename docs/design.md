@@ -66,6 +66,21 @@ See [open-problem verification](design/open-problem-verification.md) for the
 placeholder policy, dedicated build, and merge order. Supporting results and
 implementations must not depend on unresolved answers.
 
+### Keep noncomputable definitions reviewed
+
+Within game theory and the mathematics it uses, a noncomputable declaration is
+an exception that needs a reason. Executable modules stay computable. Analytic
+objects such as measures, real-valued integrands and classically chosen
+witnesses are marked one declaration at a time, rather than with a
+`noncomputable section`. They are built from computable data and tied back to
+it by bridge lemmas. Each is listed in
+[`scripts/noncomputable_allowlist.json`](../scripts/noncomputable_allowlist.json)
+with its `declaration`, `reason` and `bridge_lemmas`.
+`scripts/check_noncomputable.py` checks the list against the elaborated Lean
+environment. Declarations that predate the policy are marked `baseline` and
+may only be removed. See the computability policy in
+[`AGENTS.md`](../AGENTS.md) for the scope and the exact rules.
+
 ## Source Layout
 
 | Area | Purpose |

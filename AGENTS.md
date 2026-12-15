@@ -58,6 +58,8 @@ Examples and open-problem interfaces must not be imported by `EconCSLib.lean`.
 - `docs/knowledge/nodes/`: older accepted-style knowledge nodes retained for
   compatibility.
 - `docs/knowledge/staged/`: reviewable mathematical content awaiting promotion.
+- `scripts/check_noncomputable.py` and `scripts/noncomputable_allowlist.json`:
+  the computability policy check and its reviewed allowlist.
 - `scripts/check_knowledge_references.py`: rejects provenance material in
   scholarly `## References` sections.
 - `scripts/publish_blueprint.py`: manual blueprint build-and-publish wrapper.
@@ -113,6 +115,29 @@ When a mathematical target is not ready for implementation:
 - mark blueprint proof verification as a gap;
 - do not add a deferred Lean theorem declaration merely to reserve an API.
 
+## Computability Policy
+
+Game theory and the mathematics it uses keep computable definitions wherever
+they can. [`scripts/noncomputable_allowlist.json`](scripts/noncomputable_allowlist.json)
+sets the scope: `GameTheory/`, `Math/`, `Foundation/` except `CostM`, and the
+game-theory examples. Within it:
+
+- Modules listed under `executable_modules` must contain no noncomputable
+  declaration.
+- New code does not use `noncomputable section`. Mark each noncomputable
+  declaration individually, and keep such declarations in analytic modules,
+  apart from executable code.
+- Every noncomputable declaration needs an allowlist entry with three fields:
+  - `declaration`: the full Lean name;
+  - `reason`: why it cannot be computable, such as a measure, a real-valued
+    indicator or classical choice, and which computable data it is built from;
+  - `bridge_lemmas`: theorems tying it to the computable layer. Each must
+    exist.
+- Computable declarations get no entry. Remove an entry when its declaration
+  is deleted or becomes computable.
+- Entries with `"reason": "baseline"` record declarations that predate this
+  policy. They may only be removed. Do not add new baseline entries.
+
 ## Knowledge Blueprint
 
 The knowledge blueprint is generated from Markdown under `docs/knowledge/`.
@@ -153,9 +178,13 @@ Run checks from the repository root and scale them to the files changed.
 lake build
 lake build EconCSLib.Examples
 python3 scripts/check_lean_placeholders.py EconCSLib EconCSLib.lean
+python3 scripts/check_noncomputable.py
+python3 -m unittest tests/test_check_noncomputable.py
 ```
 
-The placeholder checker must pass.
+The placeholder and computability checkers must pass. In CI the
+computability check also passes `--base-ref` with the pull-request base, so
+that baseline entries cannot grow.
 
 ### Knowledge-base changes
 
@@ -189,7 +218,8 @@ git diff --check
 ## CI Workflows
 
 - `.github/workflows/build.yml`: builds the stable library and examples,
-  rejects disallowed Lean placeholders, and checks diff whitespace.
+  rejects disallowed Lean placeholders, checks noncomputable declarations
+  against the allowlist, and checks diff whitespace.
 - `.github/workflows/open-problems.yml`: builds every tracked open-problem module
   and checks the shared placeholder policy.
 - `.github/workflows/blueprint.yml`: validates the blueprint on pull requests
