@@ -7,24 +7,36 @@ module
 
 public import EconCSLib.Math.Probability.FiniteLaw
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 
 /-!
 # Exact finite absorbing Markov-chain computation
 
-Reusable exact finite-chain algorithms. Transient and terminal states have
+Reusable exact finite-chain algorithms. Nonterminal and terminal states have
 explicit `Fin` encodings. Nonnegative rational rows sum to one, and terminal states
-are absorbing. This is a Markov specification, not an EFG history quotient:
-there is no assertion that an arbitrary EFG endpoint contains enough memory.
+are absorbing. The structure does not assume absorption, so nonterminal states
+need not be transient: a closed class of nonterminal states is a valid input.
+This is a Markov specification, not an EFG history quotient: there is no
+assertion that an arbitrary EFG endpoint contains enough memory.
 
-`run` computes censored first-hit data by the original transition rows.
+`run` computes censored first-hit data by the transition rows.
 `run_add` proves that `resume` preserves the first-hit times across a split horizon.
 `admissible` checks a finite-step absorption bound. `solve` uses executable
 rational determinants and Cramer's rule, returning an explicit error if the
-bound fails or the linear system is singular. `autoCheck` enumerates the full
-transient domain at horizon `n+1`, and `autoSolve` computes its exact bound
-before invoking that solver. Analytic correctness is proved separately in
+bound fails. `det_ne_zero` shows that an admissible bound makes `1 - Q`
+nonsingular, so `solve` never reports `SolveError.singular`. `autoCheck`
+enumerates the full nonterminal domain at horizon `n+1`, and `autoSolve`
+computes its exact bound before invoking that solver; it succeeds exactly when
+`autoCheck` does. Analytic correctness is proved separately in
 `FiniteMarkovChain.Semantics`, keeping this executable module free of measure
 and integral dependencies.
+
+## References
+
+* [KS] J. G. Kemeny and J. L. Snell, *Finite Markov Chains*, Van Nostrand, 1960,
+  Chapter III (absorbing chains, the fundamental matrix `(1 - Q)⁻¹`).
+* [GS] C. M. Grinstead and J. L. Snell, *Introduction to Probability*, 2nd ed.,
+  American Mathematical Society, 1997, Section 11.2.
 -/
 
 @[expose] public section
@@ -34,40 +46,47 @@ namespace FiniteMarkovChain
 open Matrix
 open scoped BigOperators
 
-/-- A fixed finite chain with transient block `Q`, terminal block `R`, and
+/-- A fixed finite chain with nonterminal block `Q`, terminal block `R`, and
 state-dependent terminal reward. All fields are data except normalization. -/
 structure Chain (n m : ℕ) where
-  /-- Transient-to-transient probabilities. -/
-  transient : Matrix (Fin n) (Fin n) ℚ≥0
-  /-- Transient-to-terminal probabilities. -/
+  /-- Nonterminal-to-nonterminal probabilities. -/
+  nonterminal : Matrix (Fin n) (Fin n) ℚ≥0
+  /-- Nonterminal-to-terminal probabilities. -/
   terminal : Matrix (Fin n) (Fin m) ℚ≥0
-  /-- Each complete transient row is a probability distribution. -/
-  normalized : ∀ i, (∑ j, transient i j) + (∑ a, terminal i a) = 1
-  /-- Original payoff at each terminal state. -/
+  /-- Each complete nonterminal row is a probability distribution. -/
+  normalized : ∀ i, (∑ j, nonterminal i j) + (∑ a, terminal i a) = 1
+  /-- Payoff at each terminal state. -/
   reward : Fin m → ℚ
 
 namespace Chain
 
 variable {n m : ℕ} (C : Chain n m)
 
-/-- Rational transient matrix used in the linear systems. -/
-def Q : Matrix (Fin n) (Fin n) ℚ := fun i j => C.transient i j
+/-- Rational nonterminal matrix used in the linear systems. -/
+def Q : Matrix (Fin n) (Fin n) ℚ := fun i j => C.nonterminal i j
 
 /-- Rational terminal matrix used in the linear systems. -/
 def R : Matrix (Fin n) (Fin m) ℚ := fun i a => C.terminal i a
 
-/-- The actual normalized row, enumerating every transient and terminal state. -/
+/-- The actual normalized row, enumerating every nonterminal and terminal state. -/
 def row (i : Fin n) : FiniteLaw (Fin n ⊕ Fin m) where
-  atoms := (List.ofFn fun j => (Sum.inl j, C.transient i j)) ++
+  atoms := (List.ofFn fun j => (Sum.inl j, C.nonterminal i j)) ++
     (List.ofFn fun a => (Sum.inr a, C.terminal i a))
   normalized := by
     simpa only [List.map_append, List.map_map, Function.comp_def, List.sum_append,
       List.sum_ofFn, List.map_ofFn] using C.normalized i
 
-/-- Terminal states stutter; transient states use their fixed transition row. -/
+/-- The one-step kernel on all states. Terminal states stutter; nonterminal
+states use their fixed transition row. -/
 def step : (Fin n ⊕ Fin m) → FiniteLaw (Fin n ⊕ Fin m)
   | .inl i => C.row i
   | .inr a => FiniteLaw.pure (.inr a)
+
+/-- A nonterminal state moves by its transition row. -/
+@[simp] theorem step_inl (i : Fin n) : C.step (.inl i) = C.row i := rfl
+
+/-- A terminal state is absorbing. -/
+@[simp] theorem step_inr (a : Fin m) : C.step (.inr a) = FiniteLaw.pure (.inr a) := rfl
 
 /-- Exact one-step expectation, separating the two matrix blocks. -/
 theorem expectRat_row (i : Fin n) (f : (Fin n ⊕ Fin m) → ℚ) :
@@ -76,8 +95,8 @@ theorem expectRat_row (i : Fin n) (f : (Fin n ⊕ Fin m) → ℚ) :
   simp [row, FiniteLaw.expectRat, Q, R, Function.comp_def,
     List.map_ofFn, List.sum_ofFn]
 
-/-- Nonnegative entries of the transient block. -/
-theorem Q_nonneg (i j : Fin n) : 0 ≤ C.Q i j := (C.transient i j).property
+/-- Nonnegative entries of the nonterminal block. -/
+theorem Q_nonneg (i j : Fin n) : 0 ≤ C.Q i j := (C.nonterminal i j).property
 
 /-- Nonnegative entries of the terminal block. -/
 theorem R_nonneg (i : Fin n) (a : Fin m) : 0 ≤ C.R i a := (C.terminal i a).property
@@ -88,7 +107,8 @@ theorem row_sum (i : Fin n) : (∑ j, C.Q i j) + (∑ a, C.R i a) = 1 := by
   exact_mod_cast C.normalized i
 
 /-- A censored result is a still-active state or the first terminal state
-and the number of preceding transient transitions. Hitting time is `r + 1`. -/
+and the number of preceding transitions between nonterminal states.
+Hitting time is `r + 1`. -/
 abbrev Result (n m : ℕ) := Fin n ⊕ (ℕ × Fin m)
 
 /-- Retain a first hit while counting one additional earlier transition. -/
@@ -96,13 +116,20 @@ def delay : Result n m → Result n m
   | .inl i => .inl i
   | .inr (r, a) => .inr (r + 1, a)
 
-/-- Execute at most `horizon` transitions from a transient state. A result
+/-- Execute at most `horizon` transitions from a nonterminal state. A result
 `inl` means only that the horizon ended before a hit. -/
 def run : ℕ → Fin n → FiniteLaw (Result n m)
   | 0, i => FiniteLaw.pure (.inl i)
   | horizon + 1, i => (C.row i).bind fun state => match state with
     | .inl j => (run horizon j).map delay
     | .inr a => FiniteLaw.pure (.inr (0, a))
+
+/-- One more step of `run` is one step of the kernel `step`, then the shorter
+run from a nonterminal successor or an immediate first hit. -/
+theorem run_succ (horizon : ℕ) (i : Fin n) :
+    C.run (horizon + 1) i = (C.step (.inl i)).bind fun state => match state with
+      | .inl j => (C.run horizon j).map delay
+      | .inr a => FiniteLaw.pure (.inr (0, a)) := rfl
 
 /-- Continue an unfinished run for at most `more` steps. Retain the previous
 first hit if one exists, and count new hits from the original start. -/
@@ -140,16 +167,17 @@ theorem run_add (elapsed more : ℕ) (i : Fin n) :
         funext s
         cases s <;> rfl
 
-/-- First-hit coefficients: terminate after `r` transient transitions. -/
+/-- First-hit coefficients: make `r` transitions between nonterminal states,
+then one transition to a terminal state. -/
 def hit (r : ℕ) : Matrix (Fin n) (Fin m) ℚ := C.Q ^ r * C.R
 
-/-- Every transient path coefficient is nonnegative. -/
-theorem pow_nonneg (r : ℕ) (i j : Fin n) : 0 ≤ (C.Q ^ r) i j :=
+/-- Every nonterminal path coefficient is nonnegative. -/
+theorem Q_pow_nonneg (r : ℕ) (i j : Fin n) : 0 ≤ (C.Q ^ r) i j :=
   Matrix.pow_apply_nonneg C.Q_nonneg r i j
 
 /-- Every first-hit coefficient is nonnegative. -/
 theorem hit_nonneg (r : ℕ) (i : Fin n) (a : Fin m) : 0 ≤ C.hit r i a :=
-  Finset.sum_nonneg fun j _ => mul_nonneg (C.pow_nonneg r i j) (C.R_nonneg j a)
+  Finset.sum_nonneg fun j _ => mul_nonneg (C.Q_pow_nonneg r i j) (C.R_nonneg j a)
 
 /-- The finite executor's complete censored first-hit law, tested against any
 rational observable. The active term has not yet terminated; the sum records
@@ -213,7 +241,7 @@ theorem run_firstHit (horizon r : ℕ) (hr : r < horizon) (i : Fin n) (a : Fin m
     (fun s b => if s = r then if b = a then 1 else 0 else 0)]
   simp [Matrix.mulVec, dotProduct, Finset.mem_range, hr]
 
-/-- The survival probability is the row sum of the transient power. -/
+/-- The survival probability is the row sum of the nonterminal power. -/
 theorem run_survival (horizon : ℕ) (i : Fin n) :
     (C.run horizon i).expectRat (Sum.elim (fun _ => 1) (fun _ => 0)) =
       ∑ j, (C.Q ^ horizon) i j := by
@@ -221,7 +249,7 @@ theorem run_survival (horizon : ℕ) (i : Fin n) :
     C.run_expect horizon i (fun _ => 1) (fun _ _ => 0)
 
 /-- A checked `k`-step survival bound. The guaranteed absorption probability
-is at least `1-c > 0` from every transient state. -/
+is at least `1-c > 0` from every nonterminal state. -/
 def admissible (k : ℕ) (c : ℚ) : Bool :=
   decide (0 < k ∧ 0 ≤ c ∧ c < 1 ∧ ∀ i, (∑ j, (C.Q ^ k) i j) ≤ c)
 
@@ -231,9 +259,50 @@ theorem admissible_iff (k : ℕ) (c : ℚ) :
       0 < k ∧ 0 ≤ c ∧ c < 1 ∧ ∀ i, (∑ j, (C.Q ^ k) i j) ≤ c := by
   simp [admissible]
 
+/-- A vector fixed by the nonterminal block is fixed by all of its powers. -/
+private theorem Q_pow_mulVec_of_fixed {x : Fin n → ℚ} (hx : C.Q *ᵥ x = x) (r : ℕ) :
+    C.Q ^ r *ᵥ x = x := by
+  induction r with
+  | zero => simp
+  | succ r ih => rw [pow_succ', ← Matrix.mulVec_mulVec, ih, hx]
+
+/-- Under an admissible bound the only vector fixed by the nonterminal block is
+zero: at a coordinate of maximal absolute value, the `k`-step row sums contract
+that value by the factor `c < 1`. -/
+private theorem eq_zero_of_Q_mulVec_eq_self {k : ℕ} {c : ℚ}
+    (h : C.admissible k c = true) {x : Fin n → ℚ} (hx : C.Q *ᵥ x = x) : x = 0 := by
+  obtain ⟨_, _, hc1, hrows⟩ := (C.admissible_iff k c).mp h
+  funext j
+  have : Nonempty (Fin n) := ⟨j⟩
+  obtain ⟨i, hi⟩ := Finite.exists_max fun i => |x i|
+  have hle : |x i| ≤ c * |x i| := by
+    calc |x i| = |(C.Q ^ k *ᵥ x) i| := by rw [C.Q_pow_mulVec_of_fixed hx k]
+      _ = |∑ l, (C.Q ^ k) i l * x l| := rfl
+      _ ≤ ∑ l, |(C.Q ^ k) i l * x l| := Finset.abs_sum_le_sum_abs _ _
+      _ = ∑ l, (C.Q ^ k) i l * |x l| := Finset.sum_congr rfl fun l _ => by
+        rw [abs_mul, abs_of_nonneg (C.Q_pow_nonneg k i l)]
+      _ ≤ ∑ l, (C.Q ^ k) i l * |x i| := Finset.sum_le_sum fun l _ =>
+        mul_le_mul_of_nonneg_left (hi l) (C.Q_pow_nonneg k i l)
+      _ = (∑ l, (C.Q ^ k) i l) * |x i| := (Finset.sum_mul _ _ _).symm
+      _ ≤ c * |x i| := mul_le_mul_of_nonneg_right (hrows i) (abs_nonneg _)
+  have hi0 : |x i| ≤ 0 := by nlinarith [abs_nonneg (x i)]
+  exact abs_nonpos_iff.mp ((hi j).trans hi0)
+
+/-- An admissible absorption bound makes the Bellman matrix `1 - Q` nonsingular.
+The argument is algebraic, so it is available without the analytic leaf. -/
+theorem det_ne_zero {k : ℕ} {c : ℚ} (h : C.admissible k c = true) :
+    (1 - C.Q).det ≠ 0 := by
+  intro hdet
+  obtain ⟨x, hx0, hx⟩ := Matrix.exists_mulVec_eq_zero_iff.mpr hdet
+  rw [Matrix.sub_mulVec, Matrix.one_mulVec, sub_eq_zero] at hx
+  exact hx0 (C.eq_zero_of_Q_mulVec_eq_self h hx.symm)
+
 /-- Failure is explicit and does not assign a fictitious zero solution. -/
 inductive SolveError
+  /-- The supplied `k`-step survival bound is not admissible. -/
   | absorptionBound
+  /-- The linear solver found the Bellman matrix `1 - Q` singular. This is the
+  fallback branch of `solve`, which `solve_ne_singular` proves unreachable. -/
   | singular
   deriving DecidableEq, Repr
 
@@ -257,7 +326,7 @@ theorem solveLinear_unique (A : Matrix (Fin n) (Fin n) ℚ) (hA : A.det ≠ 0)
     ((Matrix.isUnit_iff_isUnit_det A).mpr (isUnit_iff_ne_zero.mpr hA))) hx
 
 /-- Expected terminal reward at a state, read from a successful `solve` or
-`autoSolve` result. At a terminal state this is the original reward. -/
+`autoSolve` result. At a terminal state this is the terminal reward. -/
 def expectedReward (solution : ((Fin n ⊕ Fin m) → ℚ) × ((Fin n ⊕ Fin m) → ℚ))
     (state : Fin n ⊕ Fin m) : ℚ :=
   solution.1 state
@@ -292,15 +361,39 @@ theorem solve_terminal {k : ℕ} {c : ℚ} {s}
     · contradiction
   · contradiction
 
+/-- Under an admissible bound `solve` succeeds. Its vectors on nonterminal
+states are the unique solutions of the reward and duration Bellman systems. -/
+theorem solve_spec {k : ℕ} {c : ℚ} (h : C.admissible k c = true) :
+    ∃ v t : Fin n → ℚ,
+      C.solve k c = .ok (Sum.elim v C.reward, Sum.elim t (fun _ => 0)) ∧
+      (1 - C.Q) *ᵥ v = C.R *ᵥ C.reward ∧ (1 - C.Q) *ᵥ t = (fun _ => 1) ∧
+      (∀ x, (1 - C.Q) *ᵥ x = C.R *ᵥ C.reward → x = v) ∧
+      (∀ x, (1 - C.Q) *ᵥ x = (fun _ => 1) → x = t) := by
+  have hd := C.det_ne_zero h
+  obtain ⟨v, hv, ev⟩ := solveLinear_spec (1 - C.Q) (C.R *ᵥ C.reward) hd
+  obtain ⟨t, ht, et⟩ := solveLinear_spec (1 - C.Q) (fun _ => 1) hd
+  exact ⟨v, t, by simp [solve, h, hv, ht], ev, et,
+    fun x hx => solveLinear_unique _ hd (hx.trans ev.symm),
+    fun x hx => solveLinear_unique _ hd (hx.trans et.symm)⟩
+
+/-- `solve` never reports a singular system: a failed bound is rejected first,
+and an admissible bound makes both systems solvable. -/
+theorem solve_ne_singular (k : ℕ) (c : ℚ) : C.solve k c ≠ .error .singular := by
+  cases h : C.admissible k c with
+  | false => simp [solve, h]
+  | true =>
+    obtain ⟨_, _, hs, _⟩ := C.solve_spec h
+    simp [hs]
+
 /-- Exact unfinished probability, identified with the finite executor by
-`run_survival`. No transient state is removed from the supplied domain. -/
+`run_survival`. No nonterminal state is removed from the supplied domain. -/
 def survival (horizon : ℕ) (i : Fin n) : ℚ := ∑ j, (C.Q ^ horizon) i j
 
-/-- A transient start is unfinished at time zero. -/
+/-- A nonterminal start is unfinished at time zero. -/
 theorem survival_zero (i : Fin n) : C.survival 0 i = 1 := by
   simp [survival, Matrix.one_apply]
 
-/-- Survival evolves by the original transient transition matrix. -/
+/-- Survival evolves by the nonterminal transition matrix. -/
 theorem survival_succ (horizon : ℕ) (i : Fin n) :
     C.survival (horizon + 1) i = ∑ j, C.Q i j * C.survival horizon j := by
   simp only [survival, pow_succ', Matrix.mul_apply, Finset.mul_sum]
@@ -308,7 +401,7 @@ theorem survival_succ (horizon : ℕ) (i : Fin n) :
 
 /-- Unfinished probabilities are nonnegative. -/
 theorem survival_nonneg (horizon : ℕ) (i : Fin n) : 0 ≤ C.survival horizon i :=
-  Finset.sum_nonneg fun j _ => C.pow_nonneg horizon i j
+  Finset.sum_nonneg fun j _ => C.Q_pow_nonneg horizon i j
 
 /-- Normalized nonnegative rows keep every survival probability at most one. -/
 theorem survival_le_one (horizon : ℕ) (i : Fin n) : C.survival horizon i ≤ 1 := by
@@ -344,7 +437,7 @@ private theorem survival_deficit (horizon : ℕ) (i : Fin n) :
   linarith [C.row_sum i]
 
 /-- Positive finite-step termination means a positive immediate exit or a
-positive transient edge to a state that can terminate in the remaining steps. -/
+positive nonterminal edge to a state that can terminate in the remaining steps. -/
 theorem survival_succ_lt_one_iff (horizon : ℕ) (i : Fin n) :
     C.survival (horizon + 1) i < 1 ↔
       (∃ a, 0 < C.R i a) ∨ ∃ j, 0 < C.Q i j ∧ C.survival horizon j < 1 := by
@@ -423,13 +516,15 @@ theorem finite_horizon_complete (i : Fin n) :
   · exact fun h => ⟨n, h⟩
 
 /-- Automatically compute the maximum of zero and all `(n+1)`-step survival
-rows using the explicit `Fin n` enumeration. An empty transient domain gives zero. -/
+rows using the explicit `Fin n` enumeration. An empty nonterminal domain gives
+zero. -/
 def autoBound : ℚ≥0 :=
   Finset.univ.sup fun i => ⟨C.survival (n + 1) i, C.survival_nonneg (n + 1) i⟩
 
-/-- Each transient row is below the computed common survival bound. -/
+/-- Each nonterminal row is below the computed common survival bound. -/
 theorem survival_le_autoBound (i : Fin n) : C.survival (n + 1) i ≤ (C.autoBound : ℚ) := by
-  exact show (⟨C.survival (n + 1) i, C.survival_nonneg (n + 1) i⟩ : ℚ≥0) ≤ C.autoBound from
+  exact show (⟨C.survival (n + 1) i, C.survival_nonneg (n + 1) i⟩ : ℚ≥0) ≤
+      C.autoBound from
     Finset.le_sup (f := fun j =>
       (⟨C.survival (n + 1) j, C.survival_nonneg (n + 1) j⟩ : ℚ≥0)) (Finset.mem_univ i)
 
@@ -438,7 +533,7 @@ theorem autoBound_bounds : 0 ≤ (C.autoBound : ℚ) ∧ C.autoBound ≤ 1 := by
   refine ⟨C.autoBound.property, Finset.sup_le fun i _ => ?_⟩
   exact show C.survival (n + 1) i ≤ 1 from C.survival_le_one (n + 1) i
 
-/-- Exact automatic absorption test on every supplied transient state. -/
+/-- Exact automatic absorption test on every supplied nonterminal state. -/
 def autoCheck : Bool := C.admissible (n + 1) C.autoBound
 
 /-- The automatic test is exactly positivity of a finite terminal route from
@@ -470,7 +565,7 @@ theorem autoCheck_failure (h : C.autoCheck = false) :
   obtain ⟨i, hi⟩ := hn
   exact ⟨i, fun horizon => (C.survival_le_one horizon i).antisymm (hi horizon)⟩
 
-/-- Compute the certificate and invoke the existing exact rational solver.
+/-- Compute the certificate and invoke `solve` with it.
 No absorption proof, block bound, candidate solution or rate is supplied. -/
 def autoSolve :
     Except SolveError (((Fin n ⊕ Fin m) → ℚ) × ((Fin n ⊕ Fin m) → ℚ)) :=
@@ -486,11 +581,38 @@ theorem solve_eq_autoSolve_of_admissible {k : ℕ} {c : ℚ}
   unfold autoCheck at ha
   simp only [autoSolve, solve, h, ha, ↓reduceIte]
 
-/-- A failed automatic check preserves the original explicit bound error. -/
+/-- A failed automatic check returns the explicit bound error. -/
 theorem autoSolve_of_rejected (h : C.autoCheck = false) :
     C.autoSolve = .error .absorptionBound := by
   change C.admissible (n + 1) C.autoBound = false at h
   simp [autoSolve, solve, h]
+
+/-- Automatic solving never reports a singular system. -/
+theorem autoSolve_ne_singular : C.autoSolve ≠ .error .singular :=
+  C.solve_ne_singular _ _
+
+/-- The automatic certificate makes the rational Bellman matrix nonsingular. -/
+theorem autoCheck_det_ne_zero (h : C.autoCheck = true) : (1 - C.Q).det ≠ 0 :=
+  C.det_ne_zero h
+
+/-- Automatic solving succeeds exactly when the automatic check passes. -/
+theorem exists_autoSolve_eq_ok_iff : (∃ s, C.autoSolve = .ok s) ↔ C.autoCheck = true := by
+  constructor
+  · rintro ⟨s, hs⟩
+    by_contra h
+    rw [C.autoSolve_of_rejected (Bool.eq_false_iff.mpr h)] at hs
+    cases hs
+  · intro h
+    obtain ⟨_, _, hs, _⟩ := C.solve_spec h
+    exact ⟨_, hs⟩
+
+/-- Under the automatic check, solving succeeds and a terminal start returns
+its terminal reward and zero duration. -/
+theorem autoSolve_terminal (h : C.autoCheck = true) (a : Fin m) :
+    C.autoSolve.map (fun vt => (vt.1 (.inr a), vt.2 (.inr a))) = .ok (C.reward a, 0) := by
+  obtain ⟨s, hs⟩ := C.exists_autoSolve_eq_ok_iff.mpr h
+  rw [hs]
+  exact congrArg Except.ok (C.solve_terminal hs a)
 
 end Chain
 

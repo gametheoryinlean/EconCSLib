@@ -27,21 +27,21 @@ section Models
 
 /-- A fair repeat-or-stop experiment with terminal reward six. -/
 def geometric : Chain 1 1 where
-  transient _ _ := 1 / 2
+  nonterminal _ _ := 1 / 2
   terminal _ _ := 1 / 2
   normalized := by intro i; norm_num
   reward _ := 6
 
 /-- One mandatory transition followed by a geometric wait and two terminal outcomes. -/
 def twoStage : Chain 2 2 where
-  transient i j := if j = 1 then if i = 0 then 1 else 1 / 2 else 0
+  nonterminal i j := if j = 1 then if i = 0 then 1 else 1 / 2 else 0
   terminal i _ := if i = 0 then 0 else 1 / 4
   normalized := by intro i; fin_cases i <;> norm_num [Fin.sum_univ_two]
   reward a := if a = 0 then -2 else 6
 
 /-- A two-state cycle with a fair chance to exit on every second transition. -/
 def cyclic : Chain 2 1 where
-  transient i j := if i = 0 then if j = 1 then 1 else 0
+  nonterminal i j := if i = 0 then if j = 1 then 1 else 0
     else if j = 0 then 1 / 2 else 0
   terminal i _ := if i = 0 then 0 else 1 / 2
   normalized := by intro i; fin_cases i <;> norm_num [Fin.sum_univ_two]
@@ -49,14 +49,14 @@ def cyclic : Chain 2 1 where
 
 /-- State zero terminates immediately; state one is a closed class. -/
 def partiallyClosed : Chain 2 1 where
-  transient i j := if i = 1 ∧ j = 1 then 1 else 0
+  nonterminal i j := if i = 1 ∧ j = 1 then 1 else 0
   terminal i _ := if i = 0 then 1 else 0
   normalized := by intro i; fin_cases i <;> norm_num [Fin.sum_univ_two]
   reward _ := 6
 
-/-- No transient starts: absorption is vacuous and terminal values remain defined. -/
-def noTransient : Chain 0 1 where
-  transient i := Fin.elim0 i
+/-- No nonterminal starts: absorption is vacuous and terminal values remain defined. -/
+def terminalOnly : Chain 0 1 where
+  nonterminal i := Fin.elim0 i
   terminal i := Fin.elim0 i
   normalized i := Fin.elim0 i
   reward _ := -3
@@ -105,11 +105,9 @@ end GeometricSemantics
 section Consumer
 
 variable {n m : ℕ} (C : Chain n m)
-variable (h : C.autoCheck = true)
 
-include h
-
-/-- A consumer can use a computed value-duration pair as the actual pair of integrals. -/
+/-- A consumer can use a computed value-duration pair as the actual pair of
+integrals. The successful result alone certifies the automatic check. -/
 theorem computed_integrals (i : Fin n) (value duration : ℚ)
     (result : C.autoSolve.map (fun vt =>
       (Chain.expectedReward vt (.inl i), Chain.expectedDuration vt (.inl i))) =
@@ -118,7 +116,7 @@ theorem computed_integrals (i : Fin n) (value duration : ℚ)
       ENNReal.ofReal (C.hit p.1 i p.2 : ℝ) • Measure.dirac p
     (∫ p : ℕ × Fin m, (C.reward p.2 : ℝ) ∂μ) = (value : ℝ) ∧
       (∫ p : ℕ × Fin m, ((p.1 + 1 : ℕ) : ℝ) ∂μ) = (duration : ℝ) :=
-  C.autoSolve_integrals h i value duration result
+  C.autoSolve_integrals i value duration result
 
 end Consumer
 

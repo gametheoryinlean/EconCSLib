@@ -77,13 +77,13 @@ section DomainBoundaries
 #guard (partiallyClosed.autoSolve matches .error .absorptionBound)
 #guard (partiallyClosed.run 1 0).mass (.inr (0, 0)) = 1
 #guard partiallyClosed.survival 8 1 = 1
-#guard noTransient.autoCheck
-#guard noTransient.autoBound = 0
-#guard noTransient.autoSolve.map (fun vt => (vt.1 (.inr 0), vt.2 (.inr 0))) = .ok (-3, 0)
+#guard terminalOnly.autoCheck
+#guard terminalOnly.autoBound = 0
+#guard terminalOnly.autoSolve.map (fun vt => (vt.1 (.inr 0), vt.2 (.inr 0))) = .ok (-3, 0)
 
--- An empty terminal type leaves a nonempty transient domain unfinished.
+-- An empty terminal type leaves a nonempty nonterminal domain unfinished.
 private def noTerminal : Chain 1 0 where
-  transient _ _ := 1
+  nonterminal _ _ := 1
   terminal _ a := Fin.elim0 a
   normalized := by intro i; simp
   reward := Fin.elim0

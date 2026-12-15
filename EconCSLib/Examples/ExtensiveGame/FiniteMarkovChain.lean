@@ -12,7 +12,7 @@ public import EconCSLib.Math.Probability.FiniteMarkovChain
 
 These fixed chains exercise the library solver on delayed absorption,
 signed rewards, empty carriers, a tiny exit probability and a closed class.
-Each transient state is checked, including unreachable components.
+Each nonterminal state is checked, including unreachable components.
 -/
 
 @[expose] public section
@@ -31,21 +31,21 @@ local macro "solve_chain" : tactic =>
 
 /-- A geometric self-loop followed by a terminal reward of seven. -/
 def geometric : Chain 1 1 where
-  transient := fun _ _ => 1 / 2
+  nonterminal := fun _ _ => 1 / 2
   terminal := fun _ _ => 1 / 2
   normalized := by intro i; norm_num
   reward := fun _ => 7
 
 /-- Distinct signed terminal rewards, reached with equal eventual probabilities. -/
 def twoRewards : Chain 1 2 where
-  transient := fun _ _ => 1 / 2
+  nonterminal := fun _ _ => 1 / 2
   terminal := fun _ _ => 1 / 4
   normalized := by intro i; norm_num [Fin.sum_univ_two]
   reward := ![-3, 5]
 
 /-- The first state cannot terminate in one step; two-step absorption is enough. -/
 def delayed : Chain 2 1 where
-  transient := !![0, 1; 0, 1 / 2]
+  nonterminal := !![0, 1; 0, 1 / 2]
   terminal := fun i _ => if i = 0 then 0 else 1 / 2
   normalized := by intro i; fin_cases i <;> norm_num [Fin.sum_univ_two]
   reward := fun _ => 7
@@ -53,7 +53,7 @@ def delayed : Chain 2 1 where
 /-- An unreachable-from-the-other-state closed class is still rejected: this
 solver checks the full supplied state domain, without restricting reachability. -/
 def closedClass : Chain 2 1 where
-  transient := !![0, 0; 0, 1]
+  nonterminal := !![0, 0; 0, 1]
   terminal := fun i _ => if i = 0 then 1 else 0
   normalized := by intro i; fin_cases i <;> norm_num [Fin.sum_univ_two]
   reward := fun _ => 7
@@ -72,7 +72,7 @@ theorem twoRewards_result :
   unfold twoRewards
   solve_chain
 
-/-- Starting already terminal has the original payoff and hitting time zero. -/
+/-- Starting already terminal has its terminal payoff and hitting time zero. -/
 theorem alreadyTerminal_result :
     (twoRewards.solve 1 (1 / 2)).map (fun vt => (vt.1 (.inr 1), vt.2 (.inr 1))) =
       .ok (5, 0) := by
@@ -112,35 +112,35 @@ theorem firstHit_result :
 
 /-- A chain whose entire supplied state domain is already terminal. -/
 def terminalOnly : Chain 0 1 where
-  transient := Fin.elim0
+  nonterminal := Fin.elim0
   terminal := Fin.elim0
   normalized := by intro i; exact Fin.elim0 i
   reward := fun _ => 7
 
 /-- The empty state domain is valid and imposes no hidden nonemptiness hypothesis. -/
 def empty : Chain 0 0 where
-  transient := Fin.elim0
+  nonterminal := Fin.elim0
   terminal := Fin.elim0
   normalized := by intro i; exact Fin.elim0 i
   reward := Fin.elim0
 
-/-- With a nonempty transient domain and no terminals, this normalized loop is closed. -/
+/-- With a nonempty nonterminal domain and no terminals, this normalized loop is closed. -/
 def noTerminals : Chain 1 0 where
-  transient := fun _ _ => 1
+  nonterminal := fun _ _ => 1
   terminal := fun _ => Fin.elim0
   normalized := by intro i; simp
   reward := Fin.elim0
 
 /-- Three deterministic transitions before the terminal reward is paid. -/
 def deterministic : Chain 3 1 where
-  transient := !![0, 1, 0; 0, 0, 1; 0, 0, 0]
+  nonterminal := !![0, 1, 0; 0, 0, 1; 0, 0, 0]
   terminal := fun i _ => if i = 2 then 1 else 0
   normalized := by intro i; fin_cases i <;> norm_num [Fin.sum_univ_succ, Fin.ext_iff]
   reward := fun _ => 7
 
 /-- A strictly positive rational exit probability that must not be rounded to zero. -/
 def tinyExit : Chain 1 1 where
-  transient := fun _ _ => 999999 / 1000000
+  nonterminal := fun _ _ => 999999 / 1000000
   terminal := fun _ _ => 1 / 1000000
   normalized := by intro i; norm_num
   reward := fun _ => 7
@@ -151,13 +151,13 @@ theorem automatic_checks : geometric.autoCheck = true ∧ twoRewards.autoCheck =
     deterministic.autoCheck = true ∧ tinyExit.autoCheck = true := by
   decide +kernel
 
-/-- The automatic geometric solution retains reward seven and mean duration two. -/
+/-- The automatic geometric solution has reward seven and mean duration two. -/
 theorem geometric_autoResult :
     geometric.autoSolve.map (fun vt => (vt.1 (.inl 0), vt.2 (.inl 0))) = .ok (7, 2) := by
   rw [← geometric.solve_eq_autoSolve_of_admissible (k := 1) (c := 1 / 2) (by decide +kernel)]
   exact geometric_result
 
-/-- The automatically solved mixture preserves the original signed terminal payoffs. -/
+/-- The automatically solved mixture returns the signed terminal payoffs. -/
 theorem twoRewards_autoResult :
     twoRewards.autoSolve.map (fun vt => (vt.1 (.inl 0), vt.2 (.inl 0))) = .ok (1, 2) := by
   rw [← twoRewards.solve_eq_autoSolve_of_admissible (k := 1) (c := 1 / 2) (by decide +kernel)]
@@ -175,11 +175,11 @@ theorem alreadyTerminal_autoResult :
   rw [← twoRewards.solve_eq_autoSolve_of_admissible (k := 1) (c := 1 / 2) (by decide +kernel)]
   exact alreadyTerminal_result
 
-/-- Empty transient rows give exactly zero bound, for both empty-domain cases. -/
+/-- Empty nonterminal rows give exactly zero bound, for both empty-domain cases. -/
 theorem empty_bounds : terminalOnly.autoBound = 0 ∧ empty.autoBound = 0 := by
   decide +kernel
 
-/-- No transient states: the solver still returns the original terminal payoff. -/
+/-- No nonterminal states: the solver returns the terminal payoff. -/
 theorem terminalOnly_autoResult :
     terminalOnly.autoSolve.map (fun vt => (vt.1 (.inr 0), vt.2 (.inr 0))) = .ok (7, 0) := by
   have h : terminalOnly.autoCheck = true := by decide +kernel
@@ -232,7 +232,7 @@ theorem closedClass_good_start (horizon : ℕ) : closedClass.survival (horizon +
   rw [Chain.survival_succ]
   simp [Chain.Q, closedClass, Fin.sum_univ_two]
 
-/-- Its other state retains all transient mass forever, a concrete failure witness. -/
+/-- Its other state never leaves the nonterminal states, a concrete failure witness. -/
 theorem closedClass_bad_start (horizon : ℕ) : closedClass.survival horizon 1 = 1 := by
   induction horizon with
   | zero => exact closedClass.survival_zero 1

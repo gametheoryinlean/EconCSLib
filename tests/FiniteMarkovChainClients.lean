@@ -50,7 +50,7 @@ example (a b : ℕ) (i : Fin n)
 
 -- A one-step exit exercises both named readings with only the root import.
 private def exitNow : Chain 1 1 where
-  transient _ _ := 0
+  nonterminal _ _ := 0
   terminal _ _ := 1
   normalized := by intro i; simp
   reward _ := -4

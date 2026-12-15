@@ -1,7 +1,7 @@
 # Exact finite absorbing Markov chains
 
 `FiniteMarkovChain.Chain n m` models a fixed finite Markov chain with rational
-transition probabilities, `n` transient states, `m` absorbing terminal states,
+transition probabilities, `n` nonterminal states, `m` absorbing terminal states,
 and a rational terminal reward. This extracts the finite-chain algorithms
 developed alongside the EFG work into a mathematics layer that depends only
 on `FiniteLaw` and Mathlib.
@@ -24,12 +24,15 @@ The stable `EconCSLib` aggregate imports the executable module. Import
 analytic correctness theorems. The executable entry point does not import
 this analytic leaf or the examples.
 
-The transient and terminal blocks have type `Matrix (Fin n) (Fin n) ℚ≥0`
-and `Matrix (Fin n) (Fin m) ℚ≥0`. Each complete transient row sums to one.
+The nonterminal and terminal blocks have type `Matrix (Fin n) (Fin n) ℚ≥0`
+and `Matrix (Fin n) (Fin m) ℚ≥0`. Each complete nonterminal row sums to one.
 The `Fin` encodings supply executable enumeration and equality. Absorption
-is checked later, so the structure also represents chains with closed
-transient classes. No inverse, candidate solution, or moment bound is stored
-in the model.
+is checked later, so the structure also represents chains in which some
+nonterminal states form a closed communicating class; those states are
+recurrent, not transient. When `autoCheck` succeeds, survival tends to zero
+from every nonterminal state, so informally every nonterminal state is
+transient.
+No inverse, candidate solution, or moment bound is stored in the model.
 
 This is a fixed Markov specification. Applying it to an EFG requires a
 separate justification that the chosen states retain the relevant history
@@ -39,12 +42,12 @@ and that transitions implement the intended policy.
 
 `C.run horizon i` returns a normalized `FiniteLaw` of censored outcomes:
 
-- `Sum.inl j`: execution is still transient at the supplied horizon;
+- `Sum.inl j`: execution is still nonterminal at the supplied horizon;
 - `Sum.inr (r, a)`: the first terminal outcome is `a`, after **`r + 1`** transitions.
 
-The `r` coordinate counts preceding transient transitions. Distinct first-hit
+The `r` coordinate counts preceding nonterminal transitions. Distinct first-hit
 times remain distinct outcomes. `run_expect` specifies the complete finite
-law through transient matrix powers and first-hit coefficients;
+law through nonterminal matrix powers and first-hit coefficients;
 `run_firstHit` identifies individual hit coefficients and `run_survival`
 identifies unfinished mass. A finite horizon preserves unfinished mass even
 for an almost-surely absorbing chain.
@@ -69,14 +72,14 @@ expected duration two.
 
 | API | Contract |
 |-----|----------|
-| `admissible k c` | Checks `0 < k`, `0 ≤ c < 1`, and a common `k`-step survival bound `c` on every transient row |
+| `admissible k c` | Checks `0 < k`, `0 ≤ c < 1`, and a common `k`-step survival bound `c` on every nonterminal row |
 | `solveLinear A b` | Checks the rational determinant and computes Cramer's solution, or returns `none` for a singular matrix |
 | `solve k c` | Checks the supplied bound and solves the reward and duration Bellman systems |
 | `autoBound`, `autoCheck` | Compute the largest `(n + 1)`-step survival probability and check full-domain absorption |
 | `autoSolve` | Compute the bound and return exact reward and duration functions, including the terminal values |
 
 Both solvers return an `Except` containing the same ordered pair of
-functions on transient and terminal states. For the two-stage model,
+functions on nonterminal and terminal states. For the two-stage model,
 the first transition is mandatory. The subsequent geometric wait takes
 two transitions on average and pays either −2 or 6 with equal probability.
 
@@ -99,20 +102,24 @@ unfinished. Mapping over `Except` propagates that error.
 `finite_horizon_complete` proves that any positive-probability terminal route
 has a witness within `n` steps. `autoCheck_iff_reaches` consequently identifies
 the automatic test with existence of such a route from every supplied
-transient state. The additional step keeps the automatic block length
-positive when `n = 0`; the maximum over an empty transient domain is zero.
+nonterminal state. The additional step keeps the automatic block length
+positive when `n = 0`; the maximum over an empty nonterminal domain is zero.
 
 Automatic rejection returns `SolveError.absorptionBound`. It concerns the entire
-supplied transient domain: one start may terminate even when another is a
+supplied nonterminal domain: one start may terminate even when another is a
 closed class. `autoCheck_failure` supplies a state whose survival probability
 is one at every horizon. No successful start is silently selected or closed
 class silently removed.
 
-The low-level solver also exposes `SolveError.singular`. In the semantic
-leaf, `det_ne_zero` proves that a valid absorption bound excludes singularity,
-and `solve_ne_singular` and `autoSolve_ne_singular` rule out this error
-for both entry points, even when a supplied bound fails.
-For a successful result, `solve_terminal` gives the original reward and
+The low-level solver also exposes `SolveError.singular`. In the executable
+module, `det_ne_zero` proves that a valid absorption bound makes `1 - Q`
+nonsingular: a vector fixed by `Q` is also fixed by `Q ^ k`, and at a
+coordinate of maximal absolute value the `k`-step rows shrink it by `c < 1`.
+Hence `solve_ne_singular` and `autoSolve_ne_singular` rule out this error
+for both entry points, even when a supplied bound fails, and
+`exists_autoSolve_eq_ok_iff` states that automatic solving succeeds exactly when
+`autoCheck` does. None of this needs the analytic leaf.
+For a successful result, `solve_terminal` gives the terminal reward and
 zero duration at every terminal start. This fact is available from the
 executable import alone, including for negative rewards.
 
@@ -126,12 +133,16 @@ success, both Bellman equations, uniqueness, normalization, integrability,
 and equality between the actual rational output and the two real integrals.
 `solve_integrals` identifies the two named readings with those integrals
 given just the successful observation. The same theorem works directly on
-an automatic result, as shown in [`delayed_autoExpectations`](../../EconCSLib/Examples/ExtensiveGame/FiniteMarkovChainSemantics.lean).
-Lean infers `k = n + 1` and `c = C.autoBound`. Existing callers can still
-use `autoSolve_integrals` with an explicit successful check and the pair
-of ordinary projections.
+an automatic result, as shown in [`delayed_autoExpectations`](../../EconCSLib/Examples/ExtensiveGame/FiniteMarkovChainSemantics.lean),
+where Lean infers `k = n + 1` and `c = C.autoBound`. `autoSolve_integrals`
+states the same for an automatic result read with the plain pair
+projections. Neither needs a separate proof of the check.
+`firstHit_singleton_eq_run` identifies the mass of each pair `(r, a)` under
+the first-hit law with the probability that `run` returns that first hit,
+for every horizon greater than `r`.
 
-The executable module exposes row expectations, row normalization,
+The executable module exposes the one-step kernel `step` (with `run_succ`
+unfolding `run` through it), row expectations, row normalization,
 nonnegativity and survival bounds for reuse in other finite-chain arguments.
 The absorption hypothesis stays local to the semantic results that use it.
 
@@ -143,14 +154,14 @@ determinants and Cramer's rule; it makes no scalability claim.
 ## Verification
 
 The [finite regressions](../../EconCSLib/Examples/ExtensiveGame/FiniteMarkovChain.lean)
-also exercise the original pair projections. Their
+also exercise the plain pair projections. Their
 [semantic counterparts](../../EconCSLib/Examples/ExtensiveGame/FiniteMarkovChainSemantics.lean)
 consume the first-hit integral theorems. Both are opt-in examples.
 
 `tests/FiniteMarkovChainSmoke.lean` evaluates the formal library through the
 worked models with `#guard`, including multi-step and cyclic absorption,
 negative terminal rewards, singular systems, invalid bounds, domain-wide
-rejection, split horizons, and empty transient or terminal domains. The geometric example also proves its concrete
+rejection, split horizons, and empty nonterminal or terminal domains. The geometric example also proves its concrete
 reward and duration integrals using the Bellman equations. Normalization and theorem examples
 use ordinary Lean proofs.
 
@@ -172,9 +183,17 @@ mapping for constructor indices and counts the generated helpers separately.
 ```bash
 lake build
 lake build EconCSLib.Examples
+lake build EconCSLib.Math.Probability.FiniteMarkovChain.Semantics
 lake env lean -DwarningAsError=true tests/FiniteMarkovChainSmoke.lean
 lake env lean -DwarningAsError=true tests/FiniteMarkovChainAudit.lean
 lake env lean -DwarningAsError=true tests/FiniteMarkovChainClients.lean
 python3 scripts/check_lean_placeholders.py EconCSLib EconCSLib.lean tests/FiniteMarkovChain*.lean
 git diff --check
 ```
+
+## References
+
+- J. G. Kemeny and J. L. Snell, *Finite Markov Chains*, Van Nostrand, 1960,
+  Chapter III.
+- C. M. Grinstead and J. L. Snell, *Introduction to Probability*, 2nd ed.,
+  American Mathematical Society, 1997, Section 11.2.
