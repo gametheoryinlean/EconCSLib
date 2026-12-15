@@ -11,8 +11,9 @@ public import EconCSLib.Math.Probability.FiniteMarkovChain.Semantics
 # Exact finite absorbing-chain examples
 
 These models use the library's `FiniteMarkovChain.Chain` directly. Read the
-geometric model first, then the two-stage and cyclic models, and finally the
-full-domain rejection example. Runtime regressions live in
+geometric model first, then the two-stage, cyclic and branching models, and
+finally the full-domain rejection example. `branching_autoSolve` shows how to
+prove a concrete solution by checking the Bellman equations. Runtime regressions live in
 `tests/FiniteMarkovChainSmoke.lean`; the propositions below are ordinary Lean
 proofs instantiating the library's analytic correctness theorems.
 -/
@@ -54,6 +55,15 @@ def partiallyClosed : Chain 2 1 where
   normalized := by intro i; fin_cases i <;> norm_num [Fin.sum_univ_two]
   reward _ := 6
 
+/-- State zero stops with reward `-2` or moves to state one with equal
+probability; state one stops with reward `6`. The two starts have different
+expected rewards, `2` and `6`. -/
+def branching : Chain 2 2 where
+  nonterminal i j := if i = 0 ∧ j = 1 then 1 / 2 else 0
+  terminal i a := if i = 0 then (if a = 0 then 1 / 2 else 0) else (if a = 1 then 1 else 0)
+  normalized := by intro i; fin_cases i <;> norm_num [Fin.sum_univ_two]
+  reward a := if a = 0 then -2 else 6
+
 /-- No nonterminal starts: absorption is vacuous and terminal values remain defined. -/
 def terminalOnly : Chain 0 1 where
   nonterminal i := Fin.elim0 i
@@ -76,8 +86,7 @@ lemma geometric_autoCheck : geometric.autoCheck = true :=
 
 /-- The joint first-hit law is normalized, although finite runs retain unfinished mass. -/
 theorem geometric_firstHit_probability :
-    IsProbabilityMeasure (Measure.sum fun p : ℕ × Fin 1 =>
-      ENNReal.ofReal (geometric.hit p.1 0 p.2 : ℝ) • Measure.dirac p) :=
+    IsProbabilityMeasure (geometric.firstHitMeasure 0) :=
   geometric.firstHit_probability geometric_autoCheck 0
 
 /-- Exact automatic solving succeeds without a caller-supplied candidate or inverse. -/
@@ -87,8 +96,7 @@ theorem geometric_solver_succeeds : ∃ result, geometric.autoSolve = .ok result
 
 /-- The concrete geometric model has expected reward six and expected duration two. -/
 theorem geometric_integrals :
-    let μ := Measure.sum fun p : ℕ × Fin 1 =>
-      ENNReal.ofReal (geometric.hit p.1 0 p.2 : ℝ) • Measure.dirac p
+    let μ := geometric.firstHitMeasure 0
     (∫ p : ℕ × Fin 1, (geometric.reward p.2 : ℝ) ∂μ) = 6 ∧
       (∫ p : ℕ × Fin 1, ((p.1 + 1 : ℕ) : ℝ) ∂μ) = 2 := by
   obtain ⟨v, t, _, hv, ht, _, _, hs⟩ := geometric.autoSolve_correct geometric_autoCheck
@@ -102,6 +110,32 @@ theorem geometric_integrals :
 
 end GeometricSemantics
 
+section BranchingSolution
+
+private lemma branching_reaches (i : Fin 2) :
+    ∃ horizon, branching.survival horizon i < 1 := by
+  refine ⟨1, ?_⟩
+  fin_cases i <;> norm_num [Chain.survival, Chain.Q, branching, Fin.sum_univ_two]
+
+/-- The automatic checker certifies the branching model. -/
+lemma branching_autoCheck : branching.autoCheck = true :=
+  branching.autoCheck_iff_reaches.mpr branching_reaches
+
+/-- The branching model's exact solution, proved by checking both Bellman
+systems: expected rewards `2` and `6`, expected durations `3/2` and `1`. -/
+theorem branching_autoSolve :
+    branching.autoSolve =
+      .ok (Sum.elim ![2, 6] branching.reward, Sum.elim ![3 / 2, 1] fun _ => 0) := by
+  apply branching.autoSolve_eq_ok_of_bellman branching_autoCheck
+  · funext i
+    fin_cases i <;> norm_num [Matrix.mulVec, dotProduct, Fin.sum_univ_two,
+      Matrix.sub_apply, Matrix.one_apply, Chain.Q, Chain.R, branching]
+  · funext i
+    fin_cases i <;> norm_num [Matrix.mulVec, dotProduct, Fin.sum_univ_two,
+      Matrix.sub_apply, Matrix.one_apply, Chain.Q, branching]
+
+end BranchingSolution
+
 section Consumer
 
 variable {n m : ℕ} (C : Chain n m)
@@ -112,8 +146,7 @@ theorem computed_integrals (i : Fin n) (value duration : ℚ)
     (result : C.autoSolve.map (fun vt =>
       (Chain.expectedReward vt (.inl i), Chain.expectedDuration vt (.inl i))) =
       .ok (value, duration)) :
-    let μ := Measure.sum fun p : ℕ × Fin m =>
-      ENNReal.ofReal (C.hit p.1 i p.2 : ℝ) • Measure.dirac p
+    let μ := C.firstHitMeasure i
     (∫ p : ℕ × Fin m, (C.reward p.2 : ℝ) ∂μ) = (value : ℝ) ∧
       (∫ p : ℕ × Fin m, ((p.1 + 1 : ℕ) : ℝ) ∂μ) = (duration : ℝ) :=
   C.autoSolve_integrals i value duration result

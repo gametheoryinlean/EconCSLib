@@ -288,8 +288,9 @@ private theorem eq_zero_of_Q_mulVec_eq_self {k : ℕ} {c : ℚ}
   have hi0 : |x i| ≤ 0 := by nlinarith [abs_nonneg (x i)]
   exact abs_nonpos_iff.mp ((hi j).trans hi0)
 
-/-- An admissible absorption bound makes the Bellman matrix `1 - Q` nonsingular.
-The argument is algebraic, so it is available without the analytic leaf. -/
+/-- An admissible absorption bound makes the Bellman matrix `1 - Q` nonsingular,
+so the fundamental matrix `(1 - Q)⁻¹` exists [KS Ch. III]. The argument is
+algebraic, so it is available without the analytic leaf. -/
 theorem det_ne_zero {k : ℕ} {c : ℚ} (h : C.admissible k c = true) :
     (1 - C.Q).det ≠ 0 := by
   intro hdet
@@ -337,8 +338,12 @@ def expectedDuration (solution : ((Fin n ⊕ Fin m) → ℚ) × ((Fin n ⊕ Fin 
     (state : Fin n ⊕ Fin m) : ℚ :=
   solution.2 state
 
-/-- Solve both Bellman systems, extending the returned vectors by `v=g`
-and `t=0` at terminal states. -/
+/-- Solve both Bellman systems `(1 - Q) v = R g` and `(1 - Q) t = 1` for the
+expected terminal reward and absorption time [KS Ch. III], [GS §11.2],
+extending the returned vectors by `v=g` and `t=0` at terminal states.
+
+The linear solver evaluates determinants by Cramer's rule, whose cost grows
+factorially with `n`; it is meant for small exact models. -/
 def solve (k : ℕ) (c : ℚ) :
     Except SolveError (((Fin n ⊕ Fin m) → ℚ) × ((Fin n ⊕ Fin m) → ℚ)) :=
   if C.admissible k c then
@@ -375,6 +380,16 @@ theorem solve_spec {k : ℕ} {c : ℚ} (h : C.admissible k c = true) :
   exact ⟨v, t, by simp [solve, h, hv, ht], ev, et,
     fun x hx => solveLinear_unique _ hd (hx.trans ev.symm),
     fun x hx => solveLinear_unique _ hd (hx.trans et.symm)⟩
+
+/-- Under an admissible bound, any solutions of the two Bellman systems are
+exactly what `solve` returns. Concrete results can therefore be proved by
+checking linear equations instead of evaluating determinants. -/
+theorem solve_eq_ok_of_bellman {k : ℕ} {c : ℚ} (h : C.admissible k c = true)
+    {v t : Fin n → ℚ} (hv : (1 - C.Q) *ᵥ v = C.R *ᵥ C.reward)
+    (ht : (1 - C.Q) *ᵥ t = fun _ => 1) :
+    C.solve k c = .ok (Sum.elim v C.reward, Sum.elim t fun _ => 0) := by
+  obtain ⟨v', t', hs, _, _, uv, ut⟩ := C.solve_spec h
+  rw [hs, uv v hv, ut t ht]
 
 /-- `solve` never reports a singular system: a failed bound is rejected first,
 and an admissible bound makes both systems solvable. -/
@@ -613,6 +628,13 @@ theorem autoSolve_terminal (h : C.autoCheck = true) (a : Fin m) :
   obtain ⟨s, hs⟩ := C.exists_autoSolve_eq_ok_iff.mpr h
   rw [hs]
   exact congrArg Except.ok (C.solve_terminal hs a)
+
+/-- Under the automatic check, any solutions of the two Bellman systems are
+exactly what `autoSolve` returns. -/
+theorem autoSolve_eq_ok_of_bellman (h : C.autoCheck = true) {v t : Fin n → ℚ}
+    (hv : (1 - C.Q) *ᵥ v = C.R *ᵥ C.reward) (ht : (1 - C.Q) *ᵥ t = fun _ => 1) :
+    C.autoSolve = .ok (Sum.elim v C.reward, Sum.elim t fun _ => 0) :=
+  C.solve_eq_ok_of_bellman (k := n + 1) (c := C.autoBound) h hv ht
 
 end Chain
 

@@ -126,7 +126,8 @@ executable import alone, including for negative rewards.
 ## Correctness and source organization
 
 Read the semantic proof in four stages: summable matrix powers, the normalized
-first-hit law, reward and time integrability, then `solve_correct`.
+first-hit law `C.firstHitMeasure i`, reward and time integrability, then
+`solve_correct`.
 `autoCheck_iff_absorbsAll` proves that the exact finite check is equivalent to
 survival tending to zero for every supplied start. `autoSolve_correct` proves
 success, both Bellman equations, uniqueness, normalization, integrability,
@@ -137,7 +138,7 @@ an automatic result, as shown in [`delayed_autoExpectations`](../../EconCSLib/Ex
 where Lean infers `k = n + 1` and `c = C.autoBound`. `autoSolve_integrals`
 states the same for an automatic result read with the plain pair
 projections. Neither needs a separate proof of the check.
-`firstHit_singleton_eq_run` identifies the mass of each pair `(r, a)` under
+`firstHitMeasure_singleton_eq_run` identifies the mass of each pair `(r, a)` under
 the first-hit law with the probability that `run` returns that first hit,
 for every horizon greater than `r`.
 
@@ -149,7 +150,11 @@ The absorption hypothesis stays local to the semantic results that use it.
 Analytic sums and integrals occur in propositions and proofs. They do not
 provide an algorithm for arbitrary real-weighted chains, infinite-state
 kernels, or general infinite path measures. The solver uses dense rational
-determinants and Cramer's rule; it makes no scalability claim.
+determinants and Cramer's rule, so its cost grows factorially with the number
+of nonterminal states. In an informal `#eval!` timing on a path chain, `solve`
+took about one second at seven states and over a minute at nine. It is meant
+for small exact models. Larger concrete results should be proved with
+`solve_eq_ok_of_bellman`, which checks the linear equations instead.
 
 ## Verification
 
@@ -161,9 +166,12 @@ consume the first-hit integral theorems. Both are opt-in examples.
 `tests/FiniteMarkovChainSmoke.lean` evaluates the formal library through the
 worked models with `#guard`, including multi-step and cyclic absorption,
 negative terminal rewards, singular systems, invalid bounds, domain-wide
-rejection, split horizons, and empty nonterminal or terminal domains. The geometric example also proves its concrete
-reward and duration integrals using the Bellman equations. Normalization and theorem examples
-use ordinary Lean proofs.
+rejection, split horizons, and empty nonterminal or terminal domains. The
+`branching` model has different expected rewards at its two starts.
+[`Examples/FiniteMarkovChain.lean`](../../EconCSLib/Examples/FiniteMarkovChain.lean)
+proves the concrete geometric integrals and the `branching` solution with
+ordinary Lean proofs; the latter checks the Bellman equations and applies
+`autoSolve_eq_ok_of_bellman`, so no determinant is unfolded.
 
 `tests/FiniteMarkovChainClients.lean` checks the root import boundary,
 two consecutive resumptions, and an arbitrary rational payoff observable.
@@ -174,8 +182,12 @@ reward −4 and duration 1.
 `tests/FiniteMarkovChainAudit.lean` checks that the executable import excludes
 the semantic leaf, examples and `Mathlib.MeasureTheory` modules. It inspects
 declarations owned by both library modules and all three example files,
-including private and generated ones. It rejects noncomputable declarations and nonstandard axiom dependencies,
-then replays safe declarations in a fresh environment containing only external
+including private and generated ones. The executable module and the examples
+must contain no noncomputable declaration. The analytic leaf may contain only
+the reviewed list in the audit, currently the measure `firstHitMeasure`,
+which is built from the computable coefficients `C.hit` and tied to `run` by
+`firstHitMeasure_singleton_eq_run`. The audit also rejects nonstandard axiom
+dependencies, then replays safe declarations in a fresh environment containing only external
 imports. Recursion helpers and constructor-index implementations must have a safe
 total definition in the same owner module. The audit checks Lean's compiler
 mapping for constructor indices and counts the generated helpers separately.

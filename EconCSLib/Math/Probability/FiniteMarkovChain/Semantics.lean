@@ -16,13 +16,14 @@ public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 
 The automatically checked finite-step absorption bound gives summable powers.
 First-hit probabilities are those of `Chain.run`, including their hit times
-(`firstHit_singleton_eq_run`). The resulting countable law on
+(`firstHitMeasure_singleton_eq_run`). The resulting countable law on
 `(hit index, terminal state)` has total mass one and integrable reward and
 time. Cramer's actual rational output is identified with these expectations.
 The checker is proved equivalent to survival tending to zero on every supplied
 nonterminal state. Informally, every nonterminal state is then transient; no
 theorem here states return probabilities. Analytic expressions occur only in
-statements and proofs; the module defines no noncomputable declaration.
+statements and proofs. The only noncomputable declaration is the measure
+`firstHitMeasure`, built from computable coefficients.
 
 ## References
 
@@ -42,9 +43,11 @@ variable {n m : ℕ} (C : Chain n m)
 local notation "Qr" => C.Q.map (Rat.castHom ℝ)
 local notation "Rr" => C.R.map (Rat.castHom ℝ)
 /-- The first-hit law from nonterminal start `i`, on pairs `(r, a)`: the chain
-reaches terminal state `a` after `r + 1` transitions. -/
-local notation "hitLaw[" i "]" => Measure.sum fun p : ℕ × Fin m =>
-  ENNReal.ofReal (C.hit (Prod.fst p) i (Prod.snd p) : ℝ) • Measure.dirac p
+reaches terminal state `a` after `r + 1` transitions [KS Ch. III]. Every atom is
+the computable coefficient `C.hit r i a` (`firstHitMeasure_singleton`), and
+`firstHitMeasure_singleton_eq_run` ties it to the finite executor. -/
+noncomputable def firstHitMeasure (i : Fin n) : Measure (ℕ × Fin m) :=
+  Measure.sum fun p => ENNReal.ofReal (C.hit p.1 i p.2 : ℝ) • Measure.dirac p
 
 private theorem norm_pow_bound {k : ℕ} {c : ℚ} (h : C.admissible k c = true) :
     ‖Qr ^ k‖ < 1 := by
@@ -68,7 +71,7 @@ private theorem summable_powers_of_block {A : Matrix (Fin n) (Fin n) ℝ}
     {k : ℕ} (hk : 0 < k) (hA : ‖A ^ k‖ < 1) : Summable (fun r : ℕ => A ^ r) := by
   let : NeZero k := ⟨Nat.ne_of_gt hk⟩
   rw [Finset.sum_indicator_mod k (fun r : ℕ => A ^ r)]
-  change Summable (fun r => (∑ a : ZMod k, {n : ℕ | (n : ZMod k) = a}.indicator _) r)
+  change Summable (fun r => (∑ a : ZMod k, {r : ℕ | (r : ZMod k) = a}.indicator _) r)
   simp only [Finset.sum_apply]
   apply summable_sum
   intro a _
@@ -87,7 +90,7 @@ private theorem summable_weighted_powers_of_block {A : Matrix (Fin n) (Fin n) �
     Summable (fun r : ℕ => (r + 1) • A ^ r) := by
   let : NeZero k := ⟨Nat.ne_of_gt hk⟩
   rw [Finset.sum_indicator_mod k (fun r : ℕ => (r + 1) • A ^ r)]
-  change Summable (fun r => (∑ a : ZMod k, {n : ℕ | (n : ZMod k) = a}.indicator _) r)
+  change Summable (fun r => (∑ a : ZMod k, {r : ℕ | (r : ZMod k) = a}.indicator _) r)
   simp only [Finset.sum_apply]
   apply summable_sum
   intro a _
@@ -183,9 +186,9 @@ private theorem summable_firstHit {k : ℕ} {c : ℚ} (h : C.admissible k c = tr
 
 /-- The first-hit law is a probability measure derived from the executed rows. -/
 theorem firstHit_probability {k : ℕ} {c : ℚ} (h : C.admissible k c = true) (i : Fin n) :
-    IsProbabilityMeasure (hitLaw[i]) := by
+    IsProbabilityMeasure (C.firstHitMeasure i) := by
   constructor
-  rw [Measure.sum_apply _ MeasurableSet.univ]
+  rw [firstHitMeasure, Measure.sum_apply _ MeasurableSet.univ]
   simp only [_root_.smul_apply, Measure.dirac_apply_of_mem (Set.mem_univ _), smul_eq_mul, mul_one]
   change (∑' p : ℕ × Fin m, ENNReal.ofReal (C.hit p.1 i p.2 : ℝ)) = 1
   have hs := C.summable_firstHit h i
@@ -220,19 +223,19 @@ private theorem summable_reward_norm {k : ℕ} {c : ℚ} (h : C.admissible k c =
 /-- Any terminal-state reward is integrable under the constructed first-hit law. -/
 theorem integrable_reward {k : ℕ} {c : ℚ} (h : C.admissible k c = true)
     (i : Fin n) (f : Fin m → ℝ) :
-    Integrable (fun p : ℕ × Fin m => f p.2) (hitLaw[i]) := by
+    Integrable (fun p : ℕ × Fin m => f p.2) (C.firstHitMeasure i) := by
   apply integrable_sum_dirac (fun _ => ENNReal.ofReal_ne_top)
   simpa only [ENNReal.toReal_ofReal (C.real_hit_nonneg _ _ _)] using C.summable_reward_norm h i f
 
 private theorem integral_reward_series {k : ℕ} {c : ℚ} (h : C.admissible k c = true)
     (i : Fin n) (f : Fin m → ℝ) :
-    (∫ p : ℕ × Fin m, f p.2 ∂(hitLaw[i])) =
+    (∫ p : ℕ × Fin m, f p.2 ∂(C.firstHitMeasure i)) =
       (((∑' r : ℕ, Qr ^ r) * Rr) *ᵥ f) i := by
   have hn := C.summable_reward_norm h i f
   have hs : Summable (fun p : ℕ × Fin m => (C.hit p.1 i p.2 : ℝ) * f p.2) := by
     apply Summable.of_norm
     simpa only [norm_mul, Real.norm_of_nonneg (C.real_hit_nonneg _ _ _)] using hn
-  rw [integral_sum_dirac_eq_tsum (fun _ => ENNReal.ofReal_ne_top) (by
+  rw [firstHitMeasure, integral_sum_dirac_eq_tsum (fun _ => ENNReal.ofReal_ne_top) (by
     simpa only [ENNReal.toReal_ofReal (C.real_hit_nonneg _ _ _)] using hn)]
   simp only [ENNReal.toReal_ofReal (C.real_hit_nonneg _ _ _), smul_eq_mul]
   rw [hs.tsum_prod]
@@ -256,17 +259,17 @@ private theorem summable_time {k : ℕ} {c : ℚ} (h : C.admissible k c = true) 
 
 /-- The actual hitting time, rather than just its formal Bellman residual, is integrable. -/
 theorem integrable_time {k : ℕ} {c : ℚ} (h : C.admissible k c = true) (i : Fin n) :
-    Integrable (fun p : ℕ × Fin m => ((p.1 + 1 : ℕ) : ℝ)) (hitLaw[i]) := by
+    Integrable (fun p : ℕ × Fin m => ((p.1 + 1 : ℕ) : ℝ)) (C.firstHitMeasure i) := by
   apply integrable_sum_dirac (fun _ => ENNReal.ofReal_ne_top)
   simpa only [ENNReal.toReal_ofReal (C.real_hit_nonneg _ _ _),
     Real.norm_of_nonneg (Nat.cast_nonneg _)] using C.summable_time h i
 
 private theorem integral_time_series {k : ℕ} {c : ℚ} (h : C.admissible k c = true)
     (i : Fin n) :
-    (∫ p : ℕ × Fin m, ((p.1 + 1 : ℕ) : ℝ) ∂(hitLaw[i])) =
+    (∫ p : ℕ × Fin m, ((p.1 + 1 : ℕ) : ℝ) ∂(C.firstHitMeasure i)) =
       ((∑' r : ℕ, Qr ^ r) *ᵥ (fun _ => 1)) i := by
   have hn := C.summable_time h i
-  rw [integral_sum_dirac_eq_tsum (fun _ => ENNReal.ofReal_ne_top) (by
+  rw [firstHitMeasure, integral_sum_dirac_eq_tsum (fun _ => ENNReal.ofReal_ne_top) (by
     simpa only [ENNReal.toReal_ofReal (C.real_hit_nonneg _ _ _),
       Real.norm_of_nonneg (Nat.cast_nonneg _)] using hn)]
   simp only [ENNReal.toReal_ofReal (C.real_hit_nonneg _ _ _), smul_eq_mul]
@@ -283,19 +286,19 @@ private theorem integral_time_series {k : ℕ} {c : ℚ} (h : C.admissible k c =
 
 /-- Every singleton of the analytic law has the coefficient identified by
 `run_firstHit`; the law preserves the first-hit time and terminal state jointly. -/
-theorem firstHit_singleton (i : Fin n) (r : ℕ) (a : Fin m) :
-    (hitLaw[i]) {(r, a)} =
+theorem firstHitMeasure_singleton (i : Fin n) (r : ℕ) (a : Fin m) :
+    (C.firstHitMeasure i) {(r, a)} =
         ENNReal.ofReal (C.hit r i a : ℝ) := Measure.sum_smul_dirac_singleton
 
 /-- The analytic first-hit law agrees with the finite executor on every hit
 that the horizon covers: the mass of `(r, a)` is the probability that
 `C.run horizon i` returns that first hit. -/
-theorem firstHit_singleton_eq_run {horizon r : ℕ} (hr : r < horizon) (i : Fin n)
+theorem firstHitMeasure_singleton_eq_run {horizon r : ℕ} (hr : r < horizon) (i : Fin n)
     (a : Fin m) :
-    (hitLaw[i]) {(r, a)} = ENNReal.ofReal
+    (C.firstHitMeasure i) {(r, a)} = ENNReal.ofReal
       ((C.run horizon i).expectRat (fun result =>
         if result = Sum.inr (r, a) then 1 else 0) : ℝ) := by
-  rw [C.firstHit_singleton, C.run_firstHit horizon r hr]
+  rw [C.firstHitMeasure_singleton, C.run_firstHit horizon r hr]
 
 /-- The actual executable solver succeeds under its checked absorption bound.
 Its two rational vectors are the unique Bellman solutions, and their casts
@@ -309,16 +312,14 @@ theorem solve_correct {k : ℕ} {c : ℚ} (h : C.admissible k c = true) :
       (∀ x, (1 - C.Q) *ᵥ x = C.R *ᵥ C.reward → x = v) ∧
       (∀ x, (1 - C.Q) *ᵥ x = (fun _ => 1) → x = t) ∧
       ∀ i : Fin n,
-        let μ := hitLaw[i]
-        IsProbabilityMeasure μ ∧
-        Integrable (fun p : ℕ × Fin m => (C.reward p.2 : ℝ)) μ ∧
-        Integrable (fun p : ℕ × Fin m => ((p.1 + 1 : ℕ) : ℝ)) μ ∧
-        (∫ p : ℕ × Fin m, (C.reward p.2 : ℝ) ∂μ) = (v i : ℝ) ∧
-        (∫ p : ℕ × Fin m, ((p.1 + 1 : ℕ) : ℝ) ∂μ) = (t i : ℝ) := by
+        IsProbabilityMeasure (C.firstHitMeasure i) ∧
+        Integrable (fun p : ℕ × Fin m => (C.reward p.2 : ℝ)) (C.firstHitMeasure i) ∧
+        Integrable (fun p : ℕ × Fin m => ((p.1 + 1 : ℕ) : ℝ)) (C.firstHitMeasure i) ∧
+        (∫ p : ℕ × Fin m, (C.reward p.2 : ℝ) ∂C.firstHitMeasure i) = (v i : ℝ) ∧
+        (∫ p : ℕ × Fin m, ((p.1 + 1 : ℕ) : ℝ) ∂C.firstHitMeasure i) = (t i : ℝ) := by
   obtain ⟨v, t, hs, ev, et, uv, ut⟩ := C.solve_spec h
   refine ⟨v, t, hs, ev, et, uv, ut, ?_⟩
   intro i
-  dsimp only
   refine ⟨C.firstHit_probability h i,
     C.integrable_reward h i (fun a => (C.reward a : ℝ)), C.integrable_time h i, ?_, ?_⟩
   · rw [C.integral_reward_series h i (fun a => (C.reward a : ℝ)), ← Matrix.mulVec_mulVec]
@@ -369,9 +370,9 @@ theorem autoCheck_failure_semantics (h : C.autoCheck = false) :
 
 /-- Full-domain absorption normalizes the joint first-hit law.
 Its singleton coefficients are those proved by `run_firstHit` and
-`firstHit_singleton`; the time coordinate `r` denotes duration `r+1`. -/
-theorem AbsorbsAll.firstHit_probability (h : C.AbsorbsAll) (i : Fin n) :
-    IsProbabilityMeasure (hitLaw[i]) :=
+`firstHitMeasure_singleton`; the time coordinate `r` denotes duration `r+1`. -/
+theorem AbsorbsAll.firstHit_probability {C : Chain n m} (h : C.AbsorbsAll) (i : Fin n) :
+    IsProbabilityMeasure (C.firstHitMeasure i) :=
   C.firstHit_probability (C.autoCheck_iff_absorbsAll.mpr h) i
 
 /-- The computed certificate guarantees actual success of `autoSolve`. Both
@@ -385,12 +386,11 @@ theorem autoSolve_correct (h : C.autoCheck = true) :
       (∀ x, (1 - C.Q) *ᵥ x = C.R *ᵥ C.reward → x = v) ∧
       (∀ x, (1 - C.Q) *ᵥ x = (fun _ => 1) → x = t) ∧
       ∀ i : Fin n,
-        let μ := hitLaw[i]
-        IsProbabilityMeasure μ ∧
-        Integrable (fun p : ℕ × Fin m => (C.reward p.2 : ℝ)) μ ∧
-        Integrable (fun p : ℕ × Fin m => ((p.1 + 1 : ℕ) : ℝ)) μ ∧
-        (∫ p : ℕ × Fin m, (C.reward p.2 : ℝ) ∂μ) = (v i : ℝ) ∧
-        (∫ p : ℕ × Fin m, ((p.1 + 1 : ℕ) : ℝ) ∂μ) = (t i : ℝ) :=
+        IsProbabilityMeasure (C.firstHitMeasure i) ∧
+        Integrable (fun p : ℕ × Fin m => (C.reward p.2 : ℝ)) (C.firstHitMeasure i) ∧
+        Integrable (fun p : ℕ × Fin m => ((p.1 + 1 : ℕ) : ℝ)) (C.firstHitMeasure i) ∧
+        (∫ p : ℕ × Fin m, (C.reward p.2 : ℝ) ∂C.firstHitMeasure i) = (v i : ℝ) ∧
+        (∫ p : ℕ × Fin m, ((p.1 + 1 : ℕ) : ℝ) ∂C.firstHitMeasure i) = (t i : ℝ) :=
   C.solve_correct h
 
 /-- Success of the actual automatic solver is equivalent to full-domain
@@ -402,9 +402,8 @@ private theorem solve_integrals_of_admissible {k : ℕ} {c : ℚ}
     (h : C.admissible k c = true) (i : Fin n) (value duration : ℚ)
     (result : (C.solve k c).map (fun vt => (vt.1 (.inl i), vt.2 (.inl i))) =
       .ok (value, duration)) :
-    let μ := hitLaw[i]
-    (∫ p : ℕ × Fin m, (C.reward p.2 : ℝ) ∂μ) = (value : ℝ) ∧
-      (∫ p : ℕ × Fin m, ((p.1 + 1 : ℕ) : ℝ) ∂μ) = (duration : ℝ) := by
+    (∫ p : ℕ × Fin m, (C.reward p.2 : ℝ) ∂C.firstHitMeasure i) = (value : ℝ) ∧
+      (∫ p : ℕ × Fin m, ((p.1 + 1 : ℕ) : ℝ) ∂C.firstHitMeasure i) = (duration : ℝ) := by
   obtain ⟨v, t, hs, _, _, _, _, hsemantic⟩ := C.solve_correct h
   have hv : v i = value ∧ t i = duration := by
     rw [hs] at result
@@ -418,9 +417,8 @@ the two first-hit integrals. Success itself certifies the supplied bound. -/
 theorem solve_integrals {k : ℕ} {c : ℚ} (i : Fin n) (value duration : ℚ)
     (result : (C.solve k c).map (fun s =>
       (expectedReward s (.inl i), expectedDuration s (.inl i))) = .ok (value, duration)) :
-    let μ := hitLaw[i]
-    (∫ p : ℕ × Fin m, (C.reward p.2 : ℝ) ∂μ) = (value : ℝ) ∧
-      (∫ p : ℕ × Fin m, ((p.1 + 1 : ℕ) : ℝ) ∂μ) = (duration : ℝ) := by
+    (∫ p : ℕ × Fin m, (C.reward p.2 : ℝ) ∂C.firstHitMeasure i) = (value : ℝ) ∧
+      (∫ p : ℕ × Fin m, ((p.1 + 1 : ℕ) : ℝ) ∂C.firstHitMeasure i) = (duration : ℝ) := by
   cases h : C.admissible k c with
   | false => simp [solve, h, Except.map] at result
   | true => exact C.solve_integrals_of_admissible h i value duration result
@@ -430,9 +428,8 @@ The successful observation itself certifies the automatic check. -/
 theorem autoSolve_integrals (i : Fin n) (value duration : ℚ)
     (result : C.autoSolve.map (fun vt => (vt.1 (.inl i), vt.2 (.inl i))) =
       .ok (value, duration)) :
-    let μ := hitLaw[i]
-    (∫ p : ℕ × Fin m, (C.reward p.2 : ℝ) ∂μ) = (value : ℝ) ∧
-      (∫ p : ℕ × Fin m, ((p.1 + 1 : ℕ) : ℝ) ∂μ) = (duration : ℝ) :=
+    (∫ p : ℕ × Fin m, (C.reward p.2 : ℝ) ∂C.firstHitMeasure i) = (value : ℝ) ∧
+      (∫ p : ℕ × Fin m, ((p.1 + 1 : ℕ) : ℝ) ∂C.firstHitMeasure i) = (duration : ℝ) :=
   C.solve_integrals (k := n + 1) (c := C.autoBound) i value duration result
 
 end FiniteMarkovChain.Chain

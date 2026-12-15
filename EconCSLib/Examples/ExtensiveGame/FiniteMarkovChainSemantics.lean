@@ -25,8 +25,7 @@ open _root_.FiniteMarkovChain _root_.FiniteMarkovChain.Chain Matrix MeasureTheor
 from the automatic solver without a caller-supplied block bound. -/
 theorem geometric_autoExpectations :
     let C := Regression.geometric
-    let μ := Measure.sum fun p : ℕ × Fin 1 =>
-      ENNReal.ofReal (C.hit p.1 0 p.2 : ℝ) • Measure.dirac p
+    let μ := C.firstHitMeasure 0
     (∫ p : ℕ × Fin 1, (C.reward p.2 : ℝ) ∂μ) = 7 ∧
       (∫ p : ℕ × Fin 1, ((p.1 + 1 : ℕ) : ℝ) ∂μ) = 2 := by
   simpa using Regression.geometric.autoSolve_integrals 0 7 2 Regression.geometric_autoResult
@@ -35,8 +34,7 @@ theorem geometric_autoExpectations :
 the mean actual duration is two. -/
 theorem twoRewards_autoExpectations :
     let C := Regression.twoRewards
-    let μ := Measure.sum fun p : ℕ × Fin 2 =>
-      ENNReal.ofReal (C.hit p.1 0 p.2 : ℝ) • Measure.dirac p
+    let μ := C.firstHitMeasure 0
     (∫ p : ℕ × Fin 2, (C.reward p.2 : ℝ) ∂μ) = 1 ∧
       (∫ p : ℕ × Fin 2, ((p.1 + 1 : ℕ) : ℝ) ∂μ) = 2 := by
   simpa using Regression.twoRewards.autoSolve_integrals 0 1 2 Regression.twoRewards_autoResult
@@ -45,8 +43,7 @@ theorem twoRewards_autoExpectations :
 `solve_integrals` needs no separate proof of the automatic check. -/
 theorem delayed_autoExpectations :
     let C := Regression.delayed
-    let μ := Measure.sum fun p : ℕ × Fin 1 =>
-      ENNReal.ofReal (C.hit p.1 0 p.2 : ℝ) • Measure.dirac p
+    let μ := C.firstHitMeasure 0
     (∫ p : ℕ × Fin 1, (C.reward p.2 : ℝ) ∂μ) = 7 ∧
       (∫ p : ℕ × Fin 1, ((p.1 + 1 : ℕ) : ℝ) ∂μ) = 3 := by
   simpa using Regression.delayed.solve_integrals 0 7 3 Regression.delayed_autoResult
@@ -70,8 +67,7 @@ theorem closedClass_absorption_boundary :
 one-step absorption really has value seven and expected hitting time three. -/
 theorem delayed_expectations :
     let C := Regression.delayed
-    let μ := Measure.sum fun p : ℕ × Fin 1 =>
-      ENNReal.ofReal (C.hit p.1 0 p.2 : ℝ) • Measure.dirac p
+    let μ := C.firstHitMeasure 0
     (∫ p : ℕ × Fin 1, (C.reward p.2 : ℝ) ∂μ) = 7 ∧
       (∫ p : ℕ × Fin 1, ((p.1 + 1 : ℕ) : ℝ) ∂μ) = 3 := by
   simpa using Regression.delayed.solve_integrals (k := 2) (c := 1 / 2)

@@ -62,6 +62,11 @@ section MultipleStates
 #guard (twoStage.run 1 0).mass (.inl 1) = 1
 #guard (twoStage.run 2 0).mass (.inr (1, 0)) = 1 / 4
 #guard (twoStage.run 2 0).mass (.inr (1, 1)) = 1 / 4
+#guard branching.autoCheck
+#guard branching.autoSolve.map (fun vt => (vt.1 (.inl 0), vt.2 (.inl 0))) = .ok (2, 3 / 2)
+#guard branching.autoSolve.map (fun vt => (vt.1 (.inl 1), vt.2 (.inl 1))) = .ok (6, 1)
+#guard (branching.run 2 0).mass (.inr (0, 0)) = 1 / 2
+#guard (branching.run 2 0).mass (.inr (1, 1)) = 1 / 2
 #guard cyclic.autoCheck
 #guard cyclic.autoSolve.map (fun vt => (vt.1 (.inl 0), vt.2 (.inl 0))) = .ok (5, 4)
 #guard cyclic.autoSolve.map (fun vt => (vt.1 (.inl 1), vt.2 (.inl 1))) = .ok (5, 3)
