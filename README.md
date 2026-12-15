@@ -153,7 +153,7 @@ Alphabetical by surname:
 
 * [Bei Xiaohui](https://github.com/xbei) (NTU)
 * Fu Hongfei
-* [Ma Jiajun](https://github.com/jiajunma) (XMUM)
+* [Ma Jiajun](https://github.com/jiajunma) (XMU)
 * [Jing Zhan](https://github.com/zhanquen) (SJTU)
 
 ## Contributors
