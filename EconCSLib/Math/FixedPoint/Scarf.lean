@@ -328,7 +328,7 @@ omit [Inhabited T] [DecidableEq T] [DecidableEq I] in
 lemma outsidedoor_is_singleton (h : IST.isOutsideDoor τ D) : τ = Finset.empty ∧ ∃ i, D = {i} := by
   obtain ⟨h1, hτ⟩ := h; subst hτ
   obtain ⟨_, hcard⟩ := h1
-  have h4 : D.card = 1 := by simpa using hcard
+  have h4 : D.card = 1 := by rw [hcard]; rfl
   exact ⟨rfl, Finset.card_eq_one.1 h4⟩
 
 
