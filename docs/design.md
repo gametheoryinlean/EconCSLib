@@ -77,8 +77,8 @@ it by bridge lemmas. Each is listed in
 [`scripts/noncomputable_allowlist.json`](../scripts/noncomputable_allowlist.json)
 with its `declaration`, `reason` and `bridge_lemmas`.
 `scripts/check_noncomputable.py` checks the list against the elaborated Lean
-environment. Declarations that predate the policy are marked `baseline` and
-may only be removed. See the computability policy in
+environment. Exceptions for declarations that predate the policy are marked
+`baseline`; that set may only shrink. See the computability policy in
 [`AGENTS.md`](../AGENTS.md) for the scope and the exact rules.
 
 ## Source Layout

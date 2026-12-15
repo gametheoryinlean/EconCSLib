@@ -131,12 +131,25 @@ game-theory examples. Within it:
   - `declaration`: the full Lean name;
   - `reason`: why it cannot be computable, such as a measure, a real-valued
     indicator or classical choice, and which computable data it is built from;
-  - `bridge_lemmas`: theorems tying it to the computable layer. Each must
-    exist.
+  - `bridge_lemmas`: at least one theorem tying it to the computable layer.
 - Computable declarations get no entry. Remove an entry when its declaration
   is deleted or becomes computable.
-- Entries with `"reason": "baseline"` record declarations that predate this
-  policy. They may only be removed. Do not add new baseline entries.
+- Entries with `"reason": "baseline"` are exceptions for declarations that
+  predate this policy and may list no bridge theorem. The set of baseline
+  entries may only shrink, and so may the per-file counts in
+  `legacy_noncomputable_sections`.
+- Every top-level library directory and every example must be either
+  included in or excluded from the scope.
+
+CI checks the elaborated noncomputability of every scoped declaration, the
+shape of each entry, that every bridge lemma exists and is a theorem, and the
+`noncomputable section` commands outside comments and strings. Against the
+pull-request base, or the previous commit on `main`, it rejects any
+weakening: new baseline entries or legacy sections, executable modules
+removed, or a narrower scope. A maintainer who intends such a change adds the
+`computability-policy-change` label and re-runs the job. Reviewers judge
+whether each reason is sound, whether the declaration belongs in an analytic
+module, and whether the bridge theorems say something useful.
 
 ## Knowledge Blueprint
 

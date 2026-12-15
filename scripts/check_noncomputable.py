@@ -4,24 +4,32 @@
 The allowlist ``scripts/noncomputable_allowlist.json`` covers the modules
 selected by its ``scope``. Every noncomputable declaration owned by a scoped
 module needs exactly one entry, and every entry must name a declaration that
-is currently noncomputable. An entry has three fields:
+is currently noncomputable in a scoped module. An entry has three fields:
 
 * ``declaration``: the full Lean name;
 * ``reason``: why the declaration cannot be computable and which computable
   data it is built from;
-* ``bridge_lemmas``: theorems tying it to the computable layer. Each name
-  must exist in the Lean environment.
+* ``bridge_lemmas``: theorems tying it to the computable layer. A reviewed
+  entry needs at least one, and each must be a theorem in the environment.
 
 Entries whose reason is ``"baseline"`` record declarations that predate the
-rule. They may omit bridge lemmas, and with ``--base-ref`` the checker rejects
-baseline entries that the base revision did not have, so the baseline only
-shrinks. Modules listed in ``executable_modules`` may own no noncomputable
-declaration at all. New files do not use ``noncomputable section``; the files
-that still do are listed in ``legacy_noncomputable_sections``.
+policy and may have no bridge lemmas. Modules listed in ``executable_modules``
+may own no noncomputable declaration. ``legacy_noncomputable_sections``
+counts, per file, the ``noncomputable section`` commands that predate the
+policy; no other file or command may use one. Every child of a module in
+``scope.classified_roots`` must be included or excluded explicitly.
+
+Names are matched inside Lean, so the checker never relies on how Lean
+prints them. With ``--base-ref`` the configuration at that revision bounds the
+current one: new baseline entries, more legacy sections, fewer executable
+modules or a narrower scope fail unless ``--allow-policy-relaxation`` is
+given. An unresolvable revision fails; an allowlist absent at a resolvable
+revision is the initial adoption and is reported as such.
 
 Declarations are found with ``Lean.isNoncomputable`` on the elaborated
 environment, so declarations made noncomputable by an enclosing section are
-seen as well.
+seen as well. Human review still judges whether a reason is sound and whether
+the bridge theorems are mathematically relevant.
 """
 
 from __future__ import annotations
@@ -32,17 +40,90 @@ import re
 import subprocess
 import sys
 import tempfile
+from dataclasses import dataclass, field
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ALLOWLIST = Path("scripts/noncomputable_allowlist.json")
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 ENTRY_FIELDS = {"declaration", "reason", "bridge_lemmas"}
+TOP_FIELDS = {"schema", "scope", "executable_modules",
+              "legacy_noncomputable_sections", "declarations"}
+SCOPE_FIELDS = {"include", "exclude", "classified_roots"}
 BASELINE_REASON = "baseline"
-NONCOMPUTABLE_MARKER = "__NONCOMPUTABLE__"
-MISSING_MARKER = "__MISSING_CONSTANT__"
-SECTION_RE = re.compile(r"^\s*noncomputable\s+section\b", re.MULTILINE)
+NAME_RE = re.compile(r"[^\s.«»`\"\\]+(\.[^\s.«»`\"\\]+)*")
+SECTION_RE = re.compile(r"(?<![\w.'])noncomputable\s+section(?![\w'])")
+MARKER = "__NONCOMPUTABLE_AUDIT__"
 
+
+# Configuration ---------------------------------------------------------------
+
+def is_name(value: object) -> bool:
+    return isinstance(value, str) and NAME_RE.fullmatch(value) is not None
+
+
+def name_list_errors(value: object, where: str) -> list[str]:
+    if not isinstance(value, list):
+        return [f"{where}: must be a list"]
+    errors = [f"{where}: {x!r} is not a Lean name" for x in value if not is_name(x)]
+    if len({x for x in value if isinstance(x, str)}) != len(value):
+        errors.append(f"{where}: duplicate items")
+    return errors
+
+
+def entry_errors(entries: list) -> list[str]:
+    errors = []
+    seen: set[str] = set()
+    for index, entry in enumerate(entries):
+        where = f"entry {index}"
+        if not isinstance(entry, dict) or set(entry) != ENTRY_FIELDS:
+            errors.append(f"{where}: fields must be exactly {sorted(ENTRY_FIELDS)}")
+            continue
+        name, reason, lemmas = entry["declaration"], entry["reason"], entry["bridge_lemmas"]
+        if not is_name(name):
+            errors.append(f"{where}: declaration {name!r} is not a Lean name")
+            continue
+        where = name
+        if name in seen:
+            errors.append(f"{where}: duplicate entry")
+        seen.add(name)
+        if not isinstance(reason, str) or not reason.strip():
+            errors.append(f"{where}: reason must be a nonempty string")
+            continue
+        lemma_errors = name_list_errors(lemmas, f"{where}: bridge_lemmas")
+        errors += lemma_errors
+        if not lemma_errors and reason != BASELINE_REASON and not lemmas:
+            errors.append(f"{where}: a reviewed entry needs at least one bridge lemma")
+    return errors
+
+
+def structure_errors(payload: object) -> list[str]:
+    """Validate the whole file before Lean is consulted."""
+
+    if not isinstance(payload, dict):
+        return ["allowlist: top level must be an object"]
+    errors = []
+    if set(payload) != TOP_FIELDS:
+        return [f"allowlist: fields must be exactly {sorted(TOP_FIELDS)}"]
+    if payload["schema"] != SCHEMA_VERSION:
+        errors.append(f"allowlist: schema must be {SCHEMA_VERSION}")
+    scope = payload["scope"]
+    if not isinstance(scope, dict) or set(scope) != SCOPE_FIELDS:
+        errors.append(f"scope: fields must be exactly {sorted(SCOPE_FIELDS)}")
+    else:
+        for key in sorted(SCOPE_FIELDS):
+            errors += name_list_errors(scope[key], f"scope.{key}")
+    errors += name_list_errors(payload["executable_modules"], "executable_modules")
+    legacy = payload["legacy_noncomputable_sections"]
+    if not isinstance(legacy, dict) or not all(
+            k.endswith(".lean") and type(v) is int and v > 0 for k, v in legacy.items()):
+        errors.append("legacy_noncomputable_sections: must map .lean paths to positive counts")
+    if not isinstance(payload["declarations"], list):
+        return errors + ["declarations: must be a list"]
+    return errors + entry_errors(payload["declarations"])
+
+
+# Sources ---------------------------------------------------------------------
 
 def module_name(path: Path) -> str:
     return ".".join(path.relative_to(ROOT).with_suffix("").parts)
@@ -52,77 +133,190 @@ def has_prefix(module: str, prefix: str) -> bool:
     return module == prefix or module.startswith(prefix + ".")
 
 
-def scoped_paths(scope: dict) -> list[Path]:
-    """Return the Lean sources whose modules the scope selects."""
-
-    paths = []
-    for path in sorted((ROOT / "EconCSLib").rglob("*.lean")):
-        module = module_name(path)
-        if any(has_prefix(module, p) for p in scope["include"]) and not any(
-            has_prefix(module, p) for p in scope.get("exclude", [])
-        ):
-            paths.append(path)
-    return paths
+def in_scope(module: str, scope: dict) -> bool:
+    return any(has_prefix(module, p) for p in scope["include"]) and not any(
+        has_prefix(module, p) for p in scope["exclude"])
 
 
-def run(command: list[str]) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
-        command, cwd=ROOT, check=False, text=True,
-        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-    )
+def classification_errors(modules: list[str], scope: dict) -> list[str]:
+    """Every child of a classified root must be included, excluded or a root."""
+
+    covered = scope["include"] + scope["exclude"]
+    errors = []
+    for root in scope["classified_roots"]:
+        depth = root.count(".") + 2
+        children = {".".join(m.split(".")[:depth]) for m in modules if m.startswith(root + ".")}
+        for child in sorted(children):
+            if child not in scope["classified_roots"] and not any(
+                    has_prefix(child, p) for p in covered):
+                errors.append(f"{child}: not classified; add it to scope.include or scope.exclude")
+    return errors
 
 
-def render_query(modules: list[str], constants: list[str]) -> str:
-    """Lean source printing scoped noncomputable declarations and missing names."""
+def code_text(source: str) -> str:
+    """Return Lean source with comments and string and character literals blanked."""
+
+    out: list[str] = []
+    i, n, depth = 0, len(source), 0
+    while i < n:
+        if depth:
+            if source.startswith("/-", i):
+                depth, i = depth + 1, i + 2
+            elif source.startswith("-/", i):
+                depth, i = depth - 1, i + 2
+                if not depth:
+                    out.append(" ")
+            else:
+                out.append("\n" if source[i] == "\n" else " ")
+                i += 1
+        elif source.startswith("/-", i):
+            depth, i = 1, i + 2
+        elif source.startswith("--", i):
+            end = source.find("\n", i)
+            i = n if end < 0 else end
+        elif source[i] == '"':
+            i += 1
+            while i < n and source[i] != '"':
+                i += 2 if source[i] == "\\" else 1
+            i += 1
+            out.append(" ")
+        elif source[i] == "'" and not (out and (out[-1].isalnum() or out[-1] in "_'!?")):
+            match = re.match(r"'(?:\\[^']*|[^'\\])'", source[i:])
+            i += match.end() if match else 1
+            out.append(" ")
+        else:
+            out.append(source[i])
+            i += 1
+    return "".join(out)
+
+
+def count_sections(source: str) -> int:
+    return len(SECTION_RE.findall(code_text(source)))
+
+
+# Lean query ------------------------------------------------------------------
+
+@dataclass
+class QueryResult:
+    """Unlisted declarations by name, and one record per entry and bridge."""
+
+    unlisted: dict[str, str] = field(default_factory=dict)
+    entries: list[tuple[str, str]] = field(default_factory=list)
+    bridges: list[str] = field(default_factory=list)
+
+
+def lean_strings(values: list[str]) -> str:
+    return ",\n    ".join(json.dumps(v, ensure_ascii=False) for v in values)
+
+
+def render_query(modules: list[str], entries: list[str], bridges: list[str]) -> str:
+    """Lean source that reports entries and bridges by index, not by printed name."""
 
     imports = "\n".join(f"import {m}" for m in modules)
-    scoped = ",\n    ".join(f"`{m}" for m in modules)
-    names = ",\n    ".join(f"`{c}" for c in constants) if constants else ""
     return f"""{imports}
 import Lean.Elab.Command
 
 open Lean Elab Command
 
+private def parseAuditName (s : String) : Name :=
+  (s.splitOn ".").foldl (init := .anonymous) fun n c =>
+    if !c.isEmpty && c.all Char.isDigit then .num n c.toNat! else .str n c
+
 elab "#check_noncomputable_allowlist" : command => do
   let env ← getEnv
-  let scopedModules : Array Name := #[
-    {scoped}
+  let scopedNames : Array String := #[
+    {lean_strings(modules)}
   ]
+  let entries : Array String := #[
+    {lean_strings(entries)}
+  ]
+  let bridges : Array String := #[
+    {lean_strings(bridges)}
+  ]
+  let scopedModules := scopedNames.map parseAuditName
+  let listed : NameSet := entries.foldl (fun s e => s.insert (parseAuditName e)) {{}}
+  let owner? (n : Name) : Option Name :=
+    (env.getModuleIdxFor? n).map fun i => (env.header.modules[i]!).module
+  let mut unlisted := 0
   for (declaration, _) in env.constants.toList do
-    if Lean.isNoncomputable env declaration then
-      if let some index := env.getModuleIdxFor? declaration then
-        let owner := (env.header.modules[index]!).module
+    if Lean.isNoncomputable env declaration && !listed.contains declaration then
+      if let some owner := owner? declaration then
         if scopedModules.contains owner then
-          liftIO <| IO.println s!"{NONCOMPUTABLE_MARKER}\\t{{owner}}\\t{{declaration}}"
-  let required : Array Name := #[
-    {names}
-  ]
-  for name in required do
-    unless env.contains name do
-      liftIO <| IO.println s!"{MISSING_MARKER}\\t{{name}}"
+          unlisted := unlisted + 1
+          liftIO <| IO.println s!"{MARKER}\\tunlisted\\t{{owner}}\\t{{declaration}}"
+  let mut i := 0
+  for entry in entries do
+    let n := parseAuditName entry
+    let status :=
+      if !env.contains n then "absent\\t-"
+      else if !Lean.isNoncomputable env n then "computable\\t-"
+      else match owner? n with
+        | none => "external\\t-"
+        | some owner =>
+            if scopedModules.contains owner then s!"noncomputable\\t{{owner}}"
+            else s!"out_of_scope\\t{{owner}}"
+    liftIO <| IO.println s!"{MARKER}\\tentry\\t{{i}}\\t{{status}}"
+    i := i + 1
+  i := 0
+  for bridge in bridges do
+    let kind := match env.find? (parseAuditName bridge) with
+      | none => "missing"
+      | some (.thmInfo _) => "theorem"
+      | some _ => "not_theorem"
+    liftIO <| IO.println s!"{MARKER}\\tbridge\\t{{i}}\\t{{kind}}"
+    i := i + 1
+  liftIO <| IO.println s!"{MARKER}\\tdone\\t{{entries.size}}\\t{{bridges.size}}\\t{{unlisted}}"
 
 #check_noncomputable_allowlist
 """
 
 
-def query(modules: list[str], constants: list[str], build: bool) -> tuple[dict[str, str], set[str]]:
-    """Return scoped noncomputable declarations with owners, and missing names."""
+def parse_query(output: str, entries: int, bridges: int) -> QueryResult:
+    """Parse the audit records and insist that every expected record arrived."""
+
+    result = QueryResult()
+    done = None
+    for line in output.splitlines():
+        if not line.startswith(MARKER + "\t"):
+            continue
+        fields = line.split("\t")[1:]
+        kind = fields[0]
+        if kind == "unlisted" and len(fields) == 3 and fields[2] not in result.unlisted:
+            result.unlisted[fields[2]] = fields[1]
+        elif kind == "entry" and len(fields) == 4 and fields[1] == str(len(result.entries)):
+            result.entries.append((fields[2], fields[3]))
+        elif kind == "bridge" and len(fields) == 3 and fields[1] == str(len(result.bridges)):
+            result.bridges.append(fields[2])
+        elif kind == "done" and len(fields) == 4 and done is None:
+            done = tuple(int(x) for x in fields[1:])
+        else:
+            raise ValueError(f"malformed audit record {line!r}")
+    expected = (entries, bridges, len(result.unlisted))
+    if done != expected or len(result.entries) != entries or len(result.bridges) != bridges:
+        raise ValueError(f"incomplete audit output: completion record {done}, expected {expected}")
+    return result
+
+
+def run(command: list[str]) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(command, cwd=ROOT, check=False, text=True,
+                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+
+
+def query(modules: list[str], entries: list[str], bridges: list[str],
+          build: bool) -> QueryResult:
+    """Build the scoped modules, then query the elaborated environment."""
 
     command = ["lake", "build", *modules] if build else ["lake", "--no-build", "build", *modules]
     result = run(command)
     if result.returncode != 0:
         print(result.stdout, end="", file=sys.stderr)
-        raise SystemExit(
-            "error: could not build the scoped modules" if build
-            else "error: stale or missing build artifacts; rerun without --skip-build"
-        )
+        raise SystemExit("error: could not build the scoped modules" if build else
+                         "error: stale or missing build artifacts; rerun without --skip-build")
     path = None
     try:
-        with tempfile.NamedTemporaryFile(
-            "w", encoding="utf-8", prefix="NoncomputableQuery_", suffix=".lean",
-            dir=ROOT, delete=False,
-        ) as handle:
-            handle.write(render_query(modules, constants))
+        with tempfile.NamedTemporaryFile("w", encoding="utf-8", prefix="NoncomputableQuery_",
+                                         suffix=".lean", dir=ROOT, delete=False) as handle:
+            handle.write(render_query(modules, entries, bridges))
             path = Path(handle.name)
         result = run(["lake", "env", "lean", str(path)])
     finally:
@@ -131,140 +325,171 @@ def query(modules: list[str], constants: list[str], build: bool) -> tuple[dict[s
     if result.returncode != 0:
         print(result.stdout, end="", file=sys.stderr)
         raise SystemExit("error: the Lean environment query failed")
-    owners: dict[str, str] = {}
-    missing: set[str] = set()
-    for line in result.stdout.splitlines():
-        fields = line.split("\t")
-        if fields[0] == NONCOMPUTABLE_MARKER and len(fields) == 3:
-            owners[fields[2]] = fields[1]
-        elif fields[0] == MISSING_MARKER and len(fields) == 2:
-            missing.add(fields[1])
-    return owners, missing
+    try:
+        return parse_query(result.stdout, len(entries), len(bridges))
+    except ValueError as error:
+        raise SystemExit(f"error: {error}")
 
 
-def entry_errors(entries: list) -> list[str]:
-    """Check the shape of every entry without consulting Lean."""
+# Comparison ------------------------------------------------------------------
 
-    errors = []
-    seen: set[str] = set()
-    for index, entry in enumerate(entries):
-        where = f"entry {index}"
-        if not isinstance(entry, dict) or set(entry) != ENTRY_FIELDS:
-            errors.append(f"{where}: fields must be exactly {sorted(ENTRY_FIELDS)}")
-            continue
-        name, reason, lemmas = entry["declaration"], entry["reason"], entry["bridge_lemmas"]
-        if not isinstance(name, str) or not name:
-            errors.append(f"{where}: declaration must be a nonempty string")
-            continue
-        where = name
-        if name in seen:
-            errors.append(f"{where}: duplicate entry")
-        seen.add(name)
-        if not isinstance(reason, str) or not reason.strip():
-            errors.append(f"{where}: reason must be a nonempty string")
-        if not isinstance(lemmas, list) or not all(isinstance(x, str) and x for x in lemmas):
-            errors.append(f"{where}: bridge_lemmas must be a list of names")
-        elif reason != BASELINE_REASON and not lemmas:
-            errors.append(f"{where}: a reviewed entry needs at least one bridge lemma")
-    return errors
+def bridge_names(payload: dict) -> list[str]:
+    return sorted({x for e in payload["declarations"] for x in e["bridge_lemmas"]})
 
 
 def baseline_names(payload: dict) -> set[str]:
-    return {
-        e["declaration"] for e in payload.get("declarations", [])
-        if isinstance(e, dict) and e.get("reason") == BASELINE_REASON
-    }
+    return {e["declaration"] for e in payload["declarations"] if e["reason"] == BASELINE_REASON}
 
 
-def base_payload(ref: str) -> dict | None:
-    result = run(["git", "show", f"{ref}:{ALLOWLIST.as_posix()}"])
-    if result.returncode != 0:
-        return None
-    return json.loads(result.stdout)
+def relaxations(payload: dict, base: dict) -> list[str]:
+    """Ways in which the current policy is weaker than the one at the base."""
+
+    found = [f"{name}: new baseline entry; give a reason and bridge lemmas"
+             for name in sorted(baseline_names(payload) - baseline_names(base))]
+    old = base["legacy_noncomputable_sections"]
+    for path, count in sorted(payload["legacy_noncomputable_sections"].items()):
+        if count > old.get(path, 0):
+            found.append(f"{path}: legacy `noncomputable section` count grew to {count}")
+    for module in sorted(set(base["executable_modules"]) - set(payload["executable_modules"])):
+        found.append(f"{module}: removed from executable_modules")
+    for key in ("include", "classified_roots"):
+        for prefix in sorted(set(base["scope"][key]) - set(payload["scope"][key])):
+            found.append(f"{prefix}: removed from scope.{key}")
+    for prefix in sorted(set(payload["scope"]["exclude"]) - set(base["scope"]["exclude"])):
+        found.append(f"{prefix}: added to scope.exclude")
+    return found
 
 
-def valid_entries(entries: list) -> list[dict]:
-    return [e for e in entries if isinstance(e, dict) and set(e) == ENTRY_FIELDS
-            and isinstance(e["declaration"], str) and isinstance(e["bridge_lemmas"], list)]
+def check(payload: dict, all_modules: list[str], sections: dict[str, int],
+          result: QueryResult) -> list[str]:
+    """Compare a well-formed allowlist with the sources and the environment.
 
-
-def bridge_lemma_names(entries: list) -> list[str]:
-    return sorted({x for e in valid_entries(entries) for x in e["bridge_lemmas"]
-                   if isinstance(x, str) and x})
-
-
-def check(payload: dict, modules: list[str], sections: set[str],
-          owners: dict[str, str], missing: set[str], base: dict | None) -> list[str]:
-    """Compare the allowlist with what the sources and the environment contain.
-
-    ``sections`` are the scoped files using ``noncomputable section``,
-    ``owners`` maps each scoped noncomputable declaration to its module,
-    ``missing`` holds the bridge lemmas absent from the environment, and
-    ``base`` is the allowlist at the base revision, if any.
+    ``all_modules`` lists every library module, ``sections`` counts the
+    ``noncomputable section`` commands of each scoped file, and ``result`` is
+    the Lean query for the scoped modules.
     """
 
-    entries = payload["declarations"]
-    errors = entry_errors(entries)
-    executable = set(payload.get("executable_modules", []))
-    for module in sorted(executable - set(modules)):
+    scope = payload["scope"]
+    errors = classification_errors(all_modules, scope)
+    scoped = {m for m in all_modules if in_scope(m, scope)}
+    executable = set(payload["executable_modules"])
+    for module in sorted(executable - scoped):
         errors.append(f"{module}: listed as executable but not a scoped module")
 
-    legacy = set(payload.get("legacy_noncomputable_sections", []))
-    for path in sorted(sections - legacy):
-        errors.append(f"{path}: new `noncomputable section`; mark declarations individually")
-    for path in sorted(legacy - sections):
-        errors.append(f"{path}: no longer uses `noncomputable section`; remove it from the list")
+    legacy = payload["legacy_noncomputable_sections"]
+    for path in sorted(set(sections) | set(legacy)):
+        found, allowed = sections.get(path, 0), legacy.get(path, 0)
+        if found > allowed:
+            errors.append(f"{path}: {found} `noncomputable section` commands, {allowed} allowed; "
+                          "mark declarations individually")
+        elif found < allowed:
+            errors.append(f"{path}: {found} `noncomputable section` commands, {allowed} listed; "
+                          "lower the legacy count")
 
-    valid = valid_entries(entries)
-    listed = {e["declaration"] for e in valid}
-    for name in sorted(set(owners) - listed):
-        errors.append(f"{name} ({owners[name]}): noncomputable but not in the allowlist")
-    for name in sorted(listed - set(owners)):
-        errors.append(f"{name}: listed but not a noncomputable declaration of a scoped module")
-    for name, owner in sorted(owners.items()):
-        if owner in executable:
+    for name, owner in sorted(result.unlisted.items()):
+        errors.append(f"{name} ({owner}): noncomputable but not in the allowlist")
+    for entry, (status, owner) in zip(payload["declarations"], result.entries, strict=True):
+        name = entry["declaration"]
+        if status != "noncomputable":
+            where = f" ({owner})" if owner != "-" else ""
+            errors.append(f"{name}: listed but {status.replace('_', ' ')}{where}; remove the entry")
+        elif owner in executable:
             errors.append(f"{name}: executable module {owner} must stay computable")
-    for entry in valid:
+    kinds = dict(zip(bridge_names(payload), result.bridges, strict=True))
+    for entry in payload["declarations"]:
         for lemma in entry["bridge_lemmas"]:
-            if lemma in missing:
+            if kinds[lemma] == "missing":
                 errors.append(f"{entry['declaration']}: bridge lemma {lemma} does not exist")
-
-    if base is not None:
-        for name in sorted(baseline_names(payload) - baseline_names(base)):
-            errors.append(f"{name}: new baseline entry; give a reason and bridge lemmas")
+            elif kinds[lemma] != "theorem":
+                errors.append(f"{entry['declaration']}: bridge lemma {lemma} is not a theorem")
     return errors
+
+
+# Base revision ---------------------------------------------------------------
+
+def base_payload(ref: str, runner=None) -> dict | None:
+    """Return the allowlist at ``ref``; ``None`` only if that commit predates it.
+
+    Any other failure to resolve or read the revision is an error.
+    """
+
+    runner = runner or run
+    commit = runner(["git", "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}"])
+    if commit.returncode != 0 or not commit.stdout.strip():
+        raise SystemExit(f"error: base revision {ref!r} does not resolve to a commit")
+    sha = commit.stdout.strip()
+    listing = runner(["git", "ls-tree", "--name-only", sha, "--", ALLOWLIST.as_posix()])
+    if listing.returncode != 0:
+        raise SystemExit(f"error: cannot list the tree of base revision {sha}")
+    if not listing.stdout.strip():
+        return None
+    shown = runner(["git", "show", f"{sha}:{ALLOWLIST.as_posix()}"])
+    if shown.returncode != 0:
+        raise SystemExit(f"error: cannot read {ALLOWLIST} at {sha}")
+    try:
+        payload = json.loads(shown.stdout)
+    except json.JSONDecodeError as error:
+        raise SystemExit(f"error: the allowlist at {sha} is not JSON: {error}")
+    errors = structure_errors(payload)
+    if errors:
+        raise SystemExit(f"error: the allowlist at {sha} is malformed: {errors[0]}")
+    return payload
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--skip-build", action="store_true",
                         help="use existing build artifacts and fail if they are stale")
-    parser.add_argument("--base-ref",
-                        help="revision whose baseline entries may not grow, such as the PR base")
+    parser.add_argument("--base-ref", help="revision whose policy the current one may not weaken")
+    parser.add_argument("--allow-policy-relaxation", action="store_true",
+                        help="report weakenings relative to --base-ref instead of failing")
     args = parser.parse_args()
 
-    payload = json.loads((ROOT / ALLOWLIST).read_text(encoding="utf-8"))
-    if payload.get("schema") != SCHEMA_VERSION:
-        print(f"error: {ALLOWLIST} must have schema {SCHEMA_VERSION}", file=sys.stderr)
+    try:
+        payload = json.loads((ROOT / ALLOWLIST).read_text(encoding="utf-8"))
+    except json.JSONDecodeError as error:
+        print(f"error: {ALLOWLIST} is not JSON: {error}", file=sys.stderr)
         return 1
-    paths = scoped_paths(payload["scope"])
-    modules = [module_name(p) for p in paths]
-    sections = {p.relative_to(ROOT).as_posix() for p in paths
-                if SECTION_RE.search(p.read_text(encoding="utf-8"))}
-    owners, missing = query(modules, bridge_lemma_names(payload["declarations"]),
-                            build=not args.skip_build)
-    base = base_payload(args.base_ref) if args.base_ref else None
-
-    errors = check(payload, modules, sections, owners, missing, base)
+    errors = structure_errors(payload)
     if errors:
         for error in errors:
             print(f"error: {error}", file=sys.stderr)
         return 1
-    reviewed = sum(1 for e in valid_entries(payload["declarations"])
-                   if e["reason"] != BASELINE_REASON)
-    print(f"noncomputable allowlist: {len(modules)} scoped modules, "
-          f"{len(owners)} noncomputable declarations ({reviewed} reviewed, "
-          f"{len(owners) - reviewed} baseline), {len(sections)} legacy sections")
+
+    notices = []
+    if args.base_ref:
+        base = base_payload(args.base_ref)
+        if base is None:
+            notices.append(f"no allowlist at {args.base_ref}: initial adoption, nothing to compare")
+        elif args.allow_policy_relaxation:
+            notices += [f"approved relaxation: {w}" for w in relaxations(payload, base)]
+        else:
+            errors += relaxations(payload, base)
+
+    paths = sorted((ROOT / "EconCSLib").rglob("*.lean"))
+    all_modules = [module_name(p) for p in paths]
+    scoped_paths = [p for p, m in zip(paths, all_modules) if in_scope(m, payload["scope"])]
+    sections = {}
+    for path in scoped_paths:
+        count = count_sections(path.read_text(encoding="utf-8"))
+        if count:
+            sections[path.relative_to(ROOT).as_posix()] = count
+
+    entries = [e["declaration"] for e in payload["declarations"]]
+    result = query([module_name(p) for p in scoped_paths], entries, bridge_names(payload),
+                   build=not args.skip_build)
+    errors += check(payload, all_modules, sections, result)
+
+    for notice in notices:
+        print(f"notice: {notice}")
+    if errors:
+        for error in errors:
+            print(f"error: {error}", file=sys.stderr)
+        return 1
+    reviewed = sum(1 for e in payload["declarations"] if e["reason"] != BASELINE_REASON)
+    print(f"noncomputable allowlist: {len(scoped_paths)} scoped modules, {len(entries)} "
+          f"noncomputable declarations ({reviewed} reviewed, {len(entries) - reviewed} "
+          f"baseline), {sum(sections.values())} legacy sections")
     return 0
 
 

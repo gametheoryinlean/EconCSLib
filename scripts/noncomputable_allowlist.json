@@ -1,5 +1,5 @@
 {
-  "schema": 1,
+  "schema": 2,
   "scope": {
     "include": [
       "EconCSLib.GameTheory",
@@ -18,7 +18,19 @@
       "EconCSLib.Examples.TicTacToe"
     ],
     "exclude": [
-      "EconCSLib.Foundation.CostM"
+      "EconCSLib.Algorithm",
+      "EconCSLib.Examples.CostM",
+      "EconCSLib.Examples.Online",
+      "EconCSLib.Examples.SimpleAuction",
+      "EconCSLib.Foundation.CostM",
+      "EconCSLib.MarketDesign",
+      "EconCSLib.MechanismDesign",
+      "EconCSLib.OpenProblem",
+      "EconCSLib.SocialChoice"
+    ],
+    "classified_roots": [
+      "EconCSLib",
+      "EconCSLib.Examples"
     ]
   },
   "executable_modules": [
@@ -29,11 +41,11 @@
     "EconCSLib.Math.Probability.FiniteLaw.DeferredSampling",
     "EconCSLib.Math.Probability.FiniteLaw.Product"
   ],
-  "legacy_noncomputable_sections": [
-    "EconCSLib/GameTheory/StrategicGame/Nash.lean",
-    "EconCSLib/Math/FixedPoint/Brouwer.lean",
-    "EconCSLib/Math/FixedPoint/Scarf.lean"
-  ],
+  "legacy_noncomputable_sections": {
+    "EconCSLib/GameTheory/StrategicGame/Nash.lean": 1,
+    "EconCSLib/Math/FixedPoint/Brouwer.lean": 1,
+    "EconCSLib/Math/FixedPoint/Scarf.lean": 1
+  },
   "declarations": [
     {
       "declaration": "BigSimplex",
