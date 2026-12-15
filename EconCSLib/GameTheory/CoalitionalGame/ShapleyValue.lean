@@ -14,9 +14,18 @@ efficiency, symmetry, the null player property, and additivity.
 
 ## Main definitions
 
-* `marginalContribution` — player `i`'s marginal contribution given a permutation
+* `marginalContrib` — player `i`'s marginal contribution to a coalition `S`
+* `shapleyWeight` — combinatorial weight `|S|!(|N|-|S|-1)!/|N|!` [MSZ 18.17]
 * `shapleyValue` — the Shapley value of each player [MSZ 18.14]
-* Axioms: `Efficiency`, `Symmetry`, `NullPlayer`, `Additivity`
+* Axioms: `SatisfiesEfficiency`, `SatisfiesSymmetry`, `SatisfiesNullPlayer`, `SatisfiesAdditivity`
+
+## Main results
+
+* `sum_filter_not_mem_eq_sum_mem_erase` — reindexing sums over `i ∉ S` to sums over `i ∈ T`
+* `sum_filter_not_mem_comm` — swapping player and coalition sums over `i ∉ S`
+* `sum_shapleyValue` — the Shapley value sums to `v(N)` [MSZ 18.18]
+* `shapleyValue_isEfficient` — `G.shapleyValue` is an efficient payoff vector [MSZ 18.18]
+* `shapleyValue_satisfiesEfficiency` — `shapleyValue` satisfies efficiency [MSZ 18.18]
 
 ## References
 
@@ -48,6 +57,11 @@ def IsNullPlayer (i : N) : Prop :=
 
 /-! ### Shapley value -/
 
+/-- The combinatorial Shapley weight `k! · (n - k - 1)! / n!` for a predecessor coalition of size
+    `k` in an `n`-player game. [MSZ 18.17] -/
+noncomputable def shapleyWeight (n k : ℕ) : ℝ :=
+  (Nat.factorial k * Nat.factorial (n - k - 1) : ℝ) / Nat.factorial n
+
 /-- The Shapley value of player `i`. [MSZ 18.14, 18.17]
 
     `φᵢ(v) = ∑_{S ⊆ N\{i}} |S|!(|N|-|S|-1)!/|N|! · (v(S∪{i}) - v(S))` -/
@@ -56,6 +70,12 @@ noncomputable def shapleyValue (i : N) : ℝ :=
     (Nat.factorial S.card * Nat.factorial (Fintype.card N - S.card - 1) : ℝ)
       / Nat.factorial (Fintype.card N)
       * G.marginalContrib i S
+
+theorem shapleyValue_eq_sum_weight (i : N) :
+    G.shapleyValue i =
+      ∑ S ∈ Finset.univ.filter (i ∉ ·),
+        shapleyWeight (Fintype.card N) S.card * G.marginalContrib i S :=
+  rfl
 
 /-! ### Axioms for solution concepts -/
 
@@ -75,5 +95,136 @@ def SatisfiesNullPlayer (φ : CoalitionalGame N ℝ → N → ℝ) : Prop :=
 def SatisfiesAdditivity (φ : CoalitionalGame N ℝ → N → ℝ) : Prop :=
   ∀ (G H : CoalitionalGame N ℝ) (i : N),
     φ ⟨fun S => G.v S + H.v S, by simp [G.empty_zero, H.empty_zero]⟩ i = φ G i + φ H i
+
+/-! ### Finite coalition-sum lemmas and efficiency -/
+
+/-- Reindex a double sum over pairs `(i, S)` with `i ∉ S` to pairs `(T, i)` with `i ∈ T`
+    via the bijection `S ↦ insert i S`, `T ↦ T.erase i`. -/
+theorem sum_filter_not_mem_eq_sum_mem_erase {M : Type*} [AddCommMonoid M]
+    (f : N → Finset N → M) :
+    ∑ i : N, ∑ S ∈ Finset.univ.filter (i ∉ ·), f i S =
+      ∑ T : Finset N, ∑ i ∈ T, f i (T.erase i) := by
+  calc
+    ∑ i : N, ∑ S ∈ Finset.univ.filter (i ∉ ·), f i S
+        = ∑ i : N, ∑ T ∈ (Finset.univ : Finset (Finset N)).filter (i ∈ ·), f i (T.erase i) := by
+          refine Finset.sum_congr rfl fun i _ => ?_
+          refine Finset.sum_nbij' (fun S => insert i S) (fun T => T.erase i) ?_ ?_ ?_ ?_ ?_
+          · intro S hS
+            simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hS ⊢
+            exact Finset.mem_insert_self i S
+          · intro T hT
+            simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hT ⊢
+            exact Finset.notMem_erase i T
+          · intro S hS
+            simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hS
+            exact Finset.erase_insert hS
+          · intro T hT
+            simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hT
+            exact Finset.insert_erase hT
+          · intro S hS
+            simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hS
+            rw [Finset.erase_insert hS]
+    _ = ∑ T : Finset N, ∑ i ∈ T, f i (T.erase i) := by
+          simp_rw [Finset.sum_filter]
+          rw [Finset.sum_comm]
+          refine Finset.sum_congr rfl fun T _ => ?_
+          rw [← Finset.sum_filter, Finset.filter_mem_eq_inter, Finset.univ_inter]
+
+/-- Swap the order of summation in a double sum over players `i` and coalitions `S` with `i ∉ S`. -/
+theorem sum_filter_not_mem_comm {M : Type*} [AddCommMonoid M]
+    (f : N → Finset N → M) :
+    ∑ i : N, ∑ S ∈ Finset.univ.filter (i ∉ ·), f i S =
+      ∑ S : Finset N, ∑ i ∈ Finset.univ \ S, f i S := by
+  simp_rw [Finset.sum_filter]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun S _ => ?_
+  rw [← Finset.sum_filter]
+  congr 1
+  ext i
+  simp
+
+private theorem card_mul_shapleyWeight_pred {n k : ℕ} (hk : 1 ≤ k) (hkn : k ≤ n) :
+    (k : ℝ) * shapleyWeight n (k - 1) =
+      (Nat.factorial k * Nat.factorial (n - k) : ℝ) / Nat.factorial n := by
+  have hk_ne : k ≠ 0 := by omega
+  have hsub : n - (k - 1) - 1 = n - k := by omega
+  have hfac : (k : ℝ) * (Nat.factorial (k - 1) : ℝ) = (Nat.factorial k : ℝ) := by
+    exact_mod_cast Nat.mul_factorial_pred hk_ne
+  unfold shapleyWeight
+  rw [hsub, mul_div_assoc', ← mul_assoc, hfac]
+
+private theorem sub_card_mul_shapleyWeight {n k : ℕ} (hkn : k < n) :
+    ((n - k : ℕ) : ℝ) * shapleyWeight n k =
+      (Nat.factorial k * Nat.factorial (n - k) : ℝ) / Nat.factorial n := by
+  have hsub_ne : n - k ≠ 0 := by omega
+  have hfac : ((n - k : ℕ) : ℝ) * (Nat.factorial (n - k - 1) : ℝ) =
+      (Nat.factorial (n - k) : ℝ) := by
+    exact_mod_cast Nat.mul_factorial_pred hsub_ne
+  unfold shapleyWeight
+  rw [mul_div_assoc', mul_left_comm, hfac]
+
+/-- The Shapley value distributes the worth of the grand coalition. [MSZ 18.18] -/
+theorem sum_shapleyValue : ∑ i : N, G.shapleyValue i = G.v Finset.univ := by
+  by_cases hN : Nonempty N
+  · have hpos : ∑ i : N, ∑ S ∈ Finset.univ.filter (i ∉ ·),
+        shapleyWeight (Fintype.card N) S.card * G.v (insert i S) =
+        ∑ T : Finset N,
+          (T.card : ℝ) * shapleyWeight (Fintype.card N) (T.card - 1) * G.v T := by
+      rw [sum_filter_not_mem_eq_sum_mem_erase]
+      refine Finset.sum_congr rfl fun T _ => ?_
+      have hinner : ∑ i ∈ T,
+          shapleyWeight (Fintype.card N) (T.erase i).card * G.v (insert i (T.erase i)) =
+          ∑ _i ∈ T, shapleyWeight (Fintype.card N) (T.card - 1) * G.v T := by
+        refine Finset.sum_congr rfl fun i hi => ?_
+        rw [Finset.card_erase_of_mem hi, Finset.insert_erase hi]
+      rw [hinner, Finset.sum_const, nsmul_eq_mul, mul_assoc]
+    have hneg : ∑ i : N, ∑ S ∈ Finset.univ.filter (i ∉ ·),
+        shapleyWeight (Fintype.card N) S.card * G.v S =
+        ∑ T : Finset N,
+          ((Fintype.card N - T.card : ℕ) : ℝ) * shapleyWeight (Fintype.card N) T.card * G.v T := by
+      rw [sum_filter_not_mem_comm]
+      refine Finset.sum_congr rfl fun T _ => ?_
+      rw [Finset.sum_const, Finset.card_sdiff, Finset.inter_univ, Finset.card_univ,
+        nsmul_eq_mul, mul_assoc]
+    have hexpand : ∑ i : N, G.shapleyValue i =
+        ∑ T : Finset N,
+          ((T.card : ℝ) * shapleyWeight (Fintype.card N) (T.card - 1) -
+            ((Fintype.card N - T.card : ℕ) : ℝ) * shapleyWeight (Fintype.card N) T.card) *
+          G.v T := by
+      simp_rw [shapleyValue_eq_sum_weight, marginalContrib, mul_sub, Finset.sum_sub_distrib]
+      rw [hpos, hneg, ← Finset.sum_sub_distrib]
+      refine Finset.sum_congr rfl fun T _ => ?_
+      ring
+    rw [hexpand]
+    rw [Finset.sum_eq_single Finset.univ]
+    · have hn_pos : 1 ≤ Fintype.card N := Fintype.card_pos
+      have hfac_ne : (Nat.factorial (Fintype.card N) : ℝ) ≠ 0 :=
+        Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
+      rw [Finset.card_univ, Nat.sub_self, Nat.cast_zero, zero_mul, sub_zero,
+        card_mul_shapleyWeight_pred hn_pos le_rfl, Nat.sub_self, Nat.factorial_zero,
+        Nat.cast_one, mul_one, div_self hfac_ne, one_mul]
+    · intro T _ hT_ne_univ
+      by_cases hT_empty : T = ∅
+      · rw [hT_empty, G.empty_zero, mul_zero]
+      · have hk_pos : 1 ≤ T.card := Finset.card_pos.mpr (Finset.nonempty_iff_ne_empty.mpr hT_empty)
+        have hk_lt : T.card < Fintype.card N := by
+          rw [← Finset.card_univ]
+          exact Finset.card_lt_card (Finset.ssubset_iff_subset_ne.mpr
+            ⟨Finset.subset_univ T, hT_ne_univ⟩)
+        rw [card_mul_shapleyWeight_pred hk_pos hk_lt.le, sub_card_mul_shapleyWeight hk_lt,
+          sub_self, zero_mul]
+    · intro h
+      exact absurd (Finset.mem_univ Finset.univ) h
+  · have : IsEmpty N := not_nonempty_iff.mp hN
+    simp [G.empty_zero]
+
+/-- The Shapley value of a finite coalitional game is an efficient payoff vector. [MSZ 18.18] -/
+theorem shapleyValue_isEfficient : G.IsEfficient G.shapleyValue :=
+  G.sum_shapleyValue
+
+/-- The Shapley value solution concept satisfies the efficiency axiom. [MSZ 18.18] -/
+theorem shapleyValue_satisfiesEfficiency :
+    SatisfiesEfficiency (N := N) shapleyValue :=
+  fun G => G.sum_shapleyValue
 
 end CoalitionalGame
