@@ -28,8 +28,7 @@
       "EconCSLib.OpenProblem",
       "EconCSLib.SocialChoice"
     ],
-    "classified_roots": [
-      "EconCSLib",
+    "aggregates": [
       "EconCSLib.Examples"
     ]
   },

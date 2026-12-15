@@ -138,16 +138,21 @@ game-theory examples. Within it:
   predate this policy and may list no bridge theorem. The set of baseline
   entries may only shrink, and so may the per-file counts in
   `legacy_noncomputable_sections`.
-- Every top-level library directory and every example must be either
-  included in or excluded from the scope.
+- Every library module must be covered by an include or exclude prefix, or be
+  listed as an aggregate. Aggregates only import other modules and may own no
+  declaration.
 
 CI checks the elaborated noncomputability of every scoped declaration, the
 shape of each entry, that every bridge lemma exists and is a theorem, and the
-`noncomputable section` commands outside comments and strings. Against the
-pull-request base, or the previous commit on `main`, it rejects any
-weakening: new baseline entries or legacy sections, executable modules
-removed, or a narrower scope. A maintainer who intends such a change adds the
-`computability-policy-change` label and re-runs the job. Reviewers judge
+`noncomputable section` commands outside comments, strings and escaped
+identifiers. Against the pull-request base it rejects any weakening: new
+baseline entries or legacy sections, executable modules removed, an include
+prefix removed or an exclude prefix added. The scope comparison is
+deliberately conservative, so even excluding a new module outside game
+theory needs approval. A maintainer who intends such a change adds the
+`computability-policy-change` label and re-runs the job. The comparison runs
+on pull requests only; the `main` ruleset requires every change to arrive
+through one. Reviewers judge
 whether each reason is sound, whether the declaration belongs in an analytic
 module, and whether the bridge theorems say something useful.
 

@@ -24,15 +24,15 @@ def entry(name, reason="A measure built from rational weights.", lemmas=("Lib.br
 def payload(*entries, executable=("Lib.Exec",), legacy=None, exclude=("Other",)):
     return {
         "schema": 2,
-        "scope": {"include": ["Lib"], "exclude": list(exclude), "classified_roots": []},
+        "scope": {"include": ["Lib"], "exclude": list(exclude), "aggregates": []},
         "executable_modules": list(executable),
         "legacy_noncomputable_sections": dict(legacy or {}),
         "declarations": list(entries),
     }
 
 
-def result(entries=(), bridges=(), unlisted=None):
-    return QueryResult(dict(unlisted or {}), list(entries), list(bridges))
+def result(entries=(), bridges=(), unlisted=None, aggregates=()):
+    return QueryResult(dict(unlisted or {}), list(entries), list(bridges), list(aggregates))
 
 
 def errors_of(data, query_result, sections=None, modules=MODULES):
@@ -86,15 +86,18 @@ class AllowlistCheckTest(unittest.TestCase):
         errors = errors_of(payload(legacy={"Lib/Old.lean": 1}), result())
         self.assert_error(errors, "lower the legacy count")
 
-    def test_requires_classification_under_roots(self):
+    def test_requires_every_module_classified(self):
+        modules = MODULES + ["New.Example"]
+        self.assert_error(errors_of(payload(), result(), modules=modules),
+                          "New.Example: not classified")
         data = payload()
-        data["scope"]["classified_roots"] = ["Lib.Examples"]
-        modules = MODULES + ["Lib.Examples.Auction"]
-        data["scope"]["include"] = ["Lib.Exec", "Lib.Analytic", "Lib.Examples.Game"]
-        errors = errors_of(data, result(), modules=modules)
-        self.assert_error(errors, "Lib.Examples.Auction: not classified")
-        data["scope"]["exclude"].append("Lib.Examples.Auction")
-        self.assertEqual(errors_of(data, result(), modules=modules), [])
+        data["scope"]["aggregates"] = ["New.Example"]
+        self.assertEqual(errors_of(data, result(aggregates=[0]), modules=modules), [])
+        self.assert_error(errors_of(data, result(aggregates=[3]), modules=modules),
+                          "an aggregate must own no declaration, found 3")
+        data["scope"]["aggregates"] = ["Gone.Module"]
+        self.assert_error(errors_of(data, result(aggregates=[0]), modules=modules),
+                          "Gone.Module: listed in scope.aggregates but not a library module")
 
 
 class StructureTest(unittest.TestCase):
@@ -113,6 +116,9 @@ class StructureTest(unittest.TestCase):
         self.assert_error(payload(entry("Lib.m", lemmas=["Lib.b", "Lib.b"])), "duplicate items")
         self.assert_error(payload(entry(" Lib.m")), "is not a Lean name")
         self.assert_error(payload(entry("Lib.«odd name»")), "is not a Lean name")
+        self.assert_error(payload(entry("_private.Lib.00.m")), "is not a Lean name")
+        self.assert_error(payload(entry("Lib.m", lemmas=["Lib.01"])), "is not a Lean name")
+        self.assertEqual(structure_errors(payload(entry("_private.Lib.0.m", lemmas=["Lib.b10"]))), [])
 
     def test_rejects_bad_configuration(self):
         data = payload()
@@ -166,6 +172,10 @@ class SectionScanTest(unittest.TestCase):
         self.assertEqual(count_sections("theorem f' : True := trivial\nnoncomputable section\n"), 1)
         self.assertEqual(count_sections("noncomputable def f := 0\n"), 0)
         self.assertEqual(count_sections("my_noncomputable section\n"), 0)
+        self.assertEqual(count_sections('def t := r#"a"b"#\n\nnoncomputable section\n'), 1)
+        self.assertEqual(count_sections('def t := r"noncomputable section"\n'), 0)
+        self.assertEqual(count_sections("def «noncomputable section» : Nat := 0\n"), 0)
+        self.assertEqual(count_sections("def bar := 0\nnoncomputable section\n"), 1)
 
 
 class QueryOutputTest(unittest.TestCase):
@@ -175,21 +185,26 @@ class QueryOutputTest(unittest.TestCase):
     def test_parses_complete_output(self):
         output = "noise\n" + self.lines(("unlisted", "Lib.A", "Lib.f"),
                                         ("entry", "0", "noncomputable", "Lib.A"),
-                                        ("bridge", "0", "theorem"), ("done", "1", "1", "1"))
-        parsed = parse_query(output, 1, 1)
+                                        ("bridge", "0", "theorem"), ("aggregate", "0", "0"),
+                                        ("done", "1", "1", "1", "1"))
+        parsed = parse_query(output + "\ntrailing diagnostics", 1, 1, 1)
+        self.assertEqual(parsed.aggregates, [0])
         self.assertEqual(parsed.unlisted, {"Lib.f": "Lib.A"})
         self.assertEqual(parsed.entries, [("noncomputable", "Lib.A")])
         self.assertEqual(parsed.bridges, ["theorem"])
 
     def test_rejects_malformed_or_incomplete_output(self):
-        with self.assertRaises(ValueError):
-            parse_query(self.lines(("entry", "0", "noncomputable"), ("done", "1", "0", "0")), 1, 0)
-        with self.assertRaises(ValueError):
-            parse_query(self.lines(("entry", "0", "noncomputable", "Lib.A")), 1, 0)
-        with self.assertRaises(ValueError):
-            parse_query(self.lines(("done", "1", "0", "0")), 1, 0)
-        with self.assertRaises(ValueError):
-            parse_query(self.lines(("bridge", "1", "theorem"), ("done", "0", "1", "0")), 0, 1)
+        bad = [
+            [("entry", "0", "noncomputable"), ("done", "1", "0", "0", "0")],
+            [("entry", "0", "noncomputable", "Lib.A")],
+            [("done", "1", "0", "0", "0")],
+            [("bridge", "1", "theorem"), ("done", "0", "1", "0", "0")],
+            [("done", "1", "0", "0", "0"), ("entry", "0", "noncomputable", "Lib.A")],
+        ]
+        for records in bad:
+            with self.assertRaises(ValueError):
+                parse_query(self.lines(*records), 1 if records[0][0] != "bridge" else 0,
+                            1 if records[0][0] == "bridge" else 0)
 
 
 class BaseRevisionTest(unittest.TestCase):
@@ -235,7 +250,9 @@ class LeanQueryTest(unittest.TestCase):
     def test_environment_query(self):
         module = "EconCSLib.Math.FixedPoint.Brouwer"
         found = query([module], ["Fcolor", "Nat.add", "Lib.absent"],
-                      ["Nat.succ", "Nat.add_comm", "Lib.absent"], build=False)
+                      ["Nat.succ", "Nat.add_comm", "Lib.absent"], build=False,
+                      aggregates=["EconCSLib.Math.Simplex"])
+        self.assertGreater(found.aggregates[0], 0)
         # `Fcolor` is noncomputable only through its enclosing section.
         self.assertEqual(found.entries[0], ("noncomputable", module))
         self.assertEqual(found.entries[1][0], "computable")

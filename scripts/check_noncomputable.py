@@ -16,15 +16,18 @@ Entries whose reason is ``"baseline"`` record declarations that predate the
 policy and may have no bridge lemmas. Modules listed in ``executable_modules``
 may own no noncomputable declaration. ``legacy_noncomputable_sections``
 counts, per file, the ``noncomputable section`` commands that predate the
-policy; no other file or command may use one. Every child of a module in
-``scope.classified_roots`` must be included or excluded explicitly.
+policy; no other file or command may use one. Every library module must be
+covered by a ``scope.include`` or ``scope.exclude`` prefix, or be listed in
+``scope.aggregates``: modules that only import others and own no declaration.
 
 Names are matched inside Lean, so the checker never relies on how Lean
 prints them. With ``--base-ref`` the configuration at that revision bounds the
 current one: new baseline entries, more legacy sections, fewer executable
-modules or a narrower scope fail unless ``--allow-policy-relaxation`` is
-given. An unresolvable revision fails; an allowlist absent at a resolvable
-revision is the initial adoption and is reported as such.
+modules, a removed include prefix or a new exclude prefix fail unless
+``--allow-policy-relaxation`` is given. The comparison is deliberately
+syntactic: any new exclusion needs approval, even for a module that was never
+in scope. An empty or unresolvable revision fails; an allowlist absent at a
+resolvable revision is the initial adoption and is reported as such.
 
 Declarations are found with ``Lean.isNoncomputable`` on the elaborated
 environment, so declarations made noncomputable by an enclosing section are
@@ -49,9 +52,10 @@ SCHEMA_VERSION = 2
 ENTRY_FIELDS = {"declaration", "reason", "bridge_lemmas"}
 TOP_FIELDS = {"schema", "scope", "executable_modules",
               "legacy_noncomputable_sections", "declarations"}
-SCOPE_FIELDS = {"include", "exclude", "classified_roots"}
+SCOPE_FIELDS = {"include", "exclude", "aggregates"}
 BASELINE_REASON = "baseline"
 NAME_RE = re.compile(r"[^\s.«»`\"\\]+(\.[^\s.«»`\"\\]+)*")
+LEADING_ZERO_RE = re.compile(r"(^|\.)0\d")
 SECTION_RE = re.compile(r"(?<![\w.'])noncomputable\s+section(?![\w'])")
 MARKER = "__NONCOMPUTABLE_AUDIT__"
 
@@ -59,7 +63,11 @@ MARKER = "__NONCOMPUTABLE_AUDIT__"
 # Configuration ---------------------------------------------------------------
 
 def is_name(value: object) -> bool:
-    return isinstance(value, str) and NAME_RE.fullmatch(value) is not None
+    """A plain dotted Lean name. All-digit components denote numbers, so they
+    must be canonical: ``0`` but not ``00``."""
+
+    return (isinstance(value, str) and NAME_RE.fullmatch(value) is not None
+            and LEADING_ZERO_RE.search(value) is None)
 
 
 def name_list_errors(value: object, where: str) -> list[str]:
@@ -139,17 +147,14 @@ def in_scope(module: str, scope: dict) -> bool:
 
 
 def classification_errors(modules: list[str], scope: dict) -> list[str]:
-    """Every child of a classified root must be included, excluded or a root."""
+    """Every module must be covered by a scope prefix or be a listed aggregate."""
 
     covered = scope["include"] + scope["exclude"]
-    errors = []
-    for root in scope["classified_roots"]:
-        depth = root.count(".") + 2
-        children = {".".join(m.split(".")[:depth]) for m in modules if m.startswith(root + ".")}
-        for child in sorted(children):
-            if child not in scope["classified_roots"] and not any(
-                    has_prefix(child, p) for p in covered):
-                errors.append(f"{child}: not classified; add it to scope.include or scope.exclude")
+    errors = [f"{m}: not classified; add it to scope.include or scope.exclude"
+              for m in modules
+              if m not in scope["aggregates"] and not any(has_prefix(m, p) for p in covered)]
+    errors += [f"{m}: listed in scope.aggregates but not a library module"
+               for m in scope["aggregates"] if m not in modules]
     return errors
 
 
@@ -174,6 +179,16 @@ def code_text(source: str) -> str:
         elif source.startswith("--", i):
             end = source.find("\n", i)
             i = n if end < 0 else end
+        elif source[i] == "«":
+            end = source.find("»", i + 1)
+            i = n if end < 0 else end + 1
+            out.append("x")
+        elif source[i] == "r" and not (out and (out[-1].isalnum() or out[-1] in "_'!?")) and (
+                raw := re.match(r'r(#*)"', source[i:])):
+            close = '"' + raw.group(1)
+            end = source.find(close, i + raw.end())
+            i = n if end < 0 else end + len(close)
+            out.append(" ")
         elif source[i] == '"':
             i += 1
             while i < n and source[i] != '"':
@@ -203,16 +218,18 @@ class QueryResult:
     unlisted: dict[str, str] = field(default_factory=dict)
     entries: list[tuple[str, str]] = field(default_factory=list)
     bridges: list[str] = field(default_factory=list)
+    aggregates: list[int] = field(default_factory=list)
 
 
 def lean_strings(values: list[str]) -> str:
     return ",\n    ".join(json.dumps(v, ensure_ascii=False) for v in values)
 
 
-def render_query(modules: list[str], entries: list[str], bridges: list[str]) -> str:
+def render_query(modules: list[str], entries: list[str], bridges: list[str],
+                 aggregates: list[str]) -> str:
     """Lean source that reports entries and bridges by index, not by printed name."""
 
-    imports = "\n".join(f"import {m}" for m in modules)
+    imports = "\n".join(f"import {m}" for m in modules + aggregates)
     return f"""{imports}
 import Lean.Elab.Command
 
@@ -232,6 +249,9 @@ elab "#check_noncomputable_allowlist" : command => do
   ]
   let bridges : Array String := #[
     {lean_strings(bridges)}
+  ]
+  let aggregates : Array String := #[
+    {lean_strings(aggregates)}
   ]
   let scopedModules := scopedNames.map parseAuditName
   let listed : NameSet := entries.foldl (fun s e => s.insert (parseAuditName e)) {{}}
@@ -265,14 +285,22 @@ elab "#check_noncomputable_allowlist" : command => do
       | some _ => "not_theorem"
     liftIO <| IO.println s!"{MARKER}\\tbridge\\t{{i}}\\t{{kind}}"
     i := i + 1
-  liftIO <| IO.println s!"{MARKER}\\tdone\\t{{entries.size}}\\t{{bridges.size}}\\t{{unlisted}}"
+  i := 0
+  for aggregate in aggregates do
+    let owned := match env.getModuleIdx? (parseAuditName aggregate) with
+      | none => 0
+      | some idx => (env.constants.toList.filter fun (entry : Name × ConstantInfo) =>
+          env.getModuleIdxFor? entry.1 == some idx).length
+    liftIO <| IO.println s!"{MARKER}\\taggregate\\t{{i}}\\t{{owned}}"
+    i := i + 1
+  liftIO <| IO.println s!"{MARKER}\\tdone\\t{{entries.size}}\\t{{bridges.size}}\\t{{aggregates.size}}\\t{{unlisted}}"
 
 #check_noncomputable_allowlist
 """
 
 
-def parse_query(output: str, entries: int, bridges: int) -> QueryResult:
-    """Parse the audit records and insist that every expected record arrived."""
+def parse_query(output: str, entries: int, bridges: int, aggregates: int = 0) -> QueryResult:
+    """Parse the audit records; every expected record must arrive before ``done``."""
 
     result = QueryResult()
     done = None
@@ -281,18 +309,24 @@ def parse_query(output: str, entries: int, bridges: int) -> QueryResult:
             continue
         fields = line.split("\t")[1:]
         kind = fields[0]
+        if done is not None:
+            raise ValueError(f"audit record after completion {line!r}")
         if kind == "unlisted" and len(fields) == 3 and fields[2] not in result.unlisted:
             result.unlisted[fields[2]] = fields[1]
         elif kind == "entry" and len(fields) == 4 and fields[1] == str(len(result.entries)):
             result.entries.append((fields[2], fields[3]))
         elif kind == "bridge" and len(fields) == 3 and fields[1] == str(len(result.bridges)):
             result.bridges.append(fields[2])
-        elif kind == "done" and len(fields) == 4 and done is None:
+        elif (kind == "aggregate" and len(fields) == 3
+              and fields[1] == str(len(result.aggregates)) and fields[2].isdigit()):
+            result.aggregates.append(int(fields[2]))
+        elif kind == "done" and len(fields) == 5 and all(x.isdigit() for x in fields[1:]):
             done = tuple(int(x) for x in fields[1:])
         else:
             raise ValueError(f"malformed audit record {line!r}")
-    expected = (entries, bridges, len(result.unlisted))
-    if done != expected or len(result.entries) != entries or len(result.bridges) != bridges:
+    expected = (entries, bridges, aggregates, len(result.unlisted))
+    got = (len(result.entries), len(result.bridges), len(result.aggregates))
+    if done != expected or got != expected[:3]:
         raise ValueError(f"incomplete audit output: completion record {done}, expected {expected}")
     return result
 
@@ -303,10 +337,12 @@ def run(command: list[str]) -> subprocess.CompletedProcess[str]:
 
 
 def query(modules: list[str], entries: list[str], bridges: list[str],
-          build: bool) -> QueryResult:
+          build: bool, aggregates: list[str] = ()) -> QueryResult:
     """Build the scoped modules, then query the elaborated environment."""
 
-    command = ["lake", "build", *modules] if build else ["lake", "--no-build", "build", *modules]
+    aggregates = list(aggregates)
+    targets = modules + aggregates
+    command = ["lake", "build", *targets] if build else ["lake", "--no-build", "build", *targets]
     result = run(command)
     if result.returncode != 0:
         print(result.stdout, end="", file=sys.stderr)
@@ -316,7 +352,7 @@ def query(modules: list[str], entries: list[str], bridges: list[str],
     try:
         with tempfile.NamedTemporaryFile("w", encoding="utf-8", prefix="NoncomputableQuery_",
                                          suffix=".lean", dir=ROOT, delete=False) as handle:
-            handle.write(render_query(modules, entries, bridges))
+            handle.write(render_query(modules, entries, bridges, aggregates))
             path = Path(handle.name)
         result = run(["lake", "env", "lean", str(path)])
     finally:
@@ -326,7 +362,7 @@ def query(modules: list[str], entries: list[str], bridges: list[str],
         print(result.stdout, end="", file=sys.stderr)
         raise SystemExit("error: the Lean environment query failed")
     try:
-        return parse_query(result.stdout, len(entries), len(bridges))
+        return parse_query(result.stdout, len(entries), len(bridges), len(aggregates))
     except ValueError as error:
         raise SystemExit(f"error: {error}")
 
@@ -352,9 +388,8 @@ def relaxations(payload: dict, base: dict) -> list[str]:
             found.append(f"{path}: legacy `noncomputable section` count grew to {count}")
     for module in sorted(set(base["executable_modules"]) - set(payload["executable_modules"])):
         found.append(f"{module}: removed from executable_modules")
-    for key in ("include", "classified_roots"):
-        for prefix in sorted(set(base["scope"][key]) - set(payload["scope"][key])):
-            found.append(f"{prefix}: removed from scope.{key}")
+    for prefix in sorted(set(base["scope"]["include"]) - set(payload["scope"]["include"])):
+        found.append(f"{prefix}: removed from scope.include")
     for prefix in sorted(set(payload["scope"]["exclude"]) - set(base["scope"]["exclude"])):
         found.append(f"{prefix}: added to scope.exclude")
     return found
@@ -386,6 +421,9 @@ def check(payload: dict, all_modules: list[str], sections: dict[str, int],
             errors.append(f"{path}: {found} `noncomputable section` commands, {allowed} listed; "
                           "lower the legacy count")
 
+    for module, owned in zip(scope["aggregates"], result.aggregates, strict=True):
+        if owned:
+            errors.append(f"{module}: an aggregate must own no declaration, found {owned}")
     for name, owner in sorted(result.unlisted.items()):
         errors.append(f"{name} ({owner}): noncomputable but not in the allowlist")
     for entry, (status, owner) in zip(payload["declarations"], result.entries, strict=True):
@@ -457,7 +495,9 @@ def main() -> int:
         return 1
 
     notices = []
-    if args.base_ref:
+    if args.base_ref is not None:
+        if not args.base_ref.strip():
+            parser.error("--base-ref must name a revision")
         base = base_payload(args.base_ref)
         if base is None:
             notices.append(f"no allowlist at {args.base_ref}: initial adoption, nothing to compare")
@@ -477,7 +517,7 @@ def main() -> int:
 
     entries = [e["declaration"] for e in payload["declarations"]]
     result = query([module_name(p) for p in scoped_paths], entries, bridge_names(payload),
-                   build=not args.skip_build)
+                   build=not args.skip_build, aggregates=payload["scope"]["aggregates"])
     errors += check(payload, all_modules, sections, result)
 
     for notice in notices:

@@ -63,7 +63,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_BASE: ${{ github.event.pull_request.base.sha }}
-          PUSH_BEFORE: ${{ github.event.before }}
           NONCOMPUTABLE_LEAN_TESTS: "1"
         run: |
           python3 -m unittest tests/test_check_noncomputable.py
@@ -75,9 +74,6 @@ jobs:
                 --jq '.labels[].name' | grep -qx computability-policy-change; then
               args+=(--allow-policy-relaxation)
             fi
-          elif [ "$GITHUB_EVENT_NAME" = "push" ] && [ -n "$PUSH_BEFORE" ] \
-              && [ "$PUSH_BEFORE" != "0000000000000000000000000000000000000000" ]; then
-            args+=(--base-ref "$PUSH_BEFORE")
           fi
           python3 scripts/check_noncomputable.py "${args[@]}"
 
