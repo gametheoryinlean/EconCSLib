@@ -14,6 +14,7 @@ The Lean backing currently lives in:
 - `EconCSLib.GameTheory.CoalitionalGame.Basic`
 - `EconCSLib.GameTheory.CoalitionalGame.Core`
 - `EconCSLib.GameTheory.CoalitionalGame.ShapleyValue`
+- `EconCSLib.GameTheory.CoalitionalGame.ShapleyUniqueness`
 
 ## References
 
