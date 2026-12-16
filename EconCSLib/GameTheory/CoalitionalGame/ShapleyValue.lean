@@ -32,7 +32,7 @@ efficiency, symmetry, the null player property, and additivity.
 
 ## References
 
-* [MSZ] Chapter 18
+* [MSZ] Chapters 17 and 18
 -/
 
 open Finset BigOperators
@@ -234,7 +234,7 @@ theorem shapleyValue_satisfiesEfficiency :
 
 omit [Fintype N] in
 /-- In a convex game, a player's marginal contribution increases with the
-predecessor coalition under inclusion. [MSZ 17.51] -/
+predecessor coalition under inclusion. [MSZ 17.54] -/
 theorem marginalContrib_mono_of_isConvex (hG : G.IsConvex) {S T : Finset N} {i : N}
     (hST : S ⊆ T) (hi : i ∉ T) :
     G.marginalContrib i S ≤ G.marginalContrib i T := by
