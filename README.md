@@ -34,7 +34,7 @@ The library comes in two parts:
 | Coalitional games | [`GameTheory/CoalitionalGame/`](EconCSLib/GameTheory/CoalitionalGame) | transferable-utility games, the core, and the Shapley value with its axioms |
 | Social choice | [`SocialChoice/Voting/`](EconCSLib/SocialChoice/Voting) | Arrow's impossibility theorem, the Muller–Satterthwaite and Gibbard–Satterthwaite theorems, voting rules |
 | Fair division | [`SocialChoice/FairDivision/`](EconCSLib/SocialChoice/FairDivision) | cut-and-choose, Dubins–Spanier, and envy-free existence for divisible goods; round-robin, envy-cycle elimination, EFX, and MMS for indivisible goods |
-| Matching | [`MarketDesign/Matching/`](EconCSLib/MarketDesign/Matching) | Gale–Shapley stability and proposer-optimality, the rural hospitals theorem for balanced markets, the lattice of stable matchings |
+| Matching | [`MarketDesign/Matching/`](EconCSLib/MarketDesign/Matching) | Gale–Shapley stability and proposer-optimality, the rural hospitals theorem for balanced full-preference markets, the lattice of stable matchings |
 | Mechanism design | [`MechanismDesign/Auction/`](EconCSLib/MechanismDesign/Auction) | VCG, Myerson's lemma, Vickrey and first-price auctions, optimal single-item auctions, knapsack auctions |
 | Foundations | [`Foundation/`](EconCSLib/Foundation) | preferences, profiles, utility theory, lotteries, the von Neumann–Morgenstern axioms, and the `CostM` cost monad |
 | Supporting mathematics | [`Math/`](EconCSLib/Math) | Scarf, KKM, and Brouwer; Farkas, Fourier–Motzkin, and Perron–Frobenius; LP strong duality; Loomis' theorem and minimax; exact finite probability |
@@ -121,7 +121,8 @@ Before opening a pull request, run:
 ```bash
 lake build
 lake build EconCSLib.Examples
-python3 scripts/check_lean_placeholders.py EconCSLib
+python3 scripts/check_lean_placeholders.py EconCSLib EconCSLib.lean
+git diff --check
 ```
 
 ## AI assistance
