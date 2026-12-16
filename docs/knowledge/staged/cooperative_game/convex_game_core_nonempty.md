@@ -9,14 +9,16 @@ topics:
   - game_theory.cooperative_game.classes
 uses:
   - game_theory.cooperative_game.convex_game
-  - game_theory.cooperative_game.bondareva_shapley
+  - game_theory.cooperative_game.shapley_in_core_convex
 lean:
   modules:
-    - EconCSLib.GameTheory.CoalitionalGame.Core
+    - EconCSLib.GameTheory.CoalitionalGame.ShapleyValue
+  declarations:
+    - CoalitionalGame.core_nonempty_of_isConvex
 verification:
   statement: accepted
-  proof: gap
-  alignment: pending
+  proof: accepted
+  alignment: aligned
 tags:
   - coalitional-game
   - convex-game
@@ -29,15 +31,14 @@ tags:
 
 ## Proof Sketch
 
-Convexity implies the balancedness inequalities required by
-Bondareva-Shapley. Applying
-[[game_theory.cooperative_game.bondareva_shapley]] then gives
-nonemptiness of the core.
+The [[game_theory.cooperative_game.shapley_in_core_convex]] theorem
+provides a witness for core membership, namely the Shapley payoff vector.
 
 ## Lean Status
 
-The Lean module defines the relevant core and convex-game predicates. This
-theorem remains a blueprint target depending on the Bondareva-Shapley route.
+Proved by `CoalitionalGame.core_nonempty_of_isConvex`. The alternative
+balancedness argument via [[game_theory.cooperative_game.bondareva_shapley]]
+remains separate.
 
 ## References
 

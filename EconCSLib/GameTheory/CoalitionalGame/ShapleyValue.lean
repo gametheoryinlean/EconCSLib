@@ -26,10 +26,13 @@ efficiency, symmetry, the null player property, and additivity.
 * `sum_shapleyValue` — the Shapley value sums to `v(N)` [MSZ 18.18]
 * `shapleyValue_isEfficient` — `G.shapleyValue` is an efficient payoff vector [MSZ 18.18]
 * `shapleyValue_satisfiesEfficiency` — `shapleyValue` satisfies efficiency [MSZ 18.18]
+* `marginalContrib_mono_of_isConvex` — increasing marginal contributions under inclusion
+* `shapleyValue_mem_core_of_isConvex` — core membership in convex games [MSZ 18.32]
+* `core_nonempty_of_isConvex` — a convex game's core is nonempty [MSZ 17.55]
 
 ## References
 
-* [MSZ] Chapter 18
+* [MSZ] Chapters 17 and 18
 -/
 
 open Finset BigOperators
@@ -226,5 +229,52 @@ theorem shapleyValue_isEfficient : G.IsEfficient G.shapleyValue :=
 theorem shapleyValue_satisfiesEfficiency :
     SatisfiesEfficiency (N := N) shapleyValue :=
   fun G => G.sum_shapleyValue
+
+/-! ### Convex games -/
+
+omit [Fintype N] in
+/-- In a convex game, a player's marginal contribution increases with the
+predecessor coalition under inclusion. [MSZ 17.54] -/
+theorem marginalContrib_mono_of_isConvex (hG : G.IsConvex) {S T : Finset N} {i : N}
+    (hST : S ⊆ T) (hi : i ∉ T) :
+    G.marginalContrib i S ≤ G.marginalContrib i T := by
+  have h := hG (insert i S) T
+  rw [insert_union, union_eq_right.mpr hST, insert_inter_of_notMem hi,
+    inter_eq_left.mpr hST] at h
+  unfold marginalContrib
+  linarith
+
+/-- The Shapley value of a convex game belongs to its core. [MSZ 18.32] -/
+theorem shapleyValue_mem_core_of_isConvex (hG : G.IsConvex) : G.shapleyValue ∈ G.Core := by
+  refine ⟨G.shapleyValue_isEfficient, fun T => ?_⟩
+  -- Keep the player set (and hence the weights) fixed, but ignore players outside T.
+  let H : CoalitionalGame N ℝ :=
+    { v := fun S => G.v (S ∩ T)
+      empty_zero := by simp [G.empty_zero] }
+  have hout (i : N) (hi : i ∉ T) : H.shapleyValue i = 0 := by
+    rw [shapleyValue_eq_sum_weight]
+    apply sum_eq_zero
+    intro S _
+    simp [marginalContrib, H, insert_inter_of_notMem hi]
+  have hin (i : N) (hi : i ∈ T) : H.shapleyValue i ≤ G.shapleyValue i := by
+    rw [shapleyValue_eq_sum_weight, shapleyValue_eq_sum_weight]
+    apply sum_le_sum
+    intro S hS
+    apply mul_le_mul_of_nonneg_left _ (by unfold shapleyWeight; positivity)
+    have h := G.marginalContrib_mono_of_isConvex hG (i := i)
+      (show S ∩ T ⊆ S from inter_subset_left)
+      (mem_filter.mp hS).2
+    simpa only [H, marginalContrib, insert_inter_of_mem hi] using h
+  change G.v T ≤ ∑ i ∈ T, G.shapleyValue i
+  calc
+    G.v T = H.v univ := by simp [H]
+    _ = ∑ i : N, H.shapleyValue i := H.sum_shapleyValue.symm
+    _ = ∑ i ∈ T, H.shapleyValue i :=
+      (sum_subset (subset_univ T) (fun i _ hi => hout i hi)).symm
+    _ ≤ ∑ i ∈ T, G.shapleyValue i := sum_le_sum hin
+
+/-- A convex game has a nonempty core, witnessed by the Shapley value. [MSZ 17.55] -/
+theorem core_nonempty_of_isConvex (hG : G.IsConvex) : G.Core.Nonempty :=
+  ⟨G.shapleyValue, G.shapleyValue_mem_core_of_isConvex hG⟩
 
 end CoalitionalGame
