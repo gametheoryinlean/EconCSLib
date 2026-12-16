@@ -54,6 +54,14 @@ jobs:
           lake env lean -DwarningAsError=true tests/FiniteLawMeasureSmoke.lean
           lake env lean -DwarningAsError=true tests/FiniteLawClients.lean
 
+      - name: Validate finite absorbing chains
+        run: |
+          python3 scripts/check_lean_placeholders.py tests/FiniteMarkovChain*.lean
+          lake build EconCSLib.Math.Probability.FiniteMarkovChain.Semantics
+          lake env lean -DwarningAsError=true tests/FiniteMarkovChainClients.lean
+          lake env lean -DwarningAsError=true tests/FiniteMarkovChainSmoke.lean
+          lake env lean -DwarningAsError=true tests/FiniteMarkovChainAudit.lean
+
       - name: Check Lean sources for placeholders
         run: python3 scripts/check_lean_placeholders.py EconCSLib
 
