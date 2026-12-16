@@ -47,6 +47,7 @@ exactly where every constraint enters.
 
 | Module | Source | Design notes | Status |
 |--------|--------|-------------|--------|
+| Game forms and effective probability | `GameTheory/GameForm/`, `Math/Probability/Effective/` | [`game-form.md`](game-form.md) | Available |
 | Strategic games | `GameTheory/StrategicGame/` | [`strategic_game.md`](strategic_game.md) | Available |
 | Extensive games | `GameTheory/ExtensiveGame/` | [`extensive_game.md`](extensive_game.md) | Available |
 | Coalitional games | `GameTheory/CoalitionalGame/` | — | Planned |
@@ -55,6 +56,7 @@ exactly where every constraint enters.
 | Mechanism design (auctions) | `MechanismDesign/` | — | Planned |
 | Foundation vocabulary | `Foundation/` | — | Planned |
 | Executable finite probability | `Math/Probability/FiniteLaw/` | [`finite-law.md`](finite-law.md) | Available |
+| Exact finite absorbing chains | `Math/Probability/FiniteMarkovChain.lean` | [`finite-markov-chain.md`](finite-markov-chain.md) | Available |
 | Reusable mathematics | `Math/` | — | Planned |
 
 The remaining rows show where additional focused notes can be added as APIs

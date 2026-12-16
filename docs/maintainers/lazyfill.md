@@ -17,6 +17,59 @@ workflow, build, policy, governance and review tooling, including renamed
 files. See `PROTECTED_FILES` and `PROTECTED_PREFIXES` in the
 [publisher](../../scripts/lazyfill.py). These PRs skip model review.
 
+## Reading a review
+
+The layout follows [Tau Ceti Review](https://github.com/TauCetiProject/TauCetiReview).
+Lazyfill posts one scoreboard comment per reviewed commit. Its heading gives
+the AI outcome for the linked diff, and its table shows each rubric, its
+state and a one-line summary. Follow the file links to the reviewed commit.
+Longer summaries of approved rubrics appear under **Full review notes**. An
+early block leaves later rubrics marked **skipped**.
+
+Every rubric that is not approved also gets its own review thread under
+**Files changed**, attached to a changed file that its findings name, or to
+the first changed file otherwise. The thread holds the full summary and each
+finding with its evidence and suggested fix. The state in the table links to
+it. Discuss a finding in its thread, and resolve the thread when it is
+settled. Lazyfill does not answer replies or reopen a rubric on request. A
+new commit gets a fresh review with a new scoreboard and new threads.
+
+The comment and threads record the review as published. Check
+**Lazyfill / review** for the current maintainer decision.
+
+### Scope
+
+Does the change serve a clear mathematical or maintenance goal within the
+project's remit?
+
+### Correctness
+
+Do the definitions, hypotheses and conclusions express the intended
+mathematics, including boundary cases?
+
+### Architecture
+
+Do module placement, imports and public interfaces respect the library's
+dependency rules and opt-in boundaries?
+
+### Reuse
+
+Can an existing Mathlib or EconCSLib definition, instance or lemma do the
+same job?
+
+### API design
+
+Are names, assumptions and characteristic lemmas suitable for downstream use?
+
+### Proof quality
+
+Are the proofs readable, robust and factored into useful steps?
+
+### Documentation
+
+Do comments, references and knowledge nodes accurately describe the Lean
+statements and distinguish proved results from open questions?
+
 ## How to confirm
 
 - **Another contributor's PR** — Use GitHub's **Approve** on the current
@@ -58,7 +111,10 @@ another eligible maintainer is also valid on the pilot maintainer's PRs.
    paths, human roles, reviews and checks. GitHub Actions must report
    successful `build` and `build_blueprint` jobs. Other failing or pending
    jobs also stop delivery. Only the Lazyfill App's own gate is excluded.
-4. Lazyfill posts a report once per PR, commit and description digest. Later
+4. Lazyfill posts a report once per PR, commit and description digest. The
+   review threads land first and the scoreboard last, so a visible scoreboard
+   never names a finding without its thread. A retry adopts the threads an
+   interrupted run left behind. Later
    review and comment events reconcile the current human decision using
    that App's check and report. Reconnecting the listener catches missed
    events. The existing decision stays tied to the head when unrelated
@@ -72,7 +128,8 @@ private key. The App installation covers EconCSLib alone. The short-lived
 token requests Pull requests and Checks write access, plus implicit Metadata
 read access. PR conversation comments use the issues endpoint, which rejected
 an Issues-only comment permission in the pilot. The publisher allows writes
-only to PR comments, the configured review request and check runs. Both
+only to PR comments, new file-level review threads on the reviewed commit,
+the configured review request and check runs. Both
 jobs use read-only built-in tokens. PR tests receive no deployment credentials.
 
 After the publisher lands on main, require `Lazyfill / review` from the
