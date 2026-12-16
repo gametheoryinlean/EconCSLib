@@ -26,6 +26,8 @@ class LazyfillTest(unittest.TestCase):
                             head_sha=self.head, app=dict(id=15368))
                        for name in ("build", "build_blueprint")]
         self.comments = []
+        self.threads = []
+        self.writes = []
         self.files = [dict(filename="Test.lean")]
         self.requests = []
         self.key = "f" * 64
@@ -51,6 +53,12 @@ class LazyfillTest(unittest.TestCase):
                 gate.update(data)
                 self.gate = gate
                 return gate
+            self.writes.append(path)
+            if path == "pulls/7/comments":
+                self.assertEqual((data["commit_id"], data["subject_type"]), (self.head, "file"))
+                self.threads.append(dict(id=200 + len(self.threads), user=dict(id=bot.BOT_ID),
+                                         body=data["body"], path=data["path"]))
+                return self.threads[-1]
             self.assertEqual(path, "issues/7/comments")
             self.comments.append(dict(id=100, user=dict(id=bot.BOT_ID), body=data["body"]))
             return self.comments[-1]
@@ -66,6 +74,9 @@ class LazyfillTest(unittest.TestCase):
         elif path == "issues/7/comments?per_page=100":
             self.assertTrue(pages)
             return self.comments
+        elif path == "pulls/7/comments?per_page=100":
+            self.assertTrue(pages)
+            return self.threads
         elif path == f"commits/{self.head}/check-runs?filter=latest&per_page=100":
             runs = self.checks + ([self.gate] if self.gate else [])
             return dict(check_runs=runs, total_count=len(runs))
@@ -98,13 +109,14 @@ class LazyfillTest(unittest.TestCase):
         self.assertIsNone(self.gate)
         self.assertNotEqual(self.publish(), "confirmed")
         self.assertIsNone(self.gate)
-        self.assertEqual(self.comments, [])
+        self.assertEqual(self.comments + self.threads, [])
 
     def test_one_approval_and_idempotent_retry(self):
         self.reviews.append(dict(self.approval, state="COMMENTED"))
         self.assertEqual(self.publish(), "confirmed")
         self.assertEqual(self.publish(), "confirmed")
         self.assertEqual(len(self.comments), 1)
+        self.assertEqual(self.threads, [])
         self.assertIn("## Lazyfill", self.comments[0]["body"])
         self.assertIn(self.head, self.comments[0]["body"])
 
@@ -167,6 +179,126 @@ class LazyfillTest(unittest.TestCase):
                 self.publish()
         self.assertEqual(self.comments, [])
 
+    @patch.dict(os.environ, GITHUB_SHA="c" * 40)
+    def test_scoreboard_links_published_guide_and_reviewed_commit(self):
+        self.results["api-design"]["summary"] = "Lib/First file.lean L7 — Preserves f."
+        decision, body = bot.render(self.payload)
+        self.assertEqual(decision, "approved")
+        self.assertTrue(body.startswith(bot.marker(7, self.head, bot.intent(self.pr)) + "\n"))
+        self.assertIn("## Lazyfill AI review — approved", body)
+        self.assertIn("7 of 7 approved", body)
+        self.assertEqual(body.count("| approved |"), 7)
+        self.assertEqual(bot.report(self.payload)[2], [])
+        self.assertNotIn("No material finding", body)
+        self.assertNotIn("<details>", body)
+        self.assertNotIn("### Findings", body)
+        self.assertIn(f"[API design]({bot.URL}/blob/{'c'*40}/docs/maintainers/lazyfill.md#api-design)", body)
+        self.assertIn(f"[First file.lean L7]({bot.URL}/blob/{self.head}/Lib/First%20file.lean#L7)", body)
+        self.assertIn(f"/compare/{self.payload['base']}...{self.head}", body)
+
+    def test_uncertainty_and_request_are_distinct(self):
+        finding = dict(file="Test.lean", line=7, issue="Check citation",
+                       evidence="Missing source", fix="Verify definition")
+        self.results["documentation"].update(verdict="needs_human", findings=[finding])
+        decision, body, threads = bot.report(self.payload)
+        self.assertEqual(decision, "uncertain")
+        self.assertIn("human decision needed", body)
+        self.assertIn("6 of 7 approved", body)
+        self.assertIn("| needs human review |", body)
+        self.assertNotIn("Evidence", body)
+        [(name, files, text)] = threads
+        self.assertEqual((name, files), ("documentation", ["Test.lean"]))
+        self.assertTrue(text.startswith(bot.marker(7, self.head, bot.intent(self.pr), "documentation") + "\n"))
+        self.assertIn("### 🔎 Documentation — needs human review", text)
+        self.assertIn(f"/blob/{self.head}/Test.lean#L7", text)
+        self.assertIn("**Evidence** — Missing source", text)
+        self.assertIn("**Suggested fix** — Verify definition", text)
+        self.results["reuse"].update(verdict="request_changes", findings=[dict(finding, file="", line=0)])
+        decision, body, threads = bot.report(self.payload)
+        self.assertEqual(decision, "rejected")
+        self.assertIn("## Lazyfill AI review — changes requested", body)
+        self.assertIn("5 of 7 approved", body)
+        self.assertEqual([t[0] for t in threads], ["reuse", "documentation"])
+        self.assertIn("- PR — Check citation", threads[0][2])
+        self.assertNotIn("| skipped |", body)
+
+    def test_threads_land_before_the_scoreboard_that_links_them(self):
+        self.files = [dict(filename="Old.lean", status="removed"), dict(filename="B.lean"),
+                      dict(filename="A.lean")]
+        self.pr["changed_files"] = self.current["changed_files"] = 3
+        issue = dict(issue="Gap", fix="Review", evidence="Missing")
+        self.results["reuse"].update(verdict="needs_human", findings=[
+            dict(issue, file="Elsewhere.lean", line=3), dict(issue, file="B.lean", line=0)])
+        self.results["documentation"].update(verdict="request_changes", findings=[
+            dict(issue, file="", line=0), dict(issue, file="Old.lean", line=2)])
+        self.assertEqual(self.publish(), "rejected")
+        self.assertEqual(self.writes[:3], ["pulls/7/comments", "pulls/7/comments", "issues/7/comments"])
+        self.assertEqual([t["path"] for t in self.threads], ["B.lean", "A.lean"])
+        text = self.comments[0]["body"]
+        self.assertIn(f"| [needs human review]({bot.URL}/pull/7#discussion_r200) |", text)
+        self.assertIn(f"| [changes requested]({bot.URL}/pull/7#discussion_r201) |", text)
+        self.assertIn("links to the thread", text)
+        self.assertNotIn("Suggested fix", text)
+        self.assertEqual(self.publish(), "rejected")
+        self.assertEqual((len(self.threads), len(self.comments)), (2, 1))
+
+    def test_retry_adopts_threads_left_by_an_interrupted_run(self):
+        issue = dict(file="Test.lean", line=1, issue="Gap", fix="Review", evidence="Missing")
+        for name in ("scope", "reuse"):
+            self.results[name].update(verdict="request_changes", findings=[issue])
+        landed = bot.report(self.payload)[2][0][2]
+        forged = bot.report(self.payload)[2][1][2]
+        self.threads = [dict(id=150, user=dict(id=bot.BOT_ID), body=landed, path="Test.lean"),
+                        dict(id=151, user=dict(id=4), body=forged, path="Test.lean")]
+        self.assertEqual(self.publish(), "rejected")
+        self.assertEqual(self.writes[:2], ["pulls/7/comments", "issues/7/comments"])
+        self.assertEqual(len(self.threads), 3)
+        self.assertIn("#discussion_r150", self.comments[0]["body"])
+        self.assertIn("#discussion_r202", self.comments[0]["body"])
+        self.assertNotIn("#discussion_r151", self.comments[0]["body"])
+
+    def test_no_scoreboard_without_its_threads(self):
+        issue = dict(file="Test.lean", line=1, issue="Gap", fix="Review", evidence="Missing")
+        self.results["scope"].update(verdict="request_changes", findings=[issue])
+        original = self.api
+
+        def api(path, *, pages=False, data=None):
+            result = original(path, pages=pages, data=data)
+            return dict(result, user=dict(id=4)) if path == "pulls/7/comments" else result
+        with patch.object(bot, "api", side_effect=api), self.assertRaises(RuntimeError):
+            self.publish()
+        self.assertEqual(self.comments, [])
+        self.assertIsNone(self.gate)
+
+    def test_table_and_details_treat_review_text_as_literal(self):
+        attack = "@someone |\n</details> ![click](https://example.org) <b>x</b> `x` &lt;"
+        self.results["scope"]["summary"] = attack + " z" * 150 + " Last sentence."
+        self.results["reuse"].update(verdict="needs_human", findings=[
+            dict(file="../escape.md", line=1, issue=attack, evidence=attack, fix=attack)])
+        decision, body = bot.render(self.payload)
+        self.assertEqual(decision, "uncertain")
+        rows = [s for s in body.splitlines() if s.startswith("|")]
+        self.assertEqual(len(rows), 9)
+        self.assertTrue(all(row.count("|") == 5 for row in rows))
+        [(_, _, thread)] = bot.report(self.payload)[2]
+        self.assertEqual(thread.count("\n### "), 1)
+        self.assertEqual(thread.count("<sub>"), 1)
+        for unsafe in ("@someone", "![click]", "https://example", "<b>", "`x`", "&lt;", "/../"):
+            self.assertNotIn(unsafe, body)
+            self.assertNotIn(unsafe, thread)
+        self.assertEqual(body.count("</details>"), 1)
+        self.assertNotIn("</details>", thread)
+        self.assertGreater(body.index("Last sentence."), body.index("<details>"))
+        self.results["reuse"]["summary"] = "y " * 200
+        self.assertNotIn("**Reuse** ·", bot.render(self.payload)[1])
+        self.results["scope"]["summary"] = "z" * 60000
+        with self.assertRaisesRegex(ValueError, "Oversized"):
+            bot.render(self.payload)
+        self.results["scope"]["summary"] = "Checked."
+        self.results["reuse"]["findings"][0]["evidence"] = "z" * 60000
+        with self.assertRaisesRegex(ValueError, "Oversized"):
+            bot.render(self.payload)
+
     def test_early_block_and_untrusted_text(self):
         item = dict(file="Test.lean", line=5, issue="Gap", fix="Change lemma", evidence="Line 5")
         self.payload["results"] = dict(scope=dict(verdict="block", findings=[item],
@@ -175,10 +307,16 @@ class LazyfillTest(unittest.TestCase):
         self.assertEqual(self.gate["conclusion"], "failure")
         self.assertEqual(self.requests, [])
         text = self.comments[0]["body"]
+        self.assertIn("## Lazyfill AI review — blocked", text)
+        self.assertEqual(text.count("| skipped | Stopped after a block. |"), 6)
+        self.assertEqual(text.count(f"| [blocked]({bot.URL}/pull/7#discussion_r200) |"), 1)
         self.assertIn("Remaining rubrics were skipped", text)
-        self.assertIn("Test.lean L5", text)
-        self.assertNotIn("@someone", text)
-        self.assertNotIn("\n## fake", text)
+        [thread] = self.threads
+        self.assertIn("### 🔴 Scope — blocked", thread["body"])
+        self.assertIn("Test.lean L5", thread["body"])
+        for body in (text, thread["body"]):
+            self.assertNotIn("@someone", body)
+            self.assertNotIn("\n## fake", body)
 
     def test_own_pr_requires_owner_comment_after_report_and_can_revoke(self):
         self.own()
@@ -226,6 +364,8 @@ class LazyfillTest(unittest.TestCase):
         self.assertEqual(self.publish(), "wrong_route")
         self.assertEqual(self.publish(manual), "waiting_for_human")
         self.assertIn("protected files", self.comments[0]["body"])
+        self.assertIn("No AI rubrics ran", self.comments[0]["body"])
+        self.assertNotIn("| Rubric |", self.comments[0]["body"])
         self.confirm()
         self.assertEqual(self.refresh(), "confirmed")
         self.assertNotIn("AI approved", self.gate["output"]["title"])
@@ -294,6 +434,16 @@ class LazyfillTokenTest(unittest.TestCase):
         self.assertNotIn("publisher", str(run.call_args.args))
         with self.assertRaises(ValueError):
             bot.api("pulls/7/reviews", data={})
+        thread = dict(body="Example", commit_id="a" * 40, path="Test.lean", subject_type="file")
+        for bad in (dict(thread, subject_type="line"), dict(thread, in_reply_to=1),
+                    dict(thread, commit_id="main"), dict(thread, line=3), {"body": "Example"}):
+            with self.assertRaises(ValueError):
+                bot.api("pulls/7/comments", data=bad)
+        with self.assertRaises(ValueError):
+            bot.api("pulls/comments/5", data=thread)
+        bot.api("pulls/7/comments", data=thread)
+        self.assertIn("POST", run.call_args.args[0])
+        self.assertEqual(run.call_args.kwargs["env"], {"GH_TOKEN": "publisher"})
         bot.api("check-runs/11", data={})
         self.assertIn("PATCH", run.call_args.args[0])
         self.assertEqual(run.call_args.kwargs["env"], {"GH_TOKEN": "publisher"})
@@ -301,7 +451,7 @@ class LazyfillTokenTest(unittest.TestCase):
         self.assertEqual(run.call_args.kwargs["env"], {"GH_TOKEN": "publisher"})
         with self.assertRaises(ValueError):
             bot.api("pulls/7/requested_reviewers", data={"reviewers": ["someone"]})
-        self.assertEqual(run.call_count, 4)
+        self.assertEqual(run.call_count, 5)
 
     @patch.dict(os.environ, {"GH_TOKEN": "read", "LAZYFILL_TOKEN": "publisher"}, clear=True)
     @patch.object(bot.subprocess, "run")
@@ -317,6 +467,8 @@ class LazyfillTokenTest(unittest.TestCase):
     @patch.object(bot.subprocess, "run")
     def test_no_personal_or_actions_fallback(self, run):
         for path, payload in [("issues/7/comments", {"body": "Example"}),
+                              ("pulls/7/comments", dict(body="Example", commit_id="a" * 40,
+                                                        path="Test.lean", subject_type="file")),
                               ("pulls/7/requested_reviewers", {"reviewers": [bot.OWNER]}),
                               ("check-runs", {})]:
             with self.assertRaises(ValueError):
