@@ -251,12 +251,8 @@ theorem mapProfile_deviate [DecidableEq N]
     (i : N) (strategy : G.Strategy i) :
     f.mapProfile (G.deviate profile i strategy) =
       H.deviate (f.mapProfile profile) i
-        (f.strategyMap i strategy) := by
-  funext j
-  by_cases hji : j = i
-  · subst j
-    simp [mapProfile, LawGameForm.deviate]
-  · simp [mapProfile, LawGameForm.deviate, hji]
+        (f.strategyMap i strategy) :=
+  f.toGameFormHom.mapProfile_deviate profile i strategy
 
 /-- Every target strategy is represented by a source strategy. -/
 def StrategySurjective (f : G.Hom H) : Prop :=

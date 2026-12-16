@@ -45,6 +45,8 @@ information.
 * `IsNash.map_of_strategySurjective` — forward Nash transfer when every target
   deviation lifts.
 * `Iso.mapProfile_deviate` — profile isomorphisms preserve unilateral changes.
+* `Iso.toHom_strategySurjective` — the underlying morphism of an isomorphism
+  is strategy-surjective, so the morphism transfer theorems apply to it.
 * `Iso.ext`, `Iso.refl_trans`, `Iso.trans_refl`, and `Iso.trans_assoc` —
   extensionality and category-style normalization for game-form isomorphisms.
 * `IsNash.map` and `Iso.isNash_iff` — utility-compatible isomorphisms preserve
@@ -510,12 +512,13 @@ theorem mapProfile_deviate [DecidableEq N]
     (e : G.Iso H) (σ : G.Profile) (i : N)
     (strategy : G.Strategy i) :
     e.mapProfile (G.deviate σ i strategy) =
-      H.deviate (e.mapProfile σ) i (e.strategyEquiv i strategy) := by
-  funext j
-  by_cases hji : j = i
-  · subst j
-    simp [mapProfile, GameForm.deviate]
-  · simp [mapProfile, GameForm.deviate, hji]
+      H.deviate (e.mapProfile σ) i (e.strategyEquiv i strategy) :=
+  e.toHom.mapProfile_deviate σ i strategy
+
+/-- The morphism underlying a game-form isomorphism is strategy-surjective. -/
+theorem toHom_strategySurjective (e : G.Iso H) :
+    e.toHom.StrategySurjective :=
+  fun i => (e.strategyEquiv i).surjective
 
 /-- Identity game-form isomorphism. -/
 def refl (G : GameForm N) : G.Iso G where
@@ -636,28 +639,8 @@ theorem IsNash.map {U : Type*} [DecidableEq N] [Preorder U]
     (e : G.Iso H)
     (hutility : e.UtilityCompatible sourceUtility targetUtility)
     {σ : G.Profile} (hNash : G.IsNash sourceUtility σ) :
-    H.IsNash targetUtility (e.mapProfile σ) := by
-  intro i targetStrategy
-  let sourceStrategy := (e.strategyEquiv i).symm targetStrategy
-  have hdeviation :
-      H.deviate (e.mapProfile σ) i targetStrategy =
-        e.mapProfile (G.deviate σ i sourceStrategy) := by
-    rw [e.mapProfile_deviate]
-    simp [sourceStrategy]
-  have houtcomeDeviation :
-      H.outcome (H.deviate (e.mapProfile σ) i targetStrategy) =
-        e.outcomeEquiv
-          (G.outcome (G.deviate σ i sourceStrategy)) := by
-    rw [hdeviation]
-    exact (e.map_outcome _).symm
-  have houtcome :
-      H.outcome (e.mapProfile σ) =
-        e.outcomeEquiv (G.outcome σ) :=
-    (e.map_outcome σ).symm
-  rw [houtcomeDeviation, houtcome,
-    hutility (G.outcome (G.deviate σ i sourceStrategy)) i,
-    hutility (G.outcome σ) i]
-  exact hNash i sourceStrategy
+    H.IsNash targetUtility (e.mapProfile σ) :=
+  hNash.map_of_strategySurjective e.toHom hutility e.toHom_strategySurjective
 
 namespace Iso
 
@@ -671,17 +654,8 @@ theorem isNash_iff {U : Type*} [DecidableEq N] [Preorder U]
     (hutility : e.UtilityCompatible sourceUtility targetUtility)
     (σ : G.Profile) :
     G.IsNash sourceUtility σ ↔
-      H.IsNash targetUtility (e.mapProfile σ) := by
-  constructor
-  · exact fun h => h.map e hutility
-  · intro h
-    have hmapped :=
-      h.map e.symm (hutility.symm e)
-    have hprofile :
-        e.symm.mapProfile (e.mapProfile σ) = σ :=
-      e.unmapProfile_mapProfile σ
-    rw [hprofile] at hmapped
-    exact hmapped
+      H.IsNash targetUtility (e.mapProfile σ) :=
+  e.toHom.isNash_iff_of_strategySurjective hutility e.toHom_strategySurjective σ
 
 end Iso
 
