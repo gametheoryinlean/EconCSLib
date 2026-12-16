@@ -10,6 +10,8 @@
       "EconCSLib.Examples.EntryDeterrence",
       "EconCSLib.Examples.ExtensiveGame",
       "EconCSLib.Examples.FiniteLaw",
+      "EconCSLib.Examples.FiniteMarkovChain",
+      "EconCSLib.Examples.GameForm",
       "EconCSLib.Examples.MatchingPennies",
       "EconCSLib.Examples.PrisonersDilemma",
       "EconCSLib.Examples.RockPaperScissors",
@@ -33,12 +35,26 @@
     ]
   },
   "executable_modules": [
+    "EconCSLib.GameTheory.GameForm",
+    "EconCSLib.GameTheory.GameForm.Basic",
+    "EconCSLib.GameTheory.GameForm.Continuation.Core",
+    "EconCSLib.GameTheory.GameForm.Continuation.Iso",
+    "EconCSLib.GameTheory.GameForm.Continuation.Simulation",
+    "EconCSLib.GameTheory.GameForm.Distribution",
+    "EconCSLib.GameTheory.GameForm.IndexedContinuation",
+    "EconCSLib.GameTheory.GameForm.Law",
+    "EconCSLib.Math.Probability.Effective",
+    "EconCSLib.Math.Probability.Effective.Core",
+    "EconCSLib.Math.Probability.Effective.Enclosure",
+    "EconCSLib.Math.Probability.Effective.Uniform",
     "EconCSLib.Math.Probability.FiniteLaw",
     "EconCSLib.Math.Probability.FiniteLaw.Conditioning",
     "EconCSLib.Math.Probability.FiniteLaw.Core",
     "EconCSLib.Math.Probability.FiniteLaw.Coupling",
     "EconCSLib.Math.Probability.FiniteLaw.DeferredSampling",
-    "EconCSLib.Math.Probability.FiniteLaw.Product"
+    "EconCSLib.Math.Probability.FiniteLaw.Product",
+    "EconCSLib.Math.Probability.FiniteMarkovChain",
+    "EconCSLib.Math.Probability.RationalIntervalUnion"
   ],
   "legacy_noncomputable_sections": {
     "EconCSLib/GameTheory/StrategicGame/Nash.lean": 1,
@@ -107,6 +123,14 @@
       "bridge_lemmas": []
     },
     {
+      "declaration": "EffectiveProbability.SimpleObservable.denote",
+      "reason": "A real-valued function built from indicator functions of the denoted sets, whose membership is not decidable. It is defined by recursion on the computable syntax tree `SimpleObservable`, and executable queries never evaluate it.",
+      "bridge_lemmas": [
+        "EffectiveProbability.SimpleObservable.denotes_denote",
+        "EffectiveProbability.ExactLaw.expectRat_eq_integral_denote"
+      ]
+    },
+    {
       "declaration": "ExtensiveGame.expectedPayoff",
       "reason": "baseline",
       "bridge_lemmas": []
@@ -130,6 +154,14 @@
       "declaration": "Fcolor",
       "reason": "baseline",
       "bridge_lemmas": []
+    },
+    {
+      "declaration": "FiniteMarkovChain.Chain.firstHitMeasure",
+      "reason": "A measure on first-hit time and terminal state, given as a countable sum of Dirac masses with extended-real weights. Every atom is the computable rational coefficient `Chain.hit`, which the finite executor `Chain.run` returns.",
+      "bridge_lemmas": [
+        "FiniteMarkovChain.Chain.firstHitMeasure_singleton",
+        "FiniteMarkovChain.Chain.firstHitMeasure_singleton_eq_run"
+      ]
     },
     {
       "declaration": "GameTree.optStrategy",

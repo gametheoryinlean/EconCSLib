@@ -11,16 +11,15 @@ import Lean.Meta.Constructions.CtorIdx
 import Lean.Compiler.ImplementedByAttr
 
 /-!
-# Finite-chain computability and proof audit
+# Finite-chain import and proof audit
 
 Inspect declarations owned by both finite-chain library modules and all three
-examples, including private and generated declarations. The executable module
-and the examples must contain no noncomputable declaration. The analytic leaf
-may contain only the reviewed noncomputable declarations listed in
-`reviewedNoncomputable`; an unlisted one, or a listed one that is missing or
-has become computable, fails the audit. Also reject unsafe or partial
-declarations other than verified compiler-generated helpers, and axiom
-dependencies beyond Lean's standard logical axioms.
+examples, including private and generated declarations. Check that the
+executable import stays free of measure theory, the analytic leaf and the
+examples. Reject unsafe or partial declarations other than verified
+compiler-generated helpers, and axiom dependencies beyond Lean's standard
+logical axioms. Noncomputable declarations are checked for the whole library by
+`scripts/check_noncomputable.py` against `scripts/noncomputable_allowlist.json`.
 Replay the safe declarations into an environment containing only external
 imports, so cached library proofs are checked by the kernel again.
 -/
@@ -32,13 +31,6 @@ private def isFiniteChainModule (name : Name) : Bool :=
   name == `EconCSLib.Examples.FiniteMarkovChain ||
   name == `EconCSLib.Examples.ExtensiveGame.FiniteMarkovChain ||
   name == `EconCSLib.Examples.ExtensiveGame.FiniteMarkovChainSemantics
-
-/-- Reviewed noncomputable declarations, each with the analytic module that
-owns it. Each is a semantic object, such as a measure, built from computable
-coefficients and tied to the executable layer by proved lemmas. -/
-private def reviewedNoncomputable : List (Name × Name) :=
-  [(`FiniteMarkovChain.Chain.firstHitMeasure,
-    `EconCSLib.Math.Probability.FiniteMarkovChain.Semantics)]
 
 elab "#audit_finite_chain" : command => do
   let env ← getEnv
@@ -58,8 +50,6 @@ elab "#audit_finite_chain" : command => do
       let owner := (env.header.modules[index]!).module
       if isFiniteChainModule owner then
         owners := owners.insert owner
-        if isNoncomputable env name && !reviewedNoncomputable.contains (name, owner) then
-          throwError "Unreviewed noncomputable finite-chain declaration: {name}"
         if info.isUnsafe || info.isPartial then
           -- Lean 4.36 also emits an unsafe implementation for a kernel-safe
           -- constructor-index function. Require its inductive and the actual
@@ -81,11 +71,6 @@ elab "#audit_finite_chain" : command => do
           unless allowed.contains axiomName do
             throwError "Forbidden finite-chain axiom dependency: {name} uses {axiomName}"
         declarations := declarations.insert name info
-  for (name, owner) in reviewedNoncomputable do
-    let some index := env.getModuleIdxFor? name
-      | throwError "Missing reviewed noncomputable declaration: {name}"
-    unless (env.header.modules[index]!).module == owner && isNoncomputable env name do
-      throwError "Reviewed declaration {name} is not a noncomputable member of {owner}"
   for owner in [`EconCSLib.Math.Probability.FiniteMarkovChain,
       `EconCSLib.Math.Probability.FiniteMarkovChain.Semantics,
       `EconCSLib.Examples.FiniteMarkovChain,
@@ -110,7 +95,6 @@ elab "#audit_finite_chain" : command => do
   unless checked + compilerHelpers == declarations.size do
     throwError "Inconsistent finite-chain replay counts"
   logInfo m!"FiniteMarkovChain: {declarations.size} declarations; \
-    {reviewedNoncomputable.length} reviewed analytic noncomputable declarations; \
     standard axiom dependencies; kernel replay passed for \
     {checked} safe declarations \
     ({compilerHelpers} generated compiler helpers excluded from replay)."

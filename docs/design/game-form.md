@@ -189,6 +189,7 @@ Before running [the declaration audit](../../tests/GameFormAudit.lean),
 build `EconCSLib.Examples` and `EconCSLib.Math.Probability.Effective.Analytic`.
 The examples include the limit counterexample. The audit checks both examples and
 the library modules, including the strategic interpretation and analytic leaves.
-Executable modules and examples must contain no noncomputable declaration.
-Analytic leaves may contain only the declarations on the audit's reviewed
-list, currently `SimpleObservable.denote`.
+Noncomputable declarations are checked separately, for the whole library, by
+`scripts/check_noncomputable.py`: the executable modules are listed in
+`scripts/noncomputable_allowlist.json` and must contain none, and the analytic
+leaves have one reviewed entry, `SimpleObservable.denote`.
