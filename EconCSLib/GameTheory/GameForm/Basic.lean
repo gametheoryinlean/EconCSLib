@@ -342,8 +342,9 @@ theorem IsNash.comap {U : Type*} [DecidableEq N] [Preorder U]
 every unilateral target deviation is represented by a source deviation with
 the same mapped outcome.
 
-Unlike `map_of_strategySurjective`, this theorem allows distinct and
-non-isomorphic strategy spaces. -/
+Unlike `map_of_strategySurjective`, this theorem allows target strategies
+outside the image of the strategy map, provided each unilateral deviation to
+one of them has a source deviation with the same mapped outcome. -/
 theorem IsNash.map_of_outcomeDeviationCompleteAt
     {U : Type*} [DecidableEq N] [Preorder U]
     {G H : GameForm N}

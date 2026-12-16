@@ -25,9 +25,10 @@ standard-SPE claim is made here and no unconditional finite-to-infinite
 implication is asserted. The argument is a single-profile analogue of the
 limit argument of Fudenberg and Levine [FL83]. Their continuity at infinity
 bounds payoffs in the original valuation, uniformly over plays. It yields the
-uniform certificate here only when the continuation payoff at every root is
-that valuation and the finite payoffs are its truncations; it does not when,
-for example, payoffs are renormalized at each root. Their theorem concerns
+uniform certificate here directly when the continuation payoff at every root
+is that valuation and the finite payoffs are its truncations. Payoffs
+renormalized at each root need not inherit the bound without additional
+control of the rescaling factors. Their theorem concerns
 limits of `ε`-subgame-perfect equilibria, while this module assumes exact Nash
 on declared roots eventually along the index filter.
 

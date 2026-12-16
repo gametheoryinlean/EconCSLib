@@ -141,7 +141,8 @@ structure Hom (G H : LawGameForm N) where
     (i : N) → G.Strategy i → H.Strategy i
   /-- Map realized source outcomes. -/
   outcomeMap : G.Outcome → H.Outcome
-  /-- The mapped profile realizes its source through `outcomeMap`. -/
+  /-- The source profile realizes its mapped target profile through
+  `outcomeMap`. -/
   map_outcomeLaw :
     ∀ profile : G.Profile,
       G.RealizesVia H outcomeMap profile

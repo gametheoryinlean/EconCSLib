@@ -97,9 +97,10 @@ error bound, tending to zero, for every unilateral deviation at every
 declared root. Both theorems take any index type with a nontrivial filter
 and need Nash only eventually along it. The argument is a single-profile
 analogue of Fudenberg and Levine (1983). Their continuity at infinity bounds
-payoffs in the original valuation; it yields this certificate only when every
-root's continuation payoff is that valuation and the finite payoffs are its
-truncations, not when payoffs are renormalized at each root.
+payoffs in the original valuation; it yields this certificate directly when
+every root's continuation payoff is that valuation and the finite payoffs are
+its truncations. Payoffs renormalized at each root need not inherit the bound
+without additional control of the rescaling factors.
 
 In the growing family in the tests, root `r > 0` has its
 exact payoff once `n ≥ r`. At every horizon the winner still loses one unit
