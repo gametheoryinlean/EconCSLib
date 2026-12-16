@@ -182,11 +182,12 @@ reward −4 and duration 1.
 `tests/FiniteMarkovChainAudit.lean` checks that the executable import excludes
 the semantic leaf, examples and `Mathlib.MeasureTheory` modules. It inspects
 declarations owned by both library modules and all three example files,
-including private and generated ones. The executable module and the examples
-must contain no noncomputable declaration. The analytic leaf may contain only
-the reviewed list in the audit, currently the measure `firstHitMeasure`,
-which is built from the computable coefficients `C.hit` and tied to `run` by
-`firstHitMeasure_singleton_eq_run`. The audit also rejects nonstandard axiom
+including private and generated ones. Noncomputable declarations are checked
+separately, for the whole library, by `scripts/check_noncomputable.py`: the
+executable module is listed in `scripts/noncomputable_allowlist.json` and must
+contain none, and the analytic leaf has one reviewed entry, the measure
+`firstHitMeasure`, which is built from the computable coefficients `C.hit` and
+tied to `run` by `firstHitMeasure_singleton_eq_run`. The audit also rejects nonstandard axiom
 dependencies, then replays safe declarations in a fresh environment containing only external
 imports. Recursion helpers and constructor-index implementations must have a safe
 total definition in the same owner module. The audit checks Lean's compiler
