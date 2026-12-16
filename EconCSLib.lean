@@ -100,6 +100,7 @@ import EconCSLib.GameTheory.ExtensiveGame.ZeroSumGameTreeWithChance
 import EconCSLib.GameTheory.CoalitionalGame.Basic
 import EconCSLib.GameTheory.CoalitionalGame.Core
 import EconCSLib.GameTheory.CoalitionalGame.ShapleyValue
+import EconCSLib.GameTheory.CoalitionalGame.ShapleyUniqueness
 
 -- Social choice
 import EconCSLib.SocialChoice.Basic
