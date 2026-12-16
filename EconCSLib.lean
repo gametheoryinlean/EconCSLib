@@ -28,6 +28,7 @@ import EconCSLib.Algorithm.Online
 import EconCSLib.Math.Simplex
 
 -- Math/Probability
+import EconCSLib.Math.Probability.Effective
 import EconCSLib.Math.Probability.FiniteLaw
 import EconCSLib.Math.Probability.FiniteMarkovChain
 
@@ -51,6 +52,9 @@ import EconCSLib.Math.Minimax.MinimaxLoomis
 import EconCSLib.Math.Minimax.Loomis
 import EconCSLib.Math.Minimax.SkewSymmetric
 import EconCSLib.Math.Minimax.Minimax
+
+-- GameTheory/GameForm
+import EconCSLib.GameTheory.GameForm
 
 -- GameTheory/StrategicGame
 import EconCSLib.GameTheory.StrategicGame.Basic

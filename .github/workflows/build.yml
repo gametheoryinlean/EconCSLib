@@ -45,6 +45,19 @@ jobs:
       - name: Build examples
         run: lake build EconCSLib.Examples
 
+      - name: Validate game forms and effective probability
+        run: |
+          python3 scripts/check_lean_placeholders.py tests/GameForm*.lean tests/Effective*.lean
+          lake build EconCSLib.Math.Probability.Effective.Analytic \
+            EconCSLib.GameTheory.GameForm.LimitNash EconCSLib.Examples.GameForm \
+            EconCSLib.Examples.GameForm.LimitBoundary
+          lake env lean -DwarningAsError=true tests/EffectiveUniformThreshold.lean
+          lake env lean -DwarningAsError=true tests/GameFormAPI.lean
+          lake env lean -DwarningAsError=true tests/GameFormClients.lean
+          lake env lean -DwarningAsError=true tests/GameFormLimit.lean
+          lake env lean -DwarningAsError=true tests/EffectiveProbabilitySmoke.lean
+          lake env lean -DwarningAsError=true tests/GameFormAudit.lean
+
       - name: Validate finite probability
         run: |
           python3 scripts/check_lean_placeholders.py EconCSLib.lean tests/FiniteLaw*.lean

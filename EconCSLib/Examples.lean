@@ -3,6 +3,10 @@ Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 
+-- Tutorial on deviation coverage and transfer between menus
+import EconCSLib.Examples.GameForm
+import EconCSLib.Examples.GameForm.LimitBoundary
+
 import EconCSLib.Examples.CandidateChoice
 import EconCSLib.Examples.CentipedeGame
 import EconCSLib.Examples.EntryDeterrence

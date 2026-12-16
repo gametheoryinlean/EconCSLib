@@ -47,6 +47,7 @@ exactly where every constraint enters.
 
 | Module | Source | Design notes | Status |
 |--------|--------|-------------|--------|
+| Game forms and effective probability | `GameTheory/GameForm/`, `Math/Probability/Effective/` | [`game-form.md`](game-form.md) | Available |
 | Strategic games | `GameTheory/StrategicGame/` | [`strategic_game.md`](strategic_game.md) | Available |
 | Extensive games | `GameTheory/ExtensiveGame/` | [`extensive_game.md`](extensive_game.md) | Available |
 | Coalitional games | `GameTheory/CoalitionalGame/` | — | Planned |
