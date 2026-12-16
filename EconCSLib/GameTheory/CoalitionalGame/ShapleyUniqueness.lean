@@ -6,17 +6,27 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import EconCSLib.GameTheory.CoalitionalGame.ShapleyValue
 
 /-!
-# Shapley uniqueness
+# EconCSLib.GameTheory.CoalitionalGame.ShapleyUniqueness
 
 The four axioms determine the payoff of every player on a unanimity game
 with an arbitrary real prize. Eliminating coalitions in order of increasing
 size then gives uniqueness by additivity, without assuming homogeneity.
 
-* `unanimityGame` and `payoff_unanimityGame` describe these games and their payoffs.
+## Main definitions
+
+* `unanimityGame` scales the carrier game of a nonempty coalition by a real prize.
+
+## Main results
+
+* `payoff_unanimityGame` divides the prize equally among the required players.
+* `unanimityGame_induction` reduces a property of arbitrary games to the zero game
+  and closure under adding a scaled carrier game.
 * `shapleyValue_unique` identifies any solution satisfying the four axioms.
 * `shapleyValue_iff` also proves the converse.
 
-References: Maschler, Solan and Zamir, *Game Theory*, Theorems 18.13 and 18.15.
+## References
+
+* [MSZ] Chapter 18
 -/
 
 open Finset
@@ -25,7 +35,8 @@ namespace CoalitionalGame
 
 variable {N : Type*} [DecidableEq N]
 
-/-- The members of a nonempty coalition must all participate to obtain the prize. -/
+/-- The carrier game of a nonempty coalition `T`, scaled by `c`. A coalition receives
+`c` if it contains `T` and zero otherwise. [MSZ 18.19, 18.21] -/
 def unanimityGame (T : Finset N) (hT : T.Nonempty) (c : ℝ) : CoalitionalGame N ℝ where
   v S := if T ⊆ S then c else 0
   empty_zero := by simp [hT.ne_empty]
@@ -48,7 +59,8 @@ theorem unanimityGame_areSymmetric {T : Finset N} (hT : T.Nonempty) (c : ℝ)
 
 variable [Fintype N]
 
-/-- Efficiency, symmetry and the null player axiom fix each payoff on unanimity games. -/
+/-- Efficiency, symmetry and the null player axiom give each member of `T` an equal
+share of the prize and each outsider zero. [MSZ 18.21] -/
 theorem payoff_unanimityGame {φ : CoalitionalGame N ℝ → N → ℝ}
     (he : SatisfiesEfficiency φ) (hs : SatisfiesSymmetry φ) (hn : SatisfiesNullPlayer φ)
     {T : Finset N} (hT : T.Nonempty) (c : ℝ) (i : N) :
@@ -66,7 +78,8 @@ theorem payoff_unanimityGame {φ : CoalitionalGame N ℝ → N → ℝ}
       _ = c := by rw [he]; simp [U, unanimityGame]
   next hi => exact hout i hi
 
-/-- Interchanging symmetric players permutes equally weighted predecessor coalitions. -/
+/-- The Shapley value satisfies symmetry by permuting equally weighted predecessor
+coalitions. [MSZ 18.18] -/
 theorem shapleyValue_satisfiesSymmetry : SatisfiesSymmetry (N := N) shapleyValue := by
   intro G i j hij
   have fixed (S : Finset N) (hi : i ∉ S) (hj : j ∉ S) :
@@ -99,7 +112,8 @@ theorem shapleyValue_satisfiesSymmetry : SatisfiesSymmetry (N := N) shapleyValue
     rw [hm, h, insert_comm j i, insert_erase hj]
   · rw [fixed S hi hj, hij S hi hj]
 
-/-- Every marginal contribution of a null player vanishes. -/
+/-- A null player has zero Shapley value since every marginal contribution
+vanishes. [MSZ 18.18] -/
 theorem shapleyValue_satisfiesNullPlayer : SatisfiesNullPlayer (N := N) shapleyValue := by
   intro G i hi
   rw [shapleyValue_eq_sum_weight]
@@ -107,7 +121,7 @@ theorem shapleyValue_satisfiesNullPlayer : SatisfiesNullPlayer (N := N) shapleyV
   intro S hS
   simp [marginalContrib, hi S (mem_filter.mp hS).2]
 
-/-- The marginal contribution formula is additive in the game. -/
+/-- The marginal contribution formula is additive in the game. [MSZ 18.18] -/
 theorem shapleyValue_satisfiesAdditivity : SatisfiesAdditivity (N := N) shapleyValue := by
   intro G H i
   simp only [shapleyValue_eq_sum_weight, marginalContrib, ← sum_add_distrib]
@@ -116,7 +130,8 @@ theorem shapleyValue_satisfiesAdditivity : SatisfiesAdditivity (N := N) shapleyV
   ring
 
 /-- Induction on games by successively removing unanimity games with real prizes.
-The step only needs closure under adding one such game. -/
+The step only needs closure under adding one such game. This is the induction
+form of the carrier game decomposition. [MSZ 18.20] -/
 theorem unanimityGame_induction {P : CoalitionalGame N ℝ → Prop}
     (zero : ∀ G, (∀ S, G.v S = 0) → P G)
     (step : ∀ G, P G → ∀ (T : Finset N) (hT : T.Nonempty) (c : ℝ),
@@ -171,7 +186,8 @@ theorem unanimityGame_induction {P : CoalitionalGame N ℝ → Prop}
       exact step K hK T hT (H.v T)
     · exact zero H fun S => hz S (fun hs => h ⟨S, hs⟩) S (Subset.refl S)
 
-/-- Any rule satisfying the four Shapley axioms agrees with the Shapley value. -/
+/-- Any rule satisfying the four Shapley axioms agrees with the Shapley value.
+[MSZ 18.15] -/
 theorem shapleyValue_unique {φ : CoalitionalGame N ℝ → N → ℝ}
     (he : SatisfiesEfficiency φ) (hs : SatisfiesSymmetry φ)
     (hn : SatisfiesNullPlayer φ) (ha : SatisfiesAdditivity φ) :
