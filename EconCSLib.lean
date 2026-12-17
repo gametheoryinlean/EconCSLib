@@ -86,9 +86,8 @@ import EconCSLib.GameTheory.StrategicGame.ZeroSum.Learning.Cesaro
 -- GameTheory/ExtensiveGame (Arena-based, supports infinite games)
 import EconCSLib.GameTheory.ExtensiveGame.Basic
 import EconCSLib.GameTheory.ExtensiveGame.Strategy
-import EconCSLib.GameTheory.ExtensiveGame.Play
+import EconCSLib.GameTheory.ExtensiveGame.Interface.Execution.Finite
 import EconCSLib.GameTheory.ExtensiveGame.Subgame
-import EconCSLib.GameTheory.ExtensiveGame.BehaviorStrategy
 -- Finite perfect-information games (inductive GameTree, Kuhn + Zermelo)
 import EconCSLib.GameTheory.ExtensiveGame.GameTree
 import EconCSLib.GameTheory.ExtensiveGame.BackwardInduction

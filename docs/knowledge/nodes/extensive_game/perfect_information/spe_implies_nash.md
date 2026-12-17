@@ -2,7 +2,7 @@
 id: game_theory.extensive_game.perfect_information.spe_implies_nash
 title: Subgame-Perfect Equilibrium Implies Nash Equilibrium
 kind: proposition
-status: proved
+status: admitted
 primary_topic: game_theory.extensive_game
 topics:
   - game_theory.extensive_game
@@ -13,11 +13,11 @@ lean:
   modules:
     - EconCSLib.GameTheory.ExtensiveGame.GameTreeNE
   declarations:
-    - IsSubgamePerfect.toNE
+    - GameTree.IsGlobalEndpointSubgamePerfect.toNE
 verification:
   statement: accepted
-  proof: accepted
-  alignment: aligned
+  proof: gap
+  alignment: pending
 tags:
   - extensive-game
   - subgame-perfect-equilibrium
@@ -34,6 +34,12 @@ equilibrium of the whole game.
 The whole game is the subgame rooted at the origin. Since subgame perfection
 requires the continuation profile to be Nash in every subgame, applying the
 definition at the origin gives the Nash condition for the original game.
+
+## Formalization scope
+
+The linked implication specializes the global structural predicate to a
+chosen tree. Both sides quantify over the same endpoint policies. The
+statement for arbitrary history-indexed profiles remains a separate target.
 
 ## References
 

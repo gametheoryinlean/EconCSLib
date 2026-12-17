@@ -19,7 +19,7 @@ lean:
 verification:
   definition: accepted
   proof: not_applicable
-  alignment: aligned
+  alignment: pending
 tags:
   - extensive-game
   - strategy
@@ -31,6 +31,12 @@ For a player $i$, a pure strategy is a function on $P_i$ that assigns to each
 position $p\in P_i$ a successor in $S(p)$. Thus a strategy specifies what the
 player would do at every position where that player might move, including
 positions that are not reached by the realized play.
+
+## Formalization scope
+
+The linked state strategy agrees with this definition when states encode
+positions. The global tree selector identifies equal subtree values. A
+position-specific strategy can distinguish their histories.
 
 ## References
 

@@ -11,7 +11,7 @@ import EconCSLib.GameTheory.ExtensiveGame.GameTree
 
 Backward induction on `GameTree N U`, producing a value function
 `value : GameTree N U → (N → U)` together with the optimality lemmas
-used by `ExtensiveGame.SPE` to prove Kuhn's theorem.
+used by `GameTreeSPE` to prove optimality against structural deviations.
 
 ## Minimal assumptions
 

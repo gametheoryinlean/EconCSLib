@@ -14,11 +14,11 @@ lean:
   modules:
     - EconCSLib.GameTheory.ExtensiveGame.GameTreeSPE
   declarations:
-    - IsSubgamePerfect
+    - GameTree.IsGlobalEndpointSubgamePerfect
 verification:
   definition: accepted
   proof: not_applicable
-  alignment: aligned
+  alignment: pending
 tags:
   - extensive-game
   - subgame-perfect-equilibrium
@@ -32,6 +32,13 @@ of the subgame $G[p]$.
 
 This strengthens Nash equilibrium by requiring optimality after every possible
 history, including histories not reached by the equilibrium play.
+
+## Formalization scope
+
+The linked predicate tests every structural tree value using one global
+policy. Equal continuation trees share the same choice, even when their
+histories differ. The definition above allows independent choices at
+distinct positions.
 
 ## References
 

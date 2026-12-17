@@ -432,9 +432,8 @@ end BehaviorProfile
 profile.
 
 The definition records the probability of hitting `target` within the remaining
-fuel.  It is intentionally fuel-indexed, matching `ExtensiveGame.Play`, because
-the Arena framework also supports infinite games. -/
-noncomputable def reachProbFrom {G : ExtensiveGame iota U}
+fuel. The explicit bound also permits cyclic arenas. -/
+def reachProbFrom {G : ExtensiveGame iota U}
     [DecidableEq G.State] [(s : G.State) -> Fintype (G.Action s)]
     (beta : G.BehaviorProfile) (start target : G.State) : Nat -> Real
   | 0 => if start = target then 1 else 0
@@ -446,7 +445,7 @@ noncomputable def reachProbFrom {G : ExtensiveGame iota U}
           beta.actionProb start a * reachProbFrom beta (G.next start a) target fuel
 
 /-- Finite-fuel probability of reaching `target` from the initial state. -/
-noncomputable def reachProb (G : ExtensiveGame iota U)
+def reachProb (G : ExtensiveGame iota U)
     [DecidableEq G.State] [(s : G.State) -> Fintype (G.Action s)]
     (beta : G.BehaviorProfile) (target : G.State) (fuel : Nat) : Real :=
   reachProbFrom beta G.init target fuel
@@ -494,7 +493,7 @@ If the fuel runs out, or if a terminal state is reached, the current state's
 payoff is used.  At a chance state without explicit chance probabilities, the
 current payoff is also used; the intended no-chance use case rules out
 nonterminal chance states by assuming `NoChance G`. -/
-noncomputable def expectedPayoffFrom {G : ExtensiveGame iota Real}
+def expectedPayoffFrom {G : ExtensiveGame iota Real}
     [(s : G.State) -> Fintype (G.Action s)]
     [(s : G.State) -> Decidable (IsEmpty (G.Action s))]
     (beta : G.BehaviorProfile) (start : G.State) : Nat -> iota -> Real
@@ -510,7 +509,7 @@ noncomputable def expectedPayoffFrom {G : ExtensiveGame iota Real}
         | none => G.payoff start who
 
 /-- Finite-fuel expected payoff from the initial state under a behavior profile. -/
-noncomputable def expectedPayoff (G : ExtensiveGame iota Real)
+def expectedPayoff (G : ExtensiveGame iota Real)
     [(s : G.State) -> Fintype (G.Action s)]
     [(s : G.State) -> Decidable (IsEmpty (G.Action s))]
     (beta : G.BehaviorProfile) (fuel : Nat) (who : iota) : Real :=

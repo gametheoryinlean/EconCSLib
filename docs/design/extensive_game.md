@@ -4,11 +4,8 @@ Developer-facing design notes for the two extensive-game representations in
 `EconCSLib/GameTheory/ExtensiveGame/`: the general state-space `Arena` model
 and the finite perfect-information, no-chance inductive `GameTree` model.
 
-> Scope. The structural-core section below records the dependency boundary of
-> the `Arena` model. The remainder of this note covers the `GameTree` files
-> (`GameTree`, `BackwardInduction`, `GameTreeSPE`, `GameTreeNE`,
-> `GameTreeStrategicForm`, `Zermelo`, plus the `Examples/SimpleGameTree` smoke
-> test).
+See the [migration guide](efg-api-migration.md) for execution,
+representation maps and changed tree interfaces.
 
 Part of the [design documentation set](README.md). Complements, does not replace:
 
@@ -94,9 +91,8 @@ The compatibility migration is closed by explicit definitional bridges:
   and Arena unfoldings.
 
 `Examples.ExtensiveGame.LegacyApiMigration` compiles these bridges through the
-historical import path. Bounded `Play`, behavioral strategies, and
-payoff-aware subgame operations remain higher semantic layers rather than
-members of the structural core; this PR does not delete those APIs.
+historical import path. The root exports `Interface.Execution.Finite`.
+Use an explicit import of `BehaviorStrategy` for real simplex profiles.
 
 `ExtensiveGame N U` remains as the state-payoff compatibility layer over
 `ControlledGame N`. Its state payoff is convenient for the existing API but
@@ -117,20 +113,12 @@ state back to its compact Arena endpoint. Its transition theorem records that
 this projection commutes with `next`; later simulation or compiler layers can
 build on that theorem without entering the minimal carrier.
 
-## Design principles, as they land here
+## Order assumptions
 
-1. **Bourbaki discipline.** `GameTree N U` constrains *neither* `N` nor `U`: no
-   `Fintype`, no `DecidableEq`, no order. Finiteness is structural (the inductive
-   type); `[TotalPreorder U]` is added only at the theorems that compare payoffs.
-2. **Minimal order, no field.** The entire value / SPE / Kuhn stack needs only
-   `[TotalPreorder U]` (reflexive + transitive + total) — *no* antisymmetry, *no*
-   decidability, *no* arithmetic. Numbers (`ℚ`) enter only in the zero-sum
-   `Zermelo` layer, where sums and negation are genuinely used.
-3. **Stable predicates over wrappers.** Equilibria are predicates on strategies,
-   not bespoke structures; subgames are the `Subtree` relation, not a new type.
-4. **One "Kuhn".** "Kuhn's theorem" here = backward-induction / SPE existence
-   (Kuhn 1953). The *other* Kuhn theorem (mixed ≡ behavioral under perfect
-   recall) lives in `BehaviorStrategy.lean` (Arena side, EG-L2). Don't conflate.
+The tree itself stores no order or finiteness instances. Outcomes follow
+a supplied policy. Comparing outcomes uses a total preorder. Constructing
+the backward-induction policy and computing its value further require
+`[DecidableLE U]`. Rational addition and negation enter the zero-sum layer.
 
 ## Module map
 
@@ -138,8 +126,8 @@ build on that theorem without entering the minimal carrier.
 GameTheory/ExtensiveGame/
   GameTree.lean              -- the inductive type, size, children, Subtree, strong_induction  (§1)
   BackwardInduction.lean     -- value / valueList (argmax), value_Node_ge                       (§2)
-  GameTreeSPE.lean           -- Strategy, outcome, optStrategy, IVariant, SPE, Kuhn_exists_SPE   (§3,§4)
-  GameTreeNE.lean            -- IsNashEquilibrium, IsSubgamePerfectOn, Kuhn_exists_NE/_SPE_on     (§4)
+  GameTreeSPE.lean           -- Strategy, outcome, optStrategy, IVariant, SPE, Kuhn_exists_globalEndpointSPE   (§3,§4)
+  GameTreeNE.lean            -- IsNashEquilibrium, IsGlobalEndpointSubgamePerfectOn, Kuhn_exists_NE     (§4)
   GameTreeStrategicForm.lean -- toStrategicGame bridge to the normal-form module                 (§4)
   Zermelo.lean               -- IsZeroSum, value₀, zermelo_determinacy (saddle value)            (§5)
 ```
@@ -153,7 +141,7 @@ authoritative.
 
 ## 1. Core model — the `GameTree` type
 
-File: [`GameTree.lean`](../../../EconCSLib/GameTheory/ExtensiveGame/GameTree.lean)
+File: [`GameTree.lean`](../../EconCSLib/GameTheory/ExtensiveGame/GameTree.lean)
 
 ```lean
 inductive GameTree (N : Type*) (U : Type*) : Type _
@@ -194,40 +182,37 @@ invariant are proved by it.
 
 ## 2. Backward-induction value
 
-File: [`BackwardInduction.lean`](../../../EconCSLib/GameTheory/ExtensiveGame/BackwardInduction.lean)
+File: [`BackwardInduction.lean`](../../EconCSLib/GameTheory/ExtensiveGame/BackwardInduction.lean)
 
 ```lean
 mutual
-  noncomputable def value : GameTree N U → (N → U)
+  def value : GameTree N U → (N → U)
     | Leaf p => p
     | Node m h t => List.argMaxOn (fun v => v m) (value h) (valueList t)
-  noncomputable def valueList : List (GameTree N U) → List (N → U)
+  def valueList : List (GameTree N U) → List (N → U)
     | [] => [] | x :: xs => value x :: valueList xs
 end
 ```
 
 | name | Minimal assumptions | Meaning |
 |------|--------------------|---------|
-| `value g` | `[TotalPreorder U]` | BI value vector: at a `Node`, the mover picks a child maximizing *their own* coordinate. |
+| `value g` | `[TotalPreorder U] [DecidableLE U]` | BI value vector: at a `Node`, the mover picks a child maximizing *their own* coordinate. |
 | `value_Node_ge` | same | the mover's coordinate of `value (Node …)` dominates every child's. |
 | `value_Node_eq_some_child_value` | same | `value (Node …)` *is* the value of some child (the argmax). |
 
-`value` is `noncomputable` because `argMaxOn` over a total preorder needs
-classical choice. The two lemmas are the entire interface used downstream: one
-gives optimality (`≥` every child for the mover), the other says the optimum is
-realized by an actual child. `[TotalPreorder U]` is the *only* assumption — the
-argmax needs comparability, nothing more.
+Decidable comparison lets `List.argMaxOn` select a maximizing child.
+The two node lemmas prove optimality and attainment respectively.
 
 ---
 
 ## 3. Strategies, outcome, and the BI strategy
 
-File: [`GameTreeSPE.lean`](../../../EconCSLib/GameTheory/ExtensiveGame/GameTreeSPE.lean)
+File: [`GameTreeSPE.lean`](../../EconCSLib/GameTheory/ExtensiveGame/GameTreeSPE.lean)
 
 ```lean
 def Strategy (N U) := (m : N) → (h : GameTree N U) → (t : List (GameTree N U)) →
   { c : GameTree N U // c ∈ h :: t }
-noncomputable def outcome (σ : Strategy N U) : GameTree N U → (N → U)
+def outcome (σ : Strategy N U) : GameTree N U → (N → U)
 def optStrategy : Strategy N U          -- picks an argmax child at every node
 def IVariant (i) (σ σ') : Prop          -- σ, σ' agree on every node with mover ≠ i
 ```
@@ -235,10 +220,10 @@ def IVariant (i) (σ σ') : Prop          -- σ, σ' agree on every node with mo
 | name | Minimal assumptions | Meaning |
 |------|--------------------|---------|
 | `Strategy N U` | none | A **global** child-selector at every `(mover, head, tail)`, bundled with the membership proof. Covers all players at once. |
-| `outcome σ g` | `[TotalPreorder U]` | The leaf payoff reached by following `σ` from `g` (well-founded on `size`). |
-| `optStrategy` | `[TotalPreorder U]` | Canonical BI strategy: picks a child whose value equals the node's value. `noncomputable` (classical choice). |
+| `outcome σ g` | none | The leaf payoff reached by following `σ` from `g` (well-founded on `size`). |
+| `optStrategy` | `[TotalPreorder U] [DecidableLE U]` | Picks a child whose value equals the node value. |
 | `IVariant i σ σ'` | none | `σ'` is a unilateral deviation by player `i` only. |
-| `outcome_optStrategy_eq_value` | `[TotalPreorder U]` | the bridge: `outcome optStrategy g = value g`. |
+| `outcome_optStrategy_eq_value` | `[TotalPreorder U] [DecidableLE U]` | the bridge: `outcome optStrategy g = value g`. |
 
 A single `Strategy` is **player-agnostic** (one function for all movers); a
 "player-`i` strategy" is conceptualised as its behaviour on `mover = i` nodes,
@@ -248,51 +233,39 @@ every value fact transfer to an actual play.
 
 ---
 
-## 4. Equilibrium and Kuhn's theorem
+## 4. Equilibrium for global structural policies
 
-Files: [`GameTreeSPE.lean`](../../../EconCSLib/GameTheory/ExtensiveGame/GameTreeSPE.lean),
-[`GameTreeNE.lean`](../../../EconCSLib/GameTheory/ExtensiveGame/GameTreeNE.lean)
+Consider the same decision subtree reached after two different actions at
+the root. A `GameTree.Strategy` sees the same arguments in both cases.
+It must select the same child. A history-indexed strategy can make two
+different choices.
 
-```lean
-def IsSubgamePerfect (σ) : Prop :=                 -- global: optimal at every tree
-  ∀ g i σ', IVariant i σ σ' → outcome σ' g i ≤ outcome σ g i
-def IsNashEquilibrium (σ) (g) : Prop :=            -- root-scoped (GameTreeNE)
-  ∀ i σ', IVariant i σ σ' → outcome σ' g i ≤ outcome σ g i
-def IsSubgamePerfectOn (σ) (g) : Prop :=           -- SPE on subgames of a fixed root
-  ∀ s, Subtree s g → IsNashEquilibrium σ s
-```
+| Predicate | Scope of the unilateral-deviation comparison |
+|---|---|
+| `IsNashEquilibrium σ g` | At the root of the given tree |
+| `IsGlobalEndpointSubgamePerfectOn σ g` | At each structural subtree of the given tree |
+| `IsGlobalEndpointSubgamePerfect σ` | At every tree value |
 
-| name | Minimal assumptions | Meaning |
-|------|--------------------|---------|
-| `IsSubgamePerfect σ` | `[TotalPreorder U]` | No `i`-deviation improves `i` at **any** tree. Global (no root). |
-| `IsNashEquilibrium σ g` | same | Same, but only at the fixed root `g`. Weaker — allows off-path threats. |
-| `IsSubgamePerfectOn σ g` | same | NE at every subtree of `g`; `Iff.rfl`-equal to "∀ subtree, `IsNashAt`". |
-| `optStrategy_isSubgamePerfect` | same | **The real Kuhn content**: `optStrategy` is an SPE. |
-| `Kuhn_exists_SPE` | same | `∃ σ, IsSubgamePerfect σ` (existence form). |
-| `Kuhn_exists_SPE_on g` / `Kuhn_exists_NE g` | same | root-scoped SPE / NE existence at `g`. |
-| `IsSubgamePerfect.toNE` | same | SPE ⇒ NE (the classical one-way implication). |
+[`GameTreeSPE`](../../EconCSLib/GameTheory/ExtensiveGame/GameTreeSPE.lean)
+proves `optStrategy_isGlobalEndpointSubgamePerfect` by strong induction.
+At a node owned by the deviator, `value_Node_ge` bounds the value of the
+chosen child. At every other node, `IVariant` forces the same child.
+`Kuhn_exists_globalEndpointSPE` packages this selector and its proof.
 
-`optStrategy_isSubgamePerfect` is proved by `strong_induction`: at a node owned
-by the deviating player `i`, the deviation lands in some child where the IH plus
-`value_Node_ge` caps it; at any other node, `IVariant` forces the same child and
-the IH applies directly. Existence (`Kuhn_exists_SPE*`) is then immediate.
-`GameTreeStrategicForm.lean` additionally bridges a tree to the normal-form
-`StrategicGame` (`toStrategicGame`, `toStrategicGame_nash_iff_isNashAt`).
-
-**Kuhn naming.** This is the backward-induction theorem (Kuhn 1953). The
-behavioral-strategy Kuhn theorem is unrelated and lives on the Arena side.
-
----
+[`GameTreeNE`](../../EconCSLib/GameTheory/ExtensiveGame/GameTreeNE.lean)
+specializes the result to a root with `Kuhn_exists_globalEndpointSPE_on`
+and `Kuhn_exists_NE`. The strategic form uses the same structural policy
+space in `toStrategicGame_nash_iff_isNashAt`.
 
 ## 5. Zero-sum specialization — Zermelo determinacy
 
-File: [`Zermelo.lean`](../../../EconCSLib/GameTheory/ExtensiveGame/Zermelo.lean)
+File: [`Zermelo.lean`](../../EconCSLib/GameTheory/ExtensiveGame/Zermelo.lean)
 
 This is the only GameTree file that uses `ℚ`: zero-sum needs sums and negation.
 
 ```lean
 def IsZeroSum : GameTree (Fin 2) ℚ → Prop        -- payoffs sum to 0 at every leaf
-noncomputable def value₀ (g) : ℚ := (value g) 0  -- player 0's value
+def value₀ (g) : ℚ := (value g) 0  -- player 0's value
 ```
 
 | name | Minimal assumptions | Meaning |
@@ -305,7 +278,7 @@ noncomputable def value₀ (g) : ℚ := (value g) 0  -- player 0's value
 | `value₀_Node_zero_isMax` / `value₀_Node_one_isMin` | same | player 0 maximizes `value₀` at their nodes; player 1 minimizes it at theirs. |
 | `value₀_eq_outcome_and_zeroSum` | same | packaging: `optStrategy` realizes `value₀`, value vector is zero-sum. *Not* a minimax statement. |
 | **`zermelo_determinacy`** | same | **determinacy / saddle value** (below). |
-| `zermelo_exists_pure_SPE` / `_NE` | same | `Fin 2`/`ℚ` instances of Kuhn existence — **no** zero-sum hypothesis needed. |
+| `zermelo_exists_pure_globalEndpointSPE_on` / `_NE` | same | `Fin 2`/`ℚ` instances of Kuhn existence — **no** zero-sum hypothesis needed. |
 
 ```lean
 theorem zermelo_determinacy (g : GameTree (Fin 2) ℚ) (hzs : IsZeroSum g) :
@@ -317,24 +290,15 @@ theorem zermelo_determinacy (g : GameTree (Fin 2) ℚ) (hzs : IsZeroSum g) :
 saddle point with value `value₀ g`. Player 0, playing `optStrategy`, secures at
 least `value₀ g` against every opponent play; player 1, playing `optStrategy`,
 holds player 0 to at most `value₀ g`. The two directions come from
-`optStrategy_isSubgamePerfect` at `i = 1` and `i = 0` respectively, with the
+`optStrategy_isGlobalEndpointSubgamePerfect` at `i = 1` and `i = 0` respectively, with the
 player-0 side closing via `outcome_zero_sum` (`outcome σ' g 0 = -outcome σ' g 1`).
 
-The split between the layers is the design point:
-
-- existence of an equilibrium is **Kuhn**, needs only `[TotalPreorder U]`, and
-  does *not* use zero-sum — hence `zermelo_exists_pure_SPE`/`_NE` carry no
-  `IsZeroSum` hypothesis;
-- the **value** being determined (a saddle) is **Zermelo**, and is exactly where
-  the zero-sum hypothesis does real work.
-
----
+Existence of a structural equilibrium uses only order and decidable
+comparison. The two opposing value bounds use the zero-sum hypothesis.
 
 ## Relation to the Arena framework
 
-`GameTree` is an inductive specialization for finite perfect-information games.
-The `Arena` framework (`ExtensiveGame/{Basic,Strategy,Play,Subgame}.lean`) is a
-state-space model that also represents infinite and imperfect-information games;
-behavioral strategies, perfect recall, and the *behavioral* Kuhn theorem live
-there (EG-L2). A future `Embedding.lean` is intended to bridge finite Arena →
-GameTree. The two coexist on purpose; this note is only about the GameTree side.
+An `Arena` allows cycles and merging paths. Its typed histories retain
+action occurrences. `FiniteArenaExtraction` relates a state and a finite
+tree through explicit extraction evidence. `ExtractsGameTree.spe_on_to_nash_at`
+uses structural optimality in the extracted tree.

@@ -23,7 +23,7 @@ lean:
     - EconCSLib.GameTheory.ExtensiveGame.ImperfectInformation
   declarations:
     - FiniteImperfectGame.PureStrategy.actionAt
-    - FiniteImperfectGame.actionAt_same_info_label
+    - FiniteImperfectGame.actionAt_same_info
 ---
 
 # Action At An Information Set
@@ -36,6 +36,10 @@ $$
 $$
 A strategy at imperfect information must choose an action in $A_i(P^i_k)$, not a
 node-specific successor.
+
+In Lean, `actionAt_same_info` transports each concrete choice back through
+the equivalence for its node. The resulting abstract actions agree even
+when the two concrete action types differ.
 
 ## References
 
