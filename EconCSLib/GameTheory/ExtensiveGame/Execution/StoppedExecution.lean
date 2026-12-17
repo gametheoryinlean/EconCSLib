@@ -11,7 +11,7 @@ import EconCSLib.GameTheory.ExtensiveGame.Execution.CompletePlay
 
 Terminal-aware, fuel-bounded execution for Arena histories.
 
-The older `Arena.play` API takes a total chooser `(s : State) → Action s`.
+The retired `Arena.play` API took a total chooser `(s : State) → Action s`.
 Such a chooser cannot exist when terminal states have empty action types.  This
 module instead uses a `HistoryPolicy`: an action is requested only together
 with a proof that the current endpoint is nonterminal.  Execution stops
@@ -30,7 +30,7 @@ action to the accumulated history.
 
 ## Main results
 
-* `stoppedHistoryFrom_terminal` — terminal histories are fixed points.
+* `stoppedHistoryFrom_eq_self_of_terminal` — terminal histories are fixed points.
 * `stoppedHistoryFrom_add` — execution composes by addition of fuel.
 * `stoppedHistoryFrom_terminal_or_length_eq` — a run either terminates or uses
   every available step.

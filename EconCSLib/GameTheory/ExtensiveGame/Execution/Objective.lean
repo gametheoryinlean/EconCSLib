@@ -135,7 +135,7 @@ theorem terminalIndex_spec
 
 /-- The complete terminal history selected by an explicit terminal
 coordinate. Any two such coordinates carry the same history because complete
-plays stutter after termination. -/
+plays stutter after termination; see `terminalHistory_eq`. -/
 def terminalHistory
     (play : A.CompletePlayFromHistory current)
     (hit : {n : ℕ // A.IsTerminal (play.historyAt n).1}) :
@@ -150,6 +150,13 @@ theorem terminalHistory_val
     (play.terminalHistory hit).1 =
       play.historyAt (play.terminalIndex hit) :=
   rfl
+
+/-- The selected terminal history does not depend on the terminal coordinate. -/
+theorem terminalHistory_eq
+    (play : A.CompletePlayFromHistory current)
+    (hit hit' : {n : ℕ // A.IsTerminal (play.historyAt n).1}) :
+    play.terminalHistory hit = play.terminalHistory hit' :=
+  Subtype.ext (play.historyAt_eq_of_terminal hit.2 hit'.2)
 
 end CompletePlayFromHistory
 

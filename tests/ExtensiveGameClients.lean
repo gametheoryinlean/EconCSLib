@@ -60,4 +60,19 @@ example {A : KernelArena} (s : A.State) (a : A.Action s) :
     ((KernelArena.Hom.id A).toSimulation.match_action
       (s := s) (t := s) rfl a).1 = a := rfl
 
+/-- Bounded stochastic execution commutes with an isomorphism of history
+unfoldings, stated through dot notation on the isomorphism. -/
+example {A B : Arena} {s : A.State} {t : B.State}
+    [(state : A.State) → Decidable (A.IsTerminal state)]
+    [(state : B.State) → Decidable (B.IsTerminal state)]
+    (e : (A.unfoldFrom s).Iso (B.unfoldFrom t))
+    (sourcePolicy : A.StochasticHistoryPolicy s)
+    (targetPolicy : B.StochasticHistoryPolicy t)
+    (hpolicy : ∀ (history : A.HistoryFrom s) (hsource : ¬ A.IsTerminal history.1)
+      (htarget : ¬ B.IsTerminal (e.stateEquiv history).1),
+      (sourcePolicy history hsource).map (e.actionEquiv history) =
+        targetPolicy (e.stateEquiv history) htarget)
+    (current : A.HistoryFrom s) (fuel : ℕ) :=
+  e.map_stochasticHistoryLawFrom sourcePolicy targetPolicy hpolicy current fuel
+
 end ExtensiveGameClients

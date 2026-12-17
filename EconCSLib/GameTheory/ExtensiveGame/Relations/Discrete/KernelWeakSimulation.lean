@@ -16,8 +16,8 @@ deterministic serialized Arena.
 One source macro action is matched by a positive amount of target execution
 under a normalized history policy.  The source successor law and target
 endpoint law must admit a relation-supported coupling.  A customizable
-`PolicyAdmissible` predicate can require, for example, that target chance nodes
-use the chance kernels specified by an `ObservedChanceGame`.
+`PolicyAdmissible` predicate can require, for example, that the target
+policy use prescribed chance laws at its chance nodes.
 
 The support Arena exposes a realized stochastic transition as an action paired
 with a positive-probability successor.  The main theorem proves that every
@@ -145,7 +145,7 @@ variable {A : KernelArena} {B : Arena} {start : B.State}
 /-- Regard a probabilistic weak serializer as an ordinary kernel simulation
 between macro-boundary arenas.
 
-This theorem retains the exact finite-law coupling.  Only the internal serialized
+This construction retains the exact finite-law coupling.  Only the internal serialized
 micro steps are hidden inside an `ExecutionAction`; no probability weights
 are forgotten. -/
 def toKernelSimulation

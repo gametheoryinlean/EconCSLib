@@ -14,7 +14,7 @@ isomorphism of complete-history unfoldings. The execution implementation
 therefore remains independent of the higher Arena relation hierarchy.
 -/
 
-namespace ExtensiveGame.Arena.Iso
+namespace Arena.Iso
 
 variable {A B : Arena} {sourceStart : A.State}
   {targetStart : B.State}
@@ -73,4 +73,4 @@ theorem map_stochasticHistoryLawFrom
         exact congrArg (fun next => B.stochasticHistoryLawFrom targetPolicy next fuel)
           (e.map_next current action)
 
-end ExtensiveGame.Arena.Iso
+end Arena.Iso

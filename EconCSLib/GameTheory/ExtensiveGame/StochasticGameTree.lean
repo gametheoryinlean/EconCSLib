@@ -30,6 +30,8 @@ different choices.
   expected-payoff evaluator.
 * `StochasticGameTree.expectedPayoffAtFuel` — root evaluator at an explicit
   finite horizon.
+* `StochasticGameTree.depth` and `StochasticGameTree.expectedPayoff` — a
+  horizon that reaches every leaf, and the untruncated expected payoff.
 * `StochasticGameTree.ofGameTree` — embed ordinary no-chance trees.
 
 The path records the child index at every player or chance transition.
@@ -119,12 +121,83 @@ def expectedPayoffWithFuel (fuel : ℕ) (policy : Policy N)
 /-- Expected payoff from the root at an explicit finite horizon.
 
 The horizon specifies the truncation, including zero payoff when fuel is
-exhausted at a leaf. Since each child function has a finite enumerable domain,
-structural recursion can compute a sufficient horizon by taking the maximum
-over all children, with fuel one at leaves. An arbitrary supplied horizon need
-not reach every leaf. -/
+exhausted at a leaf. An arbitrary supplied horizon need not reach every leaf;
+`expectedPayoffAtFuel_eq_expectedPayoff` shows that every horizon of at least
+`depth g` gives the untruncated value. -/
 def expectedPayoffAtFuel (fuel : ℕ) (policy : Policy N)
     (g : StochasticGameTree N) (i : N) : ℝ :=
   expectedPayoffWithFuel fuel policy [] g i
+
+/-- The number of nodes on a longest root-to-leaf path. A leaf has depth one,
+and an internal node adds one to the largest depth of its children. -/
+def depth : StochasticGameTree N → ℕ
+  | Leaf _ => 1
+  | Player _ arity child =>
+      (Finset.univ.sup fun index : Fin (arity + 1) => depth (child index)) + 1
+  | Chance arity child _ =>
+      (Finset.univ.sup fun index : Fin (arity + 1) => depth (child index)) + 1
+
+/-- Every horizon of at least `depth g` reaches every leaf, so the truncated
+value no longer depends on the horizon. -/
+theorem expectedPayoffWithFuel_eq_of_depth_le (policy : Policy N) (i : N) :
+    ∀ (g : StochasticGameTree N) {fuel fuel' : ℕ} (path : List ℕ),
+      depth g ≤ fuel → depth g ≤ fuel' →
+        expectedPayoffWithFuel fuel policy path g i =
+          expectedPayoffWithFuel fuel' policy path g i := by
+  intro g
+  induction g with
+  | Leaf payoff =>
+      intro fuel fuel' path hfuel hfuel'
+      obtain ⟨fuel, rfl⟩ := Nat.exists_eq_add_of_le' hfuel
+      obtain ⟨fuel', rfl⟩ := Nat.exists_eq_add_of_le' hfuel'
+      rfl
+  | Player mover arity child ih =>
+      intro fuel fuel' path hfuel hfuel'
+      obtain ⟨fuel, rfl⟩ := Nat.exists_eq_add_of_le' (Nat.le_of_add_left_le hfuel)
+      obtain ⟨fuel', rfl⟩ := Nat.exists_eq_add_of_le' (Nat.le_of_add_left_le hfuel')
+      have hchild (index : Fin (arity + 1)) :
+          depth (child index) ≤
+            Finset.univ.sup fun index : Fin (arity + 1) => depth (child index) :=
+        Finset.le_sup (f := fun index => depth (child index)) (Finset.mem_univ index)
+      simp only [depth, Nat.add_le_add_iff_right] at hfuel hfuel'
+      exact ih _ _ ((hchild _).trans hfuel) ((hchild _).trans hfuel')
+  | Chance arity child law ih =>
+      intro fuel fuel' path hfuel hfuel'
+      obtain ⟨fuel, rfl⟩ := Nat.exists_eq_add_of_le' (Nat.le_of_add_left_le hfuel)
+      obtain ⟨fuel', rfl⟩ := Nat.exists_eq_add_of_le' (Nat.le_of_add_left_le hfuel')
+      have hchild (index : Fin (arity + 1)) :
+          depth (child index) ≤
+            Finset.univ.sup fun index : Fin (arity + 1) => depth (child index) :=
+        Finset.le_sup (f := fun index => depth (child index)) (Finset.mem_univ index)
+      simp only [depth, Nat.add_le_add_iff_right] at hfuel hfuel'
+      simp only [expectedPayoffWithFuel]
+      congr 1
+      refine List.map_congr_left fun atom _ => ?_
+      rw [ih atom.1 _ ((hchild _).trans hfuel) ((hchild _).trans hfuel')]
+
+/-- Expected payoff from the root with enough fuel to reach every leaf. -/
+def expectedPayoff (policy : Policy N) (g : StochasticGameTree N) (i : N) : ℝ :=
+  expectedPayoffAtFuel (depth g) policy g i
+
+/-- A horizon of at least `depth g` computes the untruncated expected payoff. -/
+theorem expectedPayoffAtFuel_eq_expectedPayoff (policy : Policy N)
+    {g : StochasticGameTree N} {fuel : ℕ} (hfuel : depth g ≤ fuel) (i : N) :
+    expectedPayoffAtFuel fuel policy g i = expectedPayoff policy g i :=
+  expectedPayoffWithFuel_eq_of_depth_le policy i g [] hfuel le_rfl
+
+/-- The fair law on the two children of a binary chance node. -/
+def fairCoinLaw : FiniteLaw (Fin 2) where
+  atoms := [(0, 1 / 2), (1, 1 / 2)]
+  normalized := by norm_num
+
+/-- A one-step fair coin: player `0` wins on heads and player `1` on tails. -/
+def fairCoinGame : StochasticGameTree (Fin 2) :=
+  Chance 1 (fun side => Leaf fun i => if i = side then 1 else 0) fairCoinLaw
+
+/-- Player `0` wins the fair coin with probability one half. -/
+theorem fairCoin_expected_player0 :
+    expectedPayoff (headPolicy : Policy (Fin 2)) fairCoinGame 0 = 1 / 2 := by
+  rw [← expectedPayoffAtFuel_eq_expectedPayoff headPolicy (fuel := 2) (by decide)]
+  norm_num [expectedPayoffAtFuel, expectedPayoffWithFuel, fairCoinGame, fairCoinLaw]
 
 end StochasticGameTree

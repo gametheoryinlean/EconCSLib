@@ -659,7 +659,8 @@ namespace WeakSimulation
 variable {A B : Arena}
 
 /-- A weak simulation is progressing when every source step has a match using
-at least one target transition.  FOSG serializations should normally prove
+at least one target transition.  Serializations of simultaneous-move
+(factored-observation) games should normally prove
 this stronger property; the underlying weak interface still permits zero-step
 matches for abstraction and silent-step quotienting. -/
 def Progressing (R : A.WeakSimulation B) : Prop :=

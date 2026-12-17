@@ -96,7 +96,12 @@ variable {A B : KernelArena}
 Related states are terminal simultaneously.  At related nonterminal states,
 their action laws admit an exact coupling.  Every positive-mass action pair in
 that coupling must in turn have successor laws coupled along the simulation's
-state relation. -/
+state relation.
+
+Only the relation `simulation.Rel` enters the coupling theorems below. The
+action couplings are supplied here, per policy pair, and may differ from the
+simulation's own `match_action`, which assigns one target action to each
+source action and does not couple the policies' action laws. -/
 structure PolicyMatch (simulation : A.Simulation B)
     (sourcePolicy : A.Policy) (targetPolicy : B.Policy) where
   /-- Matched execution stops on both sides at the same macro boundary. -/

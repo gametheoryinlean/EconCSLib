@@ -17,5 +17,6 @@ Execute terminal-aware policies on typed arena histories or on discrete
 kernel arenas. A `HistoryPolicy` chooses actions only at nonterminal
 endpoints, so execution stops at terminal states instead of requiring a
 total chooser. `FiniteLaw` supplies exact rational weights for stochastic
-execution, and histories can record just the states or also the actions.
+execution. `KernelArena.traceLawFrom` records the visited states, and
+`Arena.stochasticHistoryLawFrom` records complete typed histories.
 -/

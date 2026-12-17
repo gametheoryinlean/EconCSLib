@@ -19,8 +19,8 @@ The simulation relation uses an explicit coupling of source and target
 successor laws. Consequently it preserves probability mass, not merely the
 existence of support paths.
 
-This layer is representation-neutral. In particular, a FOSG macro step can
-use a joint action here, while a serialized extensive-form implementation may
+This layer is representation-neutral. In particular, a macro step of a
+simultaneous-move game can use a joint action here, while a serialized extensive-form implementation may
 use a different state space and action presentation.
 
 The transition type here requires an explicit finite rational law.

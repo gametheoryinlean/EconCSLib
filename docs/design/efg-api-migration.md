@@ -1,5 +1,9 @@
 # Migrating extensive-game clients
 
+This guide lists the extensive-game interfaces that were retired, renamed or
+changed when execution became terminal-aware, and the import that replaces
+each one.
+
 A decision leads to a terminal state with an empty action type. A total
 chooser on all states would still have to supply an action there. The
 [stopped-execution example](../../EconCSLib/Examples/ExtensiveGame/TerminalStoppedExecution.lean)
@@ -49,19 +53,29 @@ names state exactly which policy space the result quantifies over.
 | `Kuhn_exists_SPE_on` | `Kuhn_exists_globalEndpointSPE_on` |
 | `zermelo_exists_pure_SPE` | `zermelo_exists_pure_globalEndpointSPE_on` |
 
-The corresponding projection lemmas use the new predicate names. Standard
-subgame perfection with independent choices at equal occurrences requires a
-separate argument. The knowledge nodes record that proof gap.
+The corresponding projection lemmas use the new predicate names. The old
+names are removed without deprecated aliases, because they claimed standard
+subgame perfection. Standard subgame perfection with independent choices at
+equal occurrences requires a separate argument. The knowledge nodes record
+that proof gap.
 
 For `StochasticGameTree`, index children by `Fin (arity + 1)`, give each
 chance node a normalized `FiniteLaw` on these indices, and use a path-aware
 `Policy`. Payoffs are real. `expectedPayoffAtFuel` requires an explicit
 horizon and returns zero if fuel is exhausted, even at a leaf.
+`expectedPayoff` uses the horizon `depth g`, and every larger horizon gives the
+same value. `Strategy`, `headStrategy` and `ChanceProbabilitiesSumToOne` are
+removed: `Policy` and `headPolicy` replace the first two, and the chance law
+is normalized by construction.
 
 For `FiniteImperfectGame`, supply `InfoAction` and an `actionEquiv` at
 each labeled state. A strategy chooses a single abstract action per
 witnessed information set. `actionAt_same_info` compares actions after
 inverse transport through the two state-specific equivalences.
+`SameActionsOnInfo` is now the theorem `sameActionsOnInfo`, so
+`InfoWellFormed` keeps only the mover and no-chance conditions. The
+[hidden-choice example](../../EconCSLib/Examples/ExtensiveGame/HiddenChoice.lean)
+checks both on a small game.
 
 ## Scope
 

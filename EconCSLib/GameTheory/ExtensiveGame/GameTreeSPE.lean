@@ -15,9 +15,11 @@ The historical `Strategy` is one global child selector indexed by a node's
 structural value `(mover, head, tail)`.  It is not bound to a root and cannot
 distinguish two equal subtree values reached at different history
 occurrences.  Consequently this module calls its predicate
-`IsGlobalEndpointSubgamePerfect`: it is a stronger global structural
-endpoint-policy theorem, not the canonical strategy space of a root-bound
-perfect-information EFG.
+`IsGlobalEndpointSubgamePerfect`. It requires optimality at every tree,
+not only at the subgames of one root, but it allows only structural
+deviations. It is therefore not comparable to standard subgame perfection,
+whose strategies are root-bound and may choose differently at equal
+subtrees.
 
 ## Minimal assumptions
 
