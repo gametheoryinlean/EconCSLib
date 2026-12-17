@@ -67,8 +67,10 @@ The key declarations are:
 
 The ℚ-valued port requires no vNM theorem; rational arithmetic handles chance
 averaging directly. The general n-player stochastic tree lives in
-`EconCSLib.GameTheory.ExtensiveGame.StochasticGameTree`, which has real
-payoffs and no equilibrium theorem yet (EG-L3 #181).
+`EconCSLib.GameTheory.ExtensiveGame.StochasticGameTree`, which has payoffs in
+a generic carrier `K`, evaluated over a division semiring of characteristic
+zero such as `ℚ` or `ℝ`, and no
+equilibrium theorem yet (EG-L3 #181).
 
 ## References
 

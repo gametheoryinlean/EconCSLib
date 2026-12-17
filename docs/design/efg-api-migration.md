@@ -40,33 +40,41 @@ All module suffixes in the table are relative to
 
 ## Tree and information interfaces
 
-A structural policy sees a mover and the list of children. Equal subtrees
-at distinct positions therefore receive the same choice. The following
-names state exactly which policy space the result quantifies over.
-
-| Previous name | Current name in `GameTree` |
-|---|---|
-| `IsSubgamePerfect` | `IsGlobalEndpointSubgamePerfect` |
-| `IsSubgamePerfectOn` | `IsGlobalEndpointSubgamePerfectOn` |
-| `optStrategy_isSubgamePerfect` | `optStrategy_isGlobalEndpointSubgamePerfect` |
-| `Kuhn_exists_SPE` | `Kuhn_exists_globalEndpointSPE` |
-| `Kuhn_exists_SPE_on` | `Kuhn_exists_globalEndpointSPE_on` |
-| `zermelo_exists_pure_SPE` | `zermelo_exists_pure_globalEndpointSPE_on` |
-
-The corresponding projection lemmas use the new predicate names. The old
-names are removed without deprecated aliases, because they claimed standard
-subgame perfection. Standard subgame perfection with independent choices at
-equal occurrences requires a separate argument. The knowledge nodes record
-that proof gap.
+A `GameTree.Strategy` is structural: it sees a mover and the list of
+children, so equal subtrees at distinct positions receive the same choice.
+The names `IsSubgamePerfect`, `IsSubgamePerfectOn`, `Kuhn_exists_SPE` and
+`Kuhn_exists_SPE_on` are unchanged. `GameTreePositional` adds
+position-indexed strategies and proves
+`Strategy.RealizedBy.isSubgamePerfectOn_iff`: `IsSubgamePerfectOn σ g` is
+standard subgame perfection of `σ` read as a position-independent strategy on
+`g`. `Strategy.RealizedBy.isNashEquilibrium_iff` is the same bridge for
+`IsNashEquilibrium σ g` and `IsStandardNashEquilibrium`, and
+`IsStandardSubgamePerfect.toStandardNashEquilibrium` is SPE implies NE for
+position-indexed strategies. `Kuhn_exists_standardSPE` and
+`Kuhn_exists_standardNE` state pure SPE and NE existence for position-indexed
+strategies.
 
 For `StochasticGameTree`, index children by `Fin (arity + 1)`, give each
 chance node a normalized `FiniteLaw` on these indices, and use a path-aware
-`Policy`. Payoffs are real. `expectedPayoffAtFuel` requires an explicit
-horizon and returns zero if fuel is exhausted, even at a leaf.
-`expectedPayoff` uses the horizon `depth g`, and every larger horizon gives the
-same value. `Strategy`, `headStrategy` and `ChanceProbabilitiesSumToOne` are
-removed: `Policy` and `headPolicy` replace the first two, and the chance law
-is normalized by construction.
+`Policy`. The tree is `StochasticGameTree N K` with payoffs in `K`, and
+`Policy N K` carries the same parameter. The evaluators require
+`[DivisionSemiring K]` and cast the chance weights into `K`, so they compute
+an expectation when `K` has characteristic zero: use `ℚ` for values the
+kernel can evaluate and `ℝ` for analytic work. Clients of the earlier rational tree keep their payoffs
+with `K := ℚ`; `fairCoin_expected_player0` is the rational statement and
+`fairCoin_expected_player0_real` its real counterpart.
+`expectedPayoff` is the untruncated value, computed by the fuel-free
+evaluator `expectedPayoffFrom` by structural recursion on the tree.
+`expectedPayoffWithFuel` and `expectedPayoffAtFuel` remain as the bridge to
+bounded execution: they take an explicit horizon and return zero when fuel
+is exhausted, including at a leaf. Every horizon of at least `depth g` gives
+`expectedPayoff` (`expectedPayoffWithFuel_eq_expectedPayoffFrom`,
+`expectedPayoffAtFuel_eq_expectedPayoff`). `expectedPayoff_ofGameTree` shows
+that on an embedded no-chance tree `ofGameTree g` the expected payoff is
+`GameTree.positionalOutcome` of the policy read through
+`Policy.toPositional`. `Strategy`, `headStrategy` and
+`ChanceProbabilitiesSumToOne` are removed: `Policy` and `headPolicy` replace
+the first two, and the chance law is normalized by construction.
 
 For `FiniteImperfectGame`, supply `InfoAction` and an `actionEquiv` at
 each labeled state. A strategy chooses a single abstract action per

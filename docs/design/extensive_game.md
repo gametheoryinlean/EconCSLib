@@ -126,8 +126,9 @@ the backward-induction policy and computing its value further require
 GameTheory/ExtensiveGame/
   GameTree.lean              -- the inductive type, size, children, Subtree, strong_induction  (§1)
   BackwardInduction.lean     -- value / valueList (argmax), value_Node_ge                       (§2)
-  GameTreeSPE.lean           -- Strategy, outcome, optStrategy, IVariant, SPE, Kuhn_exists_globalEndpointSPE   (§3,§4)
-  GameTreeNE.lean            -- IsNashEquilibrium, IsGlobalEndpointSubgamePerfectOn, Kuhn_exists_NE     (§4)
+  GameTreeSPE.lean           -- Strategy, outcome, optStrategy, IVariant, SPE, Kuhn_exists_SPE   (§3,§4)
+  GameTreeNE.lean            -- IsNashEquilibrium, IsSubgamePerfectOn, Kuhn_exists_NE     (§4)
+  GameTreePositional.lean    -- position-indexed strategies, standard SPE and NE bridges     (§4)
   GameTreeStrategicForm.lean -- toStrategicGame bridge to the normal-form module                 (§4)
   Zermelo.lean               -- IsZeroSum, value₀, zermelo_determinacy (saddle value)            (§5)
 ```
@@ -165,7 +166,9 @@ Two modelling choices are load-bearing:
   child — there is no empty-node edge case.
 - **No `Nature` constructor.** The core stays chance-free. Separate stochastic
   tree modules model chance where the additional utility infrastructure is
-  appropriate.
+  appropriate. `StochasticGameTree.ofGameTree` embeds a `GameTree`, and
+  `StochasticGameTree.expectedPayoff_ofGameTree` identifies the untruncated
+  expected payoff of the embedding with `GameTree.positionalOutcome`.
 
 The supporting vocabulary every later proof leans on:
 
@@ -233,29 +236,47 @@ every value fact transfer to an actual play.
 
 ---
 
-## 4. Equilibrium for global structural policies
+## 4. Subgame perfection for structural strategies
 
 Consider the same decision subtree reached after two different actions at
 the root. A `GameTree.Strategy` sees the same arguments in both cases.
-It must select the same child. A history-indexed strategy can make two
+It must select the same child. A position-indexed strategy can make two
 different choices.
 
 | Predicate | Scope of the unilateral-deviation comparison |
 |---|---|
 | `IsNashEquilibrium σ g` | At the root of the given tree |
-| `IsGlobalEndpointSubgamePerfectOn σ g` | At each structural subtree of the given tree |
-| `IsGlobalEndpointSubgamePerfect σ` | At every tree value |
+| `IsSubgamePerfectOn σ g` | At each subtree of the given tree |
+| `IsSubgamePerfect σ` | At every tree |
 
 [`GameTreeSPE`](../../EconCSLib/GameTheory/ExtensiveGame/GameTreeSPE.lean)
-proves `optStrategy_isGlobalEndpointSubgamePerfect` by strong induction.
+proves `optStrategy_isSubgamePerfect` by strong induction.
 At a node owned by the deviator, `value_Node_ge` bounds the value of the
 chosen child. At every other node, `IVariant` forces the same child.
-`Kuhn_exists_globalEndpointSPE` packages this selector and its proof.
+`Kuhn_exists_SPE` packages this selector and its proof.
 
 [`GameTreeNE`](../../EconCSLib/GameTheory/ExtensiveGame/GameTreeNE.lean)
-specializes the result to a root with `Kuhn_exists_globalEndpointSPE_on`
-and `Kuhn_exists_NE`. The strategic form uses the same structural policy
+specializes the result to a root with `Kuhn_exists_SPE_on`
+and `Kuhn_exists_NE`. The strategic form uses the same structural strategy
 space in `toStrategicGame_nash_iff_isNashAt`.
+
+[`GameTreePositional`](../../EconCSLib/GameTheory/ExtensiveGame/GameTreePositional.lean)
+relates this to the standard definition. A `PositionalStrategy` chooses a
+child index from the index path of the node, so equal children of one node
+are distinct positions. `IsStandardSubgamePerfect τ g` compares, at every
+position of `g`, against every history-dependent deviation that agrees with
+`τ` at the other players' positions of `g`.
+`Strategy.RealizedBy.isSubgamePerfectOn_iff` proves that
+`IsSubgamePerfectOn σ g` holds exactly when a position-indexed reading of `σ`
+is standard subgame-perfect on `g`, and `Kuhn_exists_standardSPE` gives pure
+standard SPE existence. `IsStandardNashEquilibrium τ g` asks the same at the
+root only; `IsStandardSubgamePerfect.toStandardNashEquilibrium` proves SPE
+implies NE for position-indexed strategies,
+`Strategy.RealizedBy.isNashEquilibrium_iff` is the corresponding Nash bridge,
+and `Kuhn_exists_standardNE` gives pure standard NE existence. Structural
+subgame-perfect strategies form a subset of the standard ones: a standard
+equilibrium that chooses differently at two equal subtrees is not structural,
+and with ties this can exclude equilibrium outcomes.
 
 ## 5. Zero-sum specialization — Zermelo determinacy
 
@@ -278,7 +299,7 @@ def value₀ (g) : ℚ := (value g) 0  -- player 0's value
 | `value₀_Node_zero_isMax` / `value₀_Node_one_isMin` | same | player 0 maximizes `value₀` at their nodes; player 1 minimizes it at theirs. |
 | `value₀_eq_outcome_and_zeroSum` | same | packaging: `optStrategy` realizes `value₀`, value vector is zero-sum. *Not* a minimax statement. |
 | **`zermelo_determinacy`** | same | **determinacy / saddle value** (below). |
-| `zermelo_exists_pure_globalEndpointSPE_on` / `_NE` | same | `Fin 2`/`ℚ` instances of Kuhn existence — **no** zero-sum hypothesis needed. |
+| `zermelo_exists_pure_SPE` / `_NE` | same | `Fin 2`/`ℚ` instances of Kuhn existence — **no** zero-sum hypothesis needed. |
 
 ```lean
 theorem zermelo_determinacy (g : GameTree (Fin 2) ℚ) (hzs : IsZeroSum g) :
@@ -290,10 +311,10 @@ theorem zermelo_determinacy (g : GameTree (Fin 2) ℚ) (hzs : IsZeroSum g) :
 saddle point with value `value₀ g`. Player 0, playing `optStrategy`, secures at
 least `value₀ g` against every opponent play; player 1, playing `optStrategy`,
 holds player 0 to at most `value₀ g`. The two directions come from
-`optStrategy_isGlobalEndpointSubgamePerfect` at `i = 1` and `i = 0` respectively, with the
+`optStrategy_isSubgamePerfect` at `i = 1` and `i = 0` respectively, with the
 player-0 side closing via `outcome_zero_sum` (`outcome σ' g 0 = -outcome σ' g 1`).
 
-Existence of a structural equilibrium uses only order and decidable
+Existence of a subgame-perfect equilibrium uses only order and decidable
 comparison. The two opposing value bounds use the zero-sum hypothesis.
 
 ## Relation to the Arena framework
@@ -301,4 +322,4 @@ comparison. The two opposing value bounds use the zero-sum hypothesis.
 An `Arena` allows cycles and merging paths. Its typed histories retain
 action occurrences. `FiniteArenaExtraction` relates a state and a finite
 tree through explicit extraction evidence. `ExtractsGameTree.spe_on_to_nash_at`
-uses structural optimality in the extracted tree.
+uses subgame perfection in the extracted tree.

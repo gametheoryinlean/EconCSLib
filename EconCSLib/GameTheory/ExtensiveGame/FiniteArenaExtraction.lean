@@ -126,12 +126,12 @@ theorem ExtractsGameTree.node_head_reachable {s : G.State} {i : N}
   | node s i head tail headTree tailTrees hm hcomplete hhead htail =>
       exact ⟨head, Arena.Reachable.step head (Arena.Reachable.refl _), hhead⟩
 
-/-- On any extracted tree, root-scoped structural endpoint optimality implies
-root Nash equilibrium through the ordinary `GameTree` equilibrium API. -/
+/-- On any extracted tree, root-scoped subgame perfection implies root Nash
+equilibrium through the ordinary `GameTree` equilibrium API. -/
 theorem ExtractsGameTree.spe_on_to_nash_at [TotalPreorder U]
     {s : G.State} {tree : GameTree N U}
     (_h : ExtractsGameTree G s tree) {σ : GameTree.Strategy N U}
-    (hspe : GameTree.IsGlobalEndpointSubgamePerfectOn σ tree) :
+    (hspe : GameTree.IsSubgamePerfectOn σ tree) :
     GameTree.IsNashAt σ tree :=
   hspe.toNashAt
 

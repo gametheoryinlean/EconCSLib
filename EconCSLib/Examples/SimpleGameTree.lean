@@ -11,7 +11,7 @@ import EconCSLib.GameTheory.ExtensiveGame.GameTreeStrategicForm
 # EconCSLib.Examples.SimpleGameTree
 
 A sample 2-player zero-sum perfect-info game expressed in the
-`GameTree` framework, used to smoke-test `value`, `Kuhn_exists_globalEndpointSPE`,
+`GameTree` framework, used to smoke-test `value`, `Kuhn_exists_SPE`,
 root-scoped Nash equilibrium, and the Zermelo-style zero-sum API.
 
 The game (adapted from `ZerosumFiniteGame.lean`):
@@ -72,15 +72,13 @@ example : value sample 1 = -3 := by decide
 theorem sample_zero_sum : IsZeroSum sample := by
   simp [sample, IsZeroSum, zeroSumLeaf]
 
-/-- Existence of a global structural endpoint-optimal policy for the sample. -/
-example : ∃ σ : Strategy Player ℚ, IsGlobalEndpointSubgamePerfect σ := Kuhn_exists_globalEndpointSPE
+/-- **Existence of an SPE** for the sample game (via `Kuhn_exists_SPE`). -/
+example : ∃ σ : Strategy Player ℚ, IsSubgamePerfect σ := Kuhn_exists_SPE
 
-/-- Pure root-scoped structural endpoint-policy existence for the sample; no
-zero-sum hypothesis is required. -/
-theorem sample_zermelo_globalEndpointSPE_on :
-    ∃ σ : Strategy Player ℚ,
-      IsGlobalEndpointSubgamePerfectOn σ sample :=
-  zermelo_exists_pure_globalEndpointSPE_on sample
+/-- Pure root-scoped SPE existence for the sample (Kuhn's theorem; no zero-sum
+    hypothesis required). -/
+theorem sample_zermelo_spe : ∃ σ : Strategy Player ℚ, IsSubgamePerfectOn σ sample :=
+  zermelo_exists_pure_SPE sample
 
 /-- Pure root Nash existence for the sample (Kuhn's theorem). -/
 theorem sample_zermelo_ne :
@@ -109,8 +107,8 @@ theorem leaf_hasOnlyRootSubgames (p : Player → ℚ) :
     form of MSZ Theorem 7.4 on a one-leaf game. -/
 theorem leaf_nash_to_spe_on (p : Player → ℚ) {σ : Strategy Player ℚ}
     (hnash : GameTree.IsNashAt σ (Leaf p)) :
-    IsGlobalEndpointSubgamePerfectOn σ (Leaf p) :=
-  hnash.toGlobalEndpointSubgamePerfectOn_of_hasOnlyRootSubgames (leaf_hasOnlyRootSubgames p)
+    IsSubgamePerfectOn σ (Leaf p) :=
+  hnash.toSubgamePerfectOn_of_hasOnlyRootSubgames (leaf_hasOnlyRootSubgames p)
 
 /-- The backward-induction value of the sample remains zero-sum. -/
 theorem sample_value_zero_sum : (value sample) 0 + (value sample) 1 = 0 :=
@@ -118,8 +116,8 @@ theorem sample_value_zero_sum : (value sample) 0 + (value sample) 1 = 0 :=
 
 /-- The backward-induction strategy is subgame-perfect on the sample root. -/
 theorem sample_optStrategy_spe_on :
-    IsGlobalEndpointSubgamePerfectOn (optStrategy : Strategy Player ℚ) sample :=
-  optStrategy_isGlobalEndpointSubgamePerfect.toGlobalEndpointSubgamePerfectOn sample
+    IsSubgamePerfectOn (optStrategy : Strategy Player ℚ) sample :=
+  optStrategy_isSubgamePerfect.toSubgamePerfectOn sample
 
 /-- The extracted strategic-form game has a pure Nash equilibrium, and this is
     exactly the root-scoped Nash predicate on the original tree. -/
@@ -131,7 +129,7 @@ theorem sample_strategic_form_has_nash :
       (optStrategy : Strategy Player ℚ) := rfl
   refine ⟨fun _ => optStrategy, ?_, ?_⟩
   · exact (toStrategicGame_nash_iff_isNashAt sample (fun _ => optStrategy)).mpr
-      (by simpa [hprofile] using optStrategy_isGlobalEndpointSubgamePerfect.toNE sample)
-  · simpa [hprofile] using optStrategy_isGlobalEndpointSubgamePerfect.toNE sample
+      (by simpa [hprofile] using optStrategy_isSubgamePerfect.toNE sample)
+  · simpa [hprofile] using optStrategy_isSubgamePerfect.toNE sample
 
 end Examples.SimpleGameTree

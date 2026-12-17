@@ -117,9 +117,10 @@ theorem size_mem_children_lt (m : N) (h : GameTree N U) (t : List (GameTree N U)
 /-! ### Subtree relation
 
 `Subtree s g` means the tree `s` occurs somewhere inside `g` (reflexively, or
-as the head / a tail element, recursively). It is useful for stating
-structural endpoint-policy properties over subtree values. Distinct equal
-occurrences remain identified. An occurrence-sensitive subgame needs a path. -/
+as the head / a tail element, recursively). Useful for stating subgame-perfect
+properties quantified over all reachable subgames. It relates tree values, so
+equal subtrees at distinct positions are identified; `GameTree.subtreeAt` in
+`ExtensiveGame/GameTreePositional.lean` addresses positions by index paths. -/
 
 /-- `Subtree s g` — `s` occurs as a subtree of `g`. -/
 inductive Subtree : GameTree N U → GameTree N U → Prop

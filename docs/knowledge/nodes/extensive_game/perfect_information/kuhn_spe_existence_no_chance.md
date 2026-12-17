@@ -2,7 +2,7 @@
 id: game_theory.extensive_game.perfect_information.kuhn_spe_existence_no_chance
 title: Kuhn Existence Of Pure Subgame-Perfect Equilibrium (No-Chance)
 kind: theorem
-status: admitted
+status: proved
 primary_topic: game_theory.extensive_game
 topics:
   - game_theory.extensive_game
@@ -12,13 +12,18 @@ uses:
 lean:
   modules:
     - EconCSLib.GameTheory.ExtensiveGame.GameTreeSPE
+    - EconCSLib.GameTheory.ExtensiveGame.GameTreeNE
+    - EconCSLib.GameTheory.ExtensiveGame.GameTreePositional
   declarations:
-    - GameTree.optStrategy_isGlobalEndpointSubgamePerfect
-    - GameTree.Kuhn_exists_globalEndpointSPE
+    - GameTree.optStrategy_isSubgamePerfect
+    - GameTree.Kuhn_exists_SPE
+    - GameTree.Kuhn_exists_SPE_on
+    - GameTree.Kuhn_exists_standardSPE
+    - GameTree.Kuhn_exists_standardNE
 verification:
   statement: accepted
-  proof: gap
-  alignment: pending
+  proof: accepted
+  alignment: aligned
 tags:
   - extensive-game
   - subgame-perfect-equilibrium
@@ -40,16 +45,20 @@ positions yields a pure strategy profile that is Nash in every subgame.
 
 ## Formalization scope
 
-The linked Lean result uses a global selector on structural tree values.
-Given a total preorder and decidable comparison of payoffs, backward
-induction constructs a selector that is optimal against every unilateral
-change of that kind. The proof uses `GameTree.strong_induction`.
+`GameTree.Kuhn_exists_standardSPE` states the theorem for position-indexed
+pure strategies, with deviations that may depend on the whole history.
+Payoffs need only a total preorder with decidable comparison.
 
-A player can encounter identical continuation trees after different
-histories. The selector must make the same choice at both. Establishing
-optimality against strategies that can make independent choices at those
-occurrences is a remaining proof obligation here. The version with Nature
-is tracked by [[kuhn_spe_existence_with_chance]].
+Backward induction (`GameTree.optStrategy_isSubgamePerfect`, by
+`GameTree.strong_induction`) produces a structural strategy, which chooses by
+the value of the continuation tree, so identical continuation trees after
+different histories receive the same choice.
+`GameTree.Strategy.RealizedBy.isSubgamePerfectOn_iff` shows that subgame
+perfection of such a strategy on a root is standard subgame perfection of its
+position-indexed reading, which yields the standard form. Since the root is
+a position, `GameTree.Kuhn_exists_standardNE` follows: every such game has a
+pure Nash equilibrium in position-indexed strategies. The version with
+Nature is tracked by [[kuhn_spe_existence_with_chance]].
 
 ## References
 

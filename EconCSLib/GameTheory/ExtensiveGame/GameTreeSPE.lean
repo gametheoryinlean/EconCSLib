@@ -8,18 +8,26 @@ import EconCSLib.GameTheory.ExtensiveGame.BackwardInduction
 /-!
 # EconCSLib.GameTheory.ExtensiveGame.GameTreeSPE
 
-Structural endpoint policies, outcomes, and backward induction on
-`GameTree N U`.
+Strategies, outcomes, and **Kuhn's theorem** on `GameTree N U`:
+every finite perfect-information game without chance has a
+subgame-perfect equilibrium, obtainable via backward induction.
 
-The historical `Strategy` is one global child selector indexed by a node's
-structural value `(mover, head, tail)`.  It is not bound to a root and cannot
-distinguish two equal subtree values reached at different history
-occurrences.  Consequently this module calls its predicate
-`IsGlobalEndpointSubgamePerfect`. It requires optimality at every tree,
-not only at the subgames of one root, but it allows only structural
-deviations. It is therefore not comparable to standard subgame perfection,
-whose strategies are root-bound and may choose differently at equal
-subtrees.
+## Structural strategies
+
+A `GameTree.Strategy` is *structural*: it chooses a child from the node value
+`(mover, head, tail)` alone, so equal subtrees at different positions of a game
+receive the same choice. Read as a position-independent strategy on a fixed
+root, subgame perfection in this module is ordinary subgame perfection:
+`GameTree.Strategy.RealizedBy.isSubgamePerfectOn_iff` in
+`ExtensiveGame/GameTreePositional.lean` proves that the root-scoped predicate
+`IsSubgamePerfectOn σ g` holds exactly when every position-indexed reading of
+`σ` is a standard subgame-perfect equilibrium of `g`, against arbitrary
+history-dependent deviations. The structural subgame-perfect strategies are
+therefore a subset of the standard ones; a standard equilibrium that chooses
+differently at two equal subtrees has no structural counterpart.
+
+`IsSubgamePerfect σ` asks for the same optimality at every tree simultaneously,
+which is the uniform form produced by backward induction.
 
 ## Minimal assumptions
 
@@ -29,29 +37,30 @@ choice is used. See `ExtensiveGame/BackwardInduction.lean`.
 
 ## Main definitions
 
-* `GameTree.Strategy` — a global structural endpoint policy: a
-  subtype-bundled child-selector at every possible `(mover, head, tail)`.
+* `GameTree.Strategy` — a structural pure strategy: a subtype-bundled
+  child-selector at every possible `(mover, head, tail)`.
 * `GameTree.outcome` — the terminal payoff reached when following a strategy.
 * `GameTree.optStrategy` — the canonical backward-induction strategy (picks
   a child whose value attains the backward-induction max for the node's mover).
 * `GameTree.IVariant` — two strategies differ only at nodes whose mover is `i`.
-* `GameTree.IsGlobalEndpointSubgamePerfect` — no structural endpoint-policy
-  deviation improves at any tree value.
+* `GameTree.IsSubgamePerfect` — no unilateral deviation of any player improves
+  their payoff at any tree.
 
 ## Main results
 
 * `outcome_optStrategy_eq_value` — outcome of `optStrategy` is the BI value.
-* `optStrategy_isGlobalEndpointSubgamePerfect` — the backward-induction
-  endpoint policy is globally optimal against structural endpoint deviations.
-* `Kuhn_exists_globalEndpointSPE` — existence form for that historical layer.
+* `optStrategy_isSubgamePerfect` — the backward-induction strategy `optStrategy`
+  is subgame-perfect (the substantive theorem).
+* `Kuhn_exists_SPE` — existence form: there is a structural strategy that is
+  subgame-perfect at every finite perfect-information game.
 
 ## A note on the name "Kuhn"
 
-The historical name refers to the backward-induction route underlying finite
-SPE existence. The result covers global structural policies. A proof for strategies
-indexed by individual history occurrences needs an additional argument.
-Equivalence of mixed and behavioral strategies under perfect recall is a
-separate theorem.
+"Kuhn's theorem" here means the **backward-induction / SPE-existence** theorem
+(Kuhn 1953). It is distinct from the *other* result also called Kuhn's theorem —
+the equivalence of mixed and behavioral strategies under perfect recall — whose
+infrastructure lives in `ExtensiveGame/BehaviorStrategy.lean`. Do not conflate
+the two.
 
 ## References
 
@@ -67,13 +76,14 @@ variable {N U : Type*} [TotalPreorder U]
 
 /-! ### Strategies -/
 
-/-- A global structural endpoint policy: at every possible node context
-    `(mover, head, tail)`, specify one child (bundled with its membership proof).
+/-- A structural pure strategy for the entire game tree: at every possible node
+    context `(mover, head, tail)`, specify one child (bundled with its
+    membership proof).
 
     Note: a single `Strategy` covers all players. Player-`i` "strategies"
     are conceptualized as the restriction to nodes where `mover = i`.
-    Equal subtree values at distinct history occurrences are intentionally
-    identified. -/
+    The choice depends only on the node value, so equal subtrees at different
+    positions of a game receive the same choice. -/
 def Strategy (N U : Type*) : Type _ :=
   (m : N) → (h : GameTree N U) → (t : List (GameTree N U)) →
     { c : GameTree N U // c ∈ h :: t }
@@ -101,6 +111,24 @@ theorem outcome_Node (σ : Strategy N U) (m : N) (h : GameTree N U)
     (t : List (GameTree N U)) :
     outcome σ (Node m h t) = outcome σ (σ m h t).val := by
   rw [outcome]
+
+omit [TotalPreorder U] in
+/-- The outcome from `c` depends only on the strategy at nodes whose size is
+at most that of `c`. -/
+theorem outcome_congr_of_size (c : GameTree N U) :
+    ∀ σ₁ σ₂ : Strategy N U,
+      (∀ m h t, (Node m h t).size ≤ c.size → σ₁ m h t = σ₂ m h t) →
+      outcome σ₁ c = outcome σ₂ c := by
+  induction c using GameTree.strong_induction with
+  | base u => intro σ₁ σ₂ _; rw [outcome_Leaf, outcome_Leaf]
+  | step m h t ih =>
+      intro σ₁ σ₂ hagree
+      rw [outcome_Node, outcome_Node, hagree m h t (Nat.le_refl _)]
+      refine ih _ (σ₂ m h t).property σ₁ σ₂ ?_
+      intro m' h' t' hle
+      have hlt : (σ₂ m h t).val.size < (Node m h t).size :=
+        size_mem_children_lt m h t (by simpa [children] using (σ₂ m h t).property)
+      exact hagree m' h' t' (by omega)
 
 /-! ### Backward-induction strategy -/
 
@@ -157,11 +185,14 @@ theorem IVariant.refl (i : N) (σ : Strategy N U) : IVariant i σ σ :=
 
 /-! ### Subgame-perfect equilibrium -/
 
-/-- Historical global endpoint-policy optimality: at every tree value, no
-player can improve by switching to an `i`-variant global endpoint policy.
+/-- A strategy is **subgame-perfect** (SPE) if, at every tree, no player
+    can strictly improve their payoff by a unilateral deviation — i.e., by
+    switching to any `i`-variant strategy.
 
-The selector uses tree values and cannot distinguish equal occurrences. -/
-def IsGlobalEndpointSubgamePerfect (σ : Strategy N U) : Prop :=
+    The quantifier ranges over all trees, so this is uniform subgame
+    perfection; `IsSubgamePerfectOn` in `ExtensiveGame/GameTreeNE.lean` is the
+    root-scoped form. -/
+def IsSubgamePerfect (σ : Strategy N U) : Prop :=
   ∀ (g : GameTree N U) (i : N) (σ' : Strategy N U),
     IVariant i σ σ' → outcome σ' g i ≤ outcome σ g i
 
@@ -187,10 +218,10 @@ theorem outcome_optStrategy_eq_value [DecidableLE U] (g : GameTree N U) :
 
 /-- **Optimality of `optStrategy`**: for every subtree `g`, every player `i`,
     and every `i`-variant deviation `σ'`, the deviating outcome is no better
-than `optStrategy`'s outcome at coordinate `i`. This is the global structural
-endpoint-policy property spelled out before bundling into existence form. -/
-theorem optStrategy_isGlobalEndpointSubgamePerfect [DecidableLE U] :
-    IsGlobalEndpointSubgamePerfect (optStrategy : Strategy N U) := by
+    than `optStrategy`'s outcome at coordinate `i`. This is the SPE property
+    spelled out before bundling into existence form. -/
+theorem optStrategy_isSubgamePerfect [DecidableLE U] :
+    IsSubgamePerfect (optStrategy : Strategy N U) := by
   intro g i σ' hiv
   induction g using GameTree.strong_induction with
   | base p =>
@@ -227,10 +258,12 @@ theorem optStrategy_isGlobalEndpointSubgamePerfect [DecidableLE U] :
         have hmem : (optStrategy m h t).val ∈ h :: t := (optStrategy m h t).property
         exact ih _ hmem
 
-/-- Existence theorem for global structural endpoint policies. -/
-theorem Kuhn_exists_globalEndpointSPE [DecidableLE U] :
-    ∃ σ : Strategy N U,
-      IsGlobalEndpointSubgamePerfect σ :=
-  ⟨optStrategy, optStrategy_isGlobalEndpointSubgamePerfect⟩
+/-- **Kuhn's theorem** (existence form): there is a structural strategy that
+    is subgame-perfect at every finite perfect-information game without
+    chance.
+
+    The backward-induction strategy `optStrategy` is such an SPE. -/
+theorem Kuhn_exists_SPE [DecidableLE U] : ∃ σ : Strategy N U, IsSubgamePerfect σ :=
+  ⟨optStrategy, optStrategy_isSubgamePerfect⟩
 
 end GameTree

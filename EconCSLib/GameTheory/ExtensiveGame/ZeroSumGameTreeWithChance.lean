@@ -12,7 +12,8 @@ import Mathlib.Tactic.Linarith
 **2-player zero-sum extensive game with rational chance (Nature) nodes.**
 
 This module sits strictly between the chance-free `Zermelo.lean` and the
-n-player real-payoff `StochasticGameTree.lean`. Because payoffs and
+n-player `StochasticGameTree.lean`, whose payoffs lie in a generic carrier.
+Because payoffs and
 probabilities are both in `ℚ`, rational arithmetic suffices for chance
 averaging.
 
@@ -71,7 +72,8 @@ pure-strategy saddle inequalities and the exact value identity.
 
 * `EconCSLib.GameTheory.ExtensiveGame.Zermelo` — the chance-free variant.
 * `EconCSLib.GameTheory.ExtensiveGame.StochasticGameTree` — n-player
-  real-payoff trees with exact rational `FiniteLaw` chance distributions.
+  trees with payoffs in a generic `K` and exact rational `FiniteLaw` chance
+  distributions.
 -/
 
 namespace ZeroSumChance

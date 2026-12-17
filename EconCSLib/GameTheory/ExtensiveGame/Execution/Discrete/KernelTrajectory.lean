@@ -14,10 +14,12 @@ Finite-horizon stochastic execution and exact trajectory transfer for
 A randomized Markov policy chooses a normalized action distribution only when
 the current action type is nonempty.  Execution stops at terminal states, so
 the interface remains inhabited for arenas which genuinely have leaves.
-`KernelArena.Simulation.PolicyMatch` strengthens a one-sided simulation with
-terminal agreement and a coupling of the two policies' action laws.  Positive
-mass may be paired only between actions whose successor kernels themselves
-admit a state-relation coupling.
+`KernelArena.PolicyMatch Rel` relates two policies along a state relation
+`Rel`: related states are terminal together, and the two policies' action laws
+are coupled.  Positive mass may be paired only between actions whose successor
+kernels themselves admit a `Rel`-coupling.  The relation may come from a
+stochastic simulation, written `KernelArena.Simulation.PolicyMatch`, or be
+given directly.
 
 The resulting transfer theorem is stronger than support-level reachability:
 it constructs a joint finite law of complete finite traces, has the two trace laws as
@@ -29,17 +31,20 @@ its exact marginals, and is supported on pointwise-related traces.
 * `KernelArena.stepLaw` — the one-step successor-state distribution.
 * `KernelArena.stateLawFrom` — the state distribution after a finite horizon.
 * `KernelArena.traceLawFrom` — the distribution of complete finite traces.
-* `KernelArena.Simulation.PolicyMatch` — coupling-compatible policies.
+* `KernelArena.PolicyMatch` — policies with coupled action laws along a
+  state relation.
+* `KernelArena.Simulation.PolicyMatch` — the same notion along the relation
+  of a stochastic simulation.
 
 ## Main results
 
-* `KernelArena.Simulation.PolicyMatch.stepCoupling` — exact one-step transfer.
-* `KernelArena.Simulation.PolicyMatch.stateLawCoupling` — exact
-  finite-horizon endpoint transfer.
-* `KernelArena.Simulation.PolicyMatch.traceLawCoupling` — exact
-  finite-horizon trajectory transfer.
-* `KernelArena.Simulation.PolicyMatch.traceObservableLaw_equivalent` — exact
-  semantic equivalence of any related trace-observable laws.
+* `KernelArena.PolicyMatch.stepCoupling` — exact one-step transfer.
+* `KernelArena.PolicyMatch.stateLawCoupling` — exact finite-horizon endpoint
+  transfer.
+* `KernelArena.PolicyMatch.traceLawCoupling` — exact finite-horizon
+  trajectory transfer.
+* `KernelArena.PolicyMatch.traceObservableLaw_equivalent` — exact semantic
+  equivalence of any related trace-observable laws.
 -/
 
 namespace KernelArena
@@ -87,39 +92,38 @@ def traceLawFrom (A : KernelArena)
           (A.traceLawFrom policy horizon nextState).map fun tail =>
             s :: tail
 
-namespace Simulation
-
 variable {A B : KernelArena}
 
-/-- Two randomized policies match along a stochastic simulation.
+/-- Two randomized policies match along a state relation `Rel`.
 
 Related states are terminal simultaneously.  At related nonterminal states,
 their action laws admit an exact coupling.  Every positive-mass action pair in
-that coupling must in turn have successor laws coupled along the simulation's
-state relation.
+that coupling must in turn have successor laws coupled along `Rel`.
 
-Only the relation `simulation.Rel` enters the coupling theorems below. The
-action couplings are supplied here, per policy pair, and may differ from the
-simulation's own `match_action`, which assigns one target action to each
-source action and does not couple the policies' action laws. -/
-structure PolicyMatch (simulation : A.Simulation B)
+The relation need not come from a `KernelArena.Simulation`. A simulation's
+`match_action` must answer every source action, including actions the source
+policy never plays, with one fixed target action. A `PolicyMatch` constrains
+only the action pairs supported by its coupling, so it can exist along a
+relation that carries no simulation. When a simulation is at hand, use the
+spelling `KernelArena.Simulation.PolicyMatch`. -/
+structure PolicyMatch (Rel : A.State → B.State → Prop)
     (sourcePolicy : A.Policy) (targetPolicy : B.Policy) where
   /-- Matched execution stops on both sides at the same macro boundary. -/
   terminal_iff :
     ∀ {source target},
-      simulation.Rel source target →
+      Rel source target →
         (IsEmpty (A.Action source) ↔ IsEmpty (B.Action target))
   /-- Relation describing which action pairs carry matched transition
   kernels. -/
   actionRel :
     ∀ {source target},
-      simulation.Rel source target →
+      Rel source target →
         A.Action source → B.Action target → Prop
   /-- Coupling of action laws, carrying a successor-kernel coupling at every
   supported action pair. -/
   actionCoupling :
     ∀ {source target}
-      (_hrelated : simulation.Rel source target)
+      (_hrelated : Rel source target)
       (hsource : ¬ IsEmpty (A.Action source))
       (htarget : ¬ IsEmpty (B.Action target)),
       FiniteLaw.RelCoupling
@@ -130,30 +134,40 @@ structure PolicyMatch (simulation : A.Simulation B)
   laws. -/
   kernelCoupling :
     ∀ {source target}
-      (hrelated : simulation.Rel source target)
+      (hrelated : Rel source target)
       (sourceAction : A.Action source)
       (targetAction : B.Action target),
       actionRel hrelated sourceAction targetAction →
-        FiniteLaw.RelCoupling simulation.Rel
+        FiniteLaw.RelCoupling Rel
           (A.next source sourceAction)
           (B.next target targetAction)
+
+/-- Policies matching along the state relation of a stochastic simulation.
+
+This is `KernelArena.PolicyMatch simulation.Rel`. Only the relation enters
+the coupling theorems; the action couplings are supplied per policy pair and
+may differ from the simulation's own `match_action`. Values can be built with
+`where` and use the `KernelArena.PolicyMatch` results through dot notation. -/
+abbrev Simulation.PolicyMatch (simulation : A.Simulation B)
+    (sourcePolicy : A.Policy) (targetPolicy : B.Policy) :=
+  KernelArena.PolicyMatch simulation.Rel sourcePolicy targetPolicy
 
 namespace PolicyMatch
 
 variable
   [(source : A.State) → Decidable (IsEmpty (A.Action source))]
   [(target : B.State) → Decidable (IsEmpty (B.Action target))]
-  {simulation : A.Simulation B}
+  {Rel : A.State → B.State → Prop}
 variable {sourcePolicy : A.Policy} {targetPolicy : B.Policy}
 
 /-- Matched policies produce exactly coupled one-step state laws. -/
 def stepCoupling
-    (matchPolicy : simulation.PolicyMatch sourcePolicy targetPolicy)
+    (matchPolicy : PolicyMatch Rel sourcePolicy targetPolicy)
     {source : A.State} {target : B.State}
-    (hrelated : simulation.Rel source target)
+    (hrelated : Rel source target)
     (hsource : ¬ IsEmpty (A.Action source))
     (htarget : ¬ IsEmpty (B.Action target)) :
-    FiniteLaw.RelCoupling simulation.Rel
+    FiniteLaw.RelCoupling Rel
       (A.stepLaw sourcePolicy source hsource)
       (B.stepLaw targetPolicy target htarget) := by
   exact
@@ -163,10 +177,10 @@ def stepCoupling
 
 /-- Matched policies produce exactly coupled finite-horizon state laws. -/
 def stateLawCoupling
-    (matchPolicy : simulation.PolicyMatch sourcePolicy targetPolicy)
+    (matchPolicy : PolicyMatch Rel sourcePolicy targetPolicy)
     {source : A.State} {target : B.State}
-    (hrelated : simulation.Rel source target) (horizon : Nat) :
-    FiniteLaw.RelCoupling simulation.Rel
+    (hrelated : Rel source target) (horizon : Nat) :
+    FiniteLaw.RelCoupling Rel
       (A.stateLawFrom sourcePolicy horizon source)
       (B.stateLawFrom targetPolicy horizon target) := by
   induction horizon generalizing source target with
@@ -191,13 +205,13 @@ def stateLawCoupling
 
 /-- Matched policies produce exactly coupled complete finite traces.
 
-The support relation is `List.Forall₂ simulation.Rel`: corresponding trace
+The support relation is `List.Forall₂ Rel`: corresponding trace
 positions are related, not merely their terminal states. -/
 def traceLawCoupling
-    (matchPolicy : simulation.PolicyMatch sourcePolicy targetPolicy)
+    (matchPolicy : PolicyMatch Rel sourcePolicy targetPolicy)
     {source : A.State} {target : B.State}
-    (hrelated : simulation.Rel source target) (horizon : Nat) :
-    FiniteLaw.RelCoupling (List.Forall₂ simulation.Rel)
+    (hrelated : Rel source target) (horizon : Nat) :
+    FiniteLaw.RelCoupling (List.Forall₂ Rel)
       (A.traceLawFrom sourcePolicy horizon source)
       (B.traceLawFrom targetPolicy horizon target) := by
   induction horizon generalizing source target with
@@ -229,25 +243,23 @@ def traceLawCoupling
 /-- Any observables agreeing on related traces have exactly equal laws.
 
 Terminal outcomes and utilities are important instances: once their readings
-agree on `List.Forall₂ simulation.Rel`, the two pushforward laws are
+agree on `List.Forall₂ Rel`, the two pushforward laws are
 semantically equivalent. -/
 theorem traceObservableLaw_equivalent
-    (matchPolicy : simulation.PolicyMatch sourcePolicy targetPolicy)
+    (matchPolicy : PolicyMatch Rel sourcePolicy targetPolicy)
     {source : A.State} {target : B.State}
-    (hrelated : simulation.Rel source target) (horizon : Nat)
+    (hrelated : Rel source target) (horizon : Nat)
     {Outcome : Type*}
     (sourceOutcome : List A.State → Outcome)
     (targetOutcome : List B.State → Outcome)
     (houtcome :
       ∀ sourceTrace targetTrace,
-        List.Forall₂ simulation.Rel sourceTrace targetTrace →
+        List.Forall₂ Rel sourceTrace targetTrace →
           sourceOutcome sourceTrace = targetOutcome targetTrace) :
     ((A.traceLawFrom sourcePolicy horizon source).map sourceOutcome).Equivalent
       ((B.traceLawFrom targetPolicy horizon target).map targetOutcome) :=
   (matchPolicy.traceLawCoupling hrelated horizon).map_eq houtcome
 
 end PolicyMatch
-
-end Simulation
 
 end KernelArena

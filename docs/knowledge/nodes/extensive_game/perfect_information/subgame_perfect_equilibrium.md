@@ -13,12 +13,14 @@ uses:
 lean:
   modules:
     - EconCSLib.GameTheory.ExtensiveGame.GameTreeSPE
+    - EconCSLib.GameTheory.ExtensiveGame.GameTreePositional
   declarations:
-    - GameTree.IsGlobalEndpointSubgamePerfect
+    - GameTree.IsSubgamePerfect
+    - GameTree.IsStandardSubgamePerfect
 verification:
   definition: accepted
   proof: not_applicable
-  alignment: pending
+  alignment: aligned
 tags:
   - extensive-game
   - subgame-perfect-equilibrium
@@ -35,10 +37,15 @@ history, including histories not reached by the equilibrium play.
 
 ## Formalization scope
 
-The linked predicate tests every structural tree value using one global
-policy. Equal continuation trees share the same choice, even when their
-histories differ. The definition above allows independent choices at
-distinct positions.
+`GameTree.IsStandardSubgamePerfect` is this definition for pure
+position-indexed strategies: positions are index paths from the root, and
+deviations may depend on the whole history. `GameTree.IsSubgamePerfect`
+and `GameTree.IsSubgamePerfectOn` use structural strategies, which choose by
+the value of the continuation tree, so equal continuation trees share a
+choice. `GameTree.Strategy.RealizedBy.isSubgamePerfectOn_iff` shows that
+`IsSubgamePerfectOn` is the standard definition read for such strategies.
+Standard equilibria that choose differently at equal continuation trees have
+no structural counterpart.
 
 ## References
 

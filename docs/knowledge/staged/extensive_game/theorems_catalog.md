@@ -44,9 +44,9 @@ pure-strategy subgame-perfect equilibrium.
 | Field | Value |
 |-------|-------|
 | Knowledge node | [[game_theory.extensive_game.perfect_information.kuhn_spe_existence_no_chance]] |
-| Lean module | `EconCSLib.GameTheory.ExtensiveGame.GameTreeSPE` |
-| Lean declarations | `GameTree.optStrategy_isGlobalEndpointSubgamePerfect`, `GameTree.Kuhn_exists_globalEndpointSPE` |
-| Status | Global endpoint policies proved. Occurrence-sensitive strategies remain a gap. |
+| Lean module | `EconCSLib.GameTheory.ExtensiveGame.GameTreeSPE`, `EconCSLib.GameTheory.ExtensiveGame.GameTreePositional` |
+| Lean declarations | `GameTree.optStrategy_isSubgamePerfect`, `GameTree.Kuhn_exists_SPE`, `GameTree.Kuhn_exists_standardSPE` |
+| Status | formalized |
 
 ### 2. Kuhn's SPE Existence (with chance)
 
@@ -65,7 +65,7 @@ existence of a mixed-strategy SPE.
 **Result:** Every finite 2-player zero-sum perfect-information game is determined:
 `optStrategy` is a saddle point with value `value₀ g` — player 0 secures at least
 `value₀ g`, player 1 holds player 0 to at most `value₀ g`. (Bare pure-SPE / Nash
-existence is the Kuhn instance `zermelo_exists_pure_globalEndpointSPE_on` / `zermelo_exists_pure_NE`,
+existence is the Kuhn instance `zermelo_exists_pure_SPE` / `zermelo_exists_pure_NE`,
 which needs no zero-sum hypothesis.)
 
 | Field | Value |
@@ -95,9 +95,9 @@ whole game.
 | Field | Value |
 |-------|-------|
 | Knowledge node | [[game_theory.extensive_game.perfect_information.spe_implies_nash]] |
-| Lean module | `EconCSLib.GameTheory.ExtensiveGame.GameTreeNE` |
-| Lean declarations | `GameTree.IsGlobalEndpointSubgamePerfect.toNE` |
-| Status | Global endpoint policies proved. Occurrence-sensitive strategies remain a gap. |
+| Lean module | `EconCSLib.GameTheory.ExtensiveGame.GameTreeNE`, `EconCSLib.GameTheory.ExtensiveGame.GameTreePositional` |
+| Lean declarations | `GameTree.IsSubgamePerfect.toNE`, `GameTree.IsStandardSubgamePerfect.toStandardNashEquilibrium` |
+| Status | formalized (structural and position-indexed strategies, no chance) |
 
 ### 6. Normal-Form Reduction
 

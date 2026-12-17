@@ -43,12 +43,13 @@ The expectation step requires von Neumann–Morgenstern utility theory so that
 Not yet implemented. Tracked by [EG-L3
 (#181)](https://github.com/gametheoryinlean/EconCSLib/issues/181). The target
 Lean module is `EconCSLib.GameTheory.ExtensiveGame.StochasticGameTree`. It
-defines trees with real payoffs and normalized `FiniteLaw` chance nodes,
-path-aware pure policies, an expected-payoff evaluator with the horizon
-lemma `expectedPayoffAtFuel_eq_expectedPayoff`, and a fair-coin example. No
-equilibrium theorem is stated there yet. Real-valued payoffs make the
-expectation well-defined directly; general preferences would still need the
-vNM representation.
+defines trees with payoffs in a generic carrier `K` and normalized
+`FiniteLaw` chance nodes, path-aware pure policies, an expected-payoff
+evaluator over a division semiring of characteristic zero with the horizon lemma
+`expectedPayoffAtFuel_eq_expectedPayoff`, and a fair-coin example with
+rational and real payoffs. No equilibrium theorem is stated there yet.
+Numeric payoffs make the expectation well-defined directly; general
+preferences would still need the vNM representation.
 
 ## References
 

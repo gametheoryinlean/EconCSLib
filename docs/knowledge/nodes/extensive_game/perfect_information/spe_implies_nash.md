@@ -2,7 +2,7 @@
 id: game_theory.extensive_game.perfect_information.spe_implies_nash
 title: Subgame-Perfect Equilibrium Implies Nash Equilibrium
 kind: proposition
-status: admitted
+status: proved
 primary_topic: game_theory.extensive_game
 topics:
   - game_theory.extensive_game
@@ -12,12 +12,14 @@ uses:
 lean:
   modules:
     - EconCSLib.GameTheory.ExtensiveGame.GameTreeNE
+    - EconCSLib.GameTheory.ExtensiveGame.GameTreePositional
   declarations:
-    - GameTree.IsGlobalEndpointSubgamePerfect.toNE
+    - GameTree.IsSubgamePerfect.toNE
+    - GameTree.IsStandardSubgamePerfect.toStandardNashEquilibrium
 verification:
   statement: accepted
-  proof: gap
-  alignment: pending
+  proof: accepted
+  alignment: aligned
 tags:
   - extensive-game
   - subgame-perfect-equilibrium
@@ -37,9 +39,13 @@ definition at the origin gives the Nash condition for the original game.
 
 ## Formalization scope
 
-The linked implication specializes the global structural predicate to a
-chosen tree. Both sides quantify over the same endpoint policies. The
-statement for arbitrary history-indexed profiles remains a separate target.
+`GameTree.IsStandardSubgamePerfect.toStandardNashEquilibrium` states the
+implication for position-indexed strategies against history-dependent
+unilateral deviations, the standard reading of the definition, on finite
+perfect-information trees without chance. `GameTree.IsSubgamePerfect.toNE`
+states it for structural strategies, which choose by the value of the
+continuation tree and are compared with structural deviations. Trees with
+chance nodes are not covered.
 
 ## References
 

@@ -13,13 +13,15 @@ lean:
   modules:
     - EconCSLib.GameTheory.ExtensiveGame.Strategy
     - EconCSLib.GameTheory.ExtensiveGame.GameTreeSPE
+    - EconCSLib.GameTheory.ExtensiveGame.GameTreePositional
   declarations:
     - ExtensiveGame.Strategy
     - GameTree.Strategy
+    - GameTree.PositionalStrategy
 verification:
   definition: accepted
   proof: not_applicable
-  alignment: pending
+  alignment: aligned
 tags:
   - extensive-game
   - strategy
@@ -35,8 +37,9 @@ positions that are not reached by the realized play.
 ## Formalization scope
 
 The linked state strategy agrees with this definition when states encode
-positions. The global tree selector identifies equal subtree values. A
-position-specific strategy can distinguish their histories.
+positions. The structural tree strategy `GameTree.Strategy` chooses by
+subtree value, so equal subtrees at different positions share a choice.
+`GameTree.PositionalStrategy` chooses by position.
 
 ## References
 
