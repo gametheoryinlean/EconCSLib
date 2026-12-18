@@ -15,6 +15,10 @@ The extracted normal-form game gives every player a complete contingent plan:
 at each node context `(mover, head, tail)`, choose one of the available
 children.  During play, the node's mover selects which player's plan is used.
 
+Plans are structural, like `GameTree.Strategy`: equal subtrees at distinct
+positions share a decision. Position-indexed strategies are in
+`ExtensiveGame/GameTreePositional.lean`.
+
 ## Main definitions
 
 * `GameTree.PlayerStrategy` — one player's contingent plan on a `GameTree`.
@@ -34,7 +38,8 @@ variable {N U : Type*}
 variable [DecidableEq N]
 
 /-- A single player's pure strategy in the normal form of a `GameTree`:
-    a complete contingent plan choosing a child at every possible node. -/
+    a complete contingent plan choosing a child at every possible node value,
+    so equal subtrees at distinct positions share a choice. -/
 def PlayerStrategy (N U : Type*) : Type _ :=
   (m : N) → (h : GameTree N U) → (t : List (GameTree N U)) →
     { c : GameTree N U // c ∈ h :: t }
@@ -45,7 +50,7 @@ def profileStrategy (σ : N → PlayerStrategy N U) : Strategy N U :=
   fun m h t => σ m m h t
 
 /-- The strategic-form extraction of a finite perfect-information tree. -/
-noncomputable def toStrategicGame (g : GameTree N U) : StrategicGame N U where
+def toStrategicGame (g : GameTree N U) : StrategicGame N U where
   strategy := fun _ => PlayerStrategy N U
   payoff σ i := outcome (profileStrategy σ) g i
 

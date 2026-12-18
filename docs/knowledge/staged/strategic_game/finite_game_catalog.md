@@ -32,7 +32,8 @@ looking for a specific existence result should start here.
 - **Kuhn's SPE existence (no chance)** — every finite perfect-information game
   without chance moves has a pure subgame-perfect equilibrium, constructed by
   backward induction.
-  Lean: `EconCSLib.ExtensiveGame.GameTreeSPE :: Kuhn_exists_SPE`.
+  Lean: `GameTree.Kuhn_exists_standardSPE` for position-indexed strategies;
+  `GameTree.Kuhn_exists_SPE` for structural strategies.
   Knowledge node: [[game_theory.extensive_game.perfect_information.kuhn_spe_existence_no_chance]].
 
 - **Zermelo's determinacy (2-player zero-sum, perfect information)** — every

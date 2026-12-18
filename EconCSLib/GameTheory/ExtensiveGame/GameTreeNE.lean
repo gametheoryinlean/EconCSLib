@@ -14,6 +14,12 @@ An NE only requires optimality at the root (the entire game), allowing
 "incredible threats" off the equilibrium path. Every SPE is an NE, but
 not vice-versa — this is the classical distinction [MSZ §7.1].
 
+Strategies here are the structural strategies of `GameTree.Strategy`, which
+choose by node value. `IsSubgamePerfectOn σ g` is standard subgame perfection
+of `σ` read as a position-independent strategy on `g`; see
+`GameTree.Strategy.RealizedBy.isSubgamePerfectOn_iff` in
+`ExtensiveGame/GameTreePositional.lean`.
+
 ## Main definitions
 
 * `GameTree.IsNashEquilibrium` — no unilateral deviation improves the
@@ -57,7 +63,10 @@ abbrev IsNashAt (σ : Strategy N U) (g : GameTree N U) : Prop :=
 
 `IsSubgamePerfect σ` is global over every `GameTree N U`.  This predicate
 restricts the same no-profitable-deviation condition to subgames that occur
-inside the chosen root `g`. -/
+inside the chosen root `g`. Deviations range over structural strategies, but
+this loses nothing: by `GameTree.Strategy.RealizedBy.isSubgamePerfectOn_iff`
+the predicate is exactly standard subgame perfection of `σ`, read as a
+position-independent strategy on `g`, against history-dependent deviations. -/
 def IsSubgamePerfectOn (σ : Strategy N U) (g : GameTree N U) : Prop :=
   ∀ (s : GameTree N U), Subtree s g →
     ∀ (i : N) (σ' : Strategy N U),
@@ -113,8 +122,9 @@ theorem Kuhn_exists_NE [DecidableLE U] (g : GameTree N U) :
   exact ⟨σ, hspe.toNE g⟩
 
 /-- **Kuhn's theorem, root-scoped SPE form**: every finite perfect-information
-    game without chance has a pure strategy that is subgame-perfect on that
-    root. -/
+    game without chance has a pure structural strategy that is subgame-perfect
+    on that root. `GameTree.Kuhn_exists_standardSPE` restates this for
+    position-indexed strategies. -/
 theorem Kuhn_exists_SPE_on [DecidableLE U] (g : GameTree N U) :
     ∃ σ : Strategy N U, IsSubgamePerfectOn σ g := by
   obtain ⟨σ, hspe⟩ := Kuhn_exists_SPE (N := N) (U := U)

@@ -60,14 +60,13 @@ def sample : GameTree Player ℚ :=
 -- Sanity: the game is well-typed.
 example : GameTree Player ℚ := sample
 
--- `value` is computable (backward induction over the decidable order `≤` on `ℚ`),
--- so the value evaluates and is machine-checkable on this concrete game.
-#eval value₀ sample          -- 3  (B picks min{10, 3} = 3)
-#eval value sample 0         -- 3
-#eval value sample 1         -- -3
-
 /-- The player-0 value of the sample is `3`, checked by computation. -/
 example : value₀ sample = 3 := by decide
+
+/-- The complete value vector is checked without emitting build-time output. -/
+example : value sample 0 = 3 := by decide
+
+example : value sample 1 = -3 := by decide
 
 /-- The zero-sum predicate holds on the sample game. -/
 theorem sample_zero_sum : IsZeroSum sample := by

@@ -12,9 +12,14 @@ uses:
 lean:
   modules:
     - EconCSLib.GameTheory.ExtensiveGame.GameTreeSPE
+    - EconCSLib.GameTheory.ExtensiveGame.GameTreeNE
+    - EconCSLib.GameTheory.ExtensiveGame.GameTreePositional
   declarations:
-    - optStrategy_isSubgamePerfect
-    - Kuhn_exists_SPE
+    - GameTree.optStrategy_isSubgamePerfect
+    - GameTree.Kuhn_exists_SPE
+    - GameTree.Kuhn_exists_SPE_on
+    - GameTree.Kuhn_exists_standardSPE
+    - GameTree.Kuhn_exists_standardNE
 verification:
   statement: accepted
   proof: accepted
@@ -30,9 +35,6 @@ tags:
 Every finite perfect-information game **without chance moves** has a
 subgame-perfect equilibrium in pure strategies.
 
-Formally, on `GameTree N U` with `[TotalPreorder U]`, the strategy
-`optStrategy` produced by backward induction is subgame-perfect.
-
 ## Proof Sketch
 
 Backward induction solves all terminal predecessor positions first. Replace each
@@ -41,21 +43,25 @@ tree is shorter, so induction gives a subgame-perfect strategy profile there.
 Combining the reduced-game strategy with the locally optimal choices at removed
 positions yields a pure strategy profile that is Nash in every subgame.
 
-The Lean proof in `GameTreeSPE.lean` follows exactly this pattern, with the
-`GameTree.strong_induction` principle providing the size-decreasing induction
-hypothesis.
+## Formalization scope
 
-## Scope
+`GameTree.Kuhn_exists_standardSPE` states the theorem for position-indexed
+pure strategies, with deviations that may depend on the whole history.
+Payoffs need only a total preorder with decidable comparison.
 
-This node is the no-chance specialization of the MFoGT theorem cited below
-(stated there in "with or without Nature" form). The variant that allows
-chance/Nature nodes is tracked by [[kuhn_spe_existence_with_chance]] and the
-Lean implementation is gated on the vNM theorem in
-`EconCSLib/Utility/Lottery.lean` (see
-[EG-L3 / #181](https://github.com/gametheoryinlean/EconCSLib/issues/181)).
+Backward induction (`GameTree.optStrategy_isSubgamePerfect`, by
+`GameTree.strong_induction`) produces a structural strategy, which chooses by
+the value of the continuation tree, so identical continuation trees after
+different histories receive the same choice.
+`GameTree.Strategy.RealizedBy.isSubgamePerfectOn_iff` shows that subgame
+perfection of such a strategy on a root is standard subgame perfection of its
+position-indexed reading, which yields the standard form. Since the root is
+a position, `GameTree.Kuhn_exists_standardNE` follows: every such game has a
+pure Nash equilibrium in position-indexed strategies. The version with
+Nature is tracked by [[kuhn_spe_existence_with_chance]].
 
 ## References
 
-- [MFoGT, Thm. 6.2.7] Laraki, Renault, and Sorin, *Mathematical Foundations of Game Theory*. Stated in the more general with-or-without-Nature form; the no-chance specialization is what is formalized here.
+- [MFoGT, Thm. 6.2.7] Laraki, Renault, and Sorin, *Mathematical Foundations of Game Theory*. Stated in the more general with-or-without-Nature form; this node concerns the no-chance specialization.
 - [MSZ, Thm. 3.13] Maschler, Solan, Zamir, *Game Theory*.
 - Kuhn, H. W. (1953). "Extensive Games and the Problem of Information." In *Contributions to the Theory of Games, Vol. II*.

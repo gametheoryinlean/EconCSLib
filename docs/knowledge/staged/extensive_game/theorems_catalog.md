@@ -44,9 +44,9 @@ pure-strategy subgame-perfect equilibrium.
 | Field | Value |
 |-------|-------|
 | Knowledge node | [[game_theory.extensive_game.perfect_information.kuhn_spe_existence_no_chance]] |
-| Lean module | `EconCSLib.ExtensiveGame.GameTreeSPE` |
-| Lean declarations | `optStrategy_isSubgamePerfect`, `Kuhn_exists_SPE` |
-| Status | formalized (proof: gap — induction sketch accepted) |
+| Lean module | `EconCSLib.GameTheory.ExtensiveGame.GameTreeSPE`, `EconCSLib.GameTheory.ExtensiveGame.GameTreePositional` |
+| Lean declarations | `GameTree.optStrategy_isSubgamePerfect`, `GameTree.Kuhn_exists_SPE`, `GameTree.Kuhn_exists_standardSPE` |
+| Status | formalized |
 
 ### 2. Kuhn's SPE Existence (with chance)
 
@@ -71,7 +71,7 @@ which needs no zero-sum hypothesis.)
 | Field | Value |
 |-------|-------|
 | Knowledge node | [[game_theory.extensive_game.perfect_information.zermelo_determinacy]] |
-| Lean module | `EconCSLib.ExtensiveGame.Zermelo` |
+| Lean module | `EconCSLib.GameTheory.ExtensiveGame.Zermelo` |
 | Lean declarations | `zermelo_determinacy`, `value₀_eq_outcome_and_zeroSum` |
 | Status | formalized |
 
@@ -83,7 +83,7 @@ vector `value : GameTree N U → (N → U)` to every node of the game tree.
 | Field | Value |
 |-------|-------|
 | Knowledge node | [[game_theory.extensive_game.perfect_information.zero_sum_perfect_information_value_no_chance]] |
-| Lean module | `EconCSLib.ExtensiveGame.BackwardInduction` |
+| Lean module | `EconCSLib.GameTheory.ExtensiveGame.BackwardInduction` |
 | Lean declarations | `value`, `valueList` |
 | Status | formalized |
 
@@ -95,9 +95,9 @@ whole game.
 | Field | Value |
 |-------|-------|
 | Knowledge node | [[game_theory.extensive_game.perfect_information.spe_implies_nash]] |
-| Lean module | `EconCSLib.ExtensiveGame.GameTreeNE` |
-| Lean declarations | `IsSubgamePerfect.toNE` |
-| Status | formalized |
+| Lean module | `EconCSLib.GameTheory.ExtensiveGame.GameTreeNE`, `EconCSLib.GameTheory.ExtensiveGame.GameTreePositional` |
+| Lean declarations | `GameTree.IsSubgamePerfect.toNE`, `GameTree.IsStandardSubgamePerfect.toStandardNashEquilibrium` |
+| Status | formalized (structural and position-indexed strategies, no chance) |
 
 ### 6. Normal-Form Reduction
 
@@ -108,7 +108,7 @@ if and only if it is a Nash equilibrium at the root of the tree.
 | Field | Value |
 |-------|-------|
 | Knowledge node | [[game_theory.extensive_game.normal_form.agent_normal_form]] |
-| Lean module | `EconCSLib.ExtensiveGame.GameTreeStrategicForm` |
+| Lean module | `EconCSLib.GameTheory.ExtensiveGame.GameTreeStrategicForm` |
 | Lean declarations | `GameTree.toStrategicGame`, `toStrategicGame_nash_iff_isNashAt` |
 | Status | formalized |
 
@@ -120,7 +120,7 @@ strategies for games with imperfect information.
 | Field | Value |
 |-------|-------|
 | Knowledge node | [[game_theory.extensive_game.imperfect_information.information_set]] |
-| Lean module | `EconCSLib.ExtensiveGame.ImperfectInformation` |
+| Lean module | `EconCSLib.GameTheory.ExtensiveGame.ImperfectInformation` |
 | Lean declarations | see module |
 | Status | staged (definitions in place; key theorems pending) |
 

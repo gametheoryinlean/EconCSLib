@@ -12,8 +12,10 @@ uses:
 lean:
   modules:
     - EconCSLib.GameTheory.ExtensiveGame.GameTreeNE
+    - EconCSLib.GameTheory.ExtensiveGame.GameTreePositional
   declarations:
-    - IsSubgamePerfect.toNE
+    - GameTree.IsSubgamePerfect.toNE
+    - GameTree.IsStandardSubgamePerfect.toStandardNashEquilibrium
 verification:
   statement: accepted
   proof: accepted
@@ -34,6 +36,16 @@ equilibrium of the whole game.
 The whole game is the subgame rooted at the origin. Since subgame perfection
 requires the continuation profile to be Nash in every subgame, applying the
 definition at the origin gives the Nash condition for the original game.
+
+## Formalization scope
+
+`GameTree.IsStandardSubgamePerfect.toStandardNashEquilibrium` states the
+implication for position-indexed strategies against history-dependent
+unilateral deviations, the standard reading of the definition, on finite
+perfect-information trees without chance. `GameTree.IsSubgamePerfect.toNE`
+states it for structural strategies, which choose by the value of the
+continuation tree and are compared with structural deviations. Trees with
+chance nodes are not covered.
 
 ## References
 

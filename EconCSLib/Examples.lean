@@ -14,11 +14,13 @@ import EconCSLib.Examples.ExtensiveGame.CompletePlayBoundary
 import EconCSLib.Examples.ExtensiveGame.FiniteLawIntegral
 import EconCSLib.Examples.ExtensiveGame.FiniteMarkovChain
 import EconCSLib.Examples.ExtensiveGame.FiniteMarkovChainSemantics
+import EconCSLib.Examples.ExtensiveGame.HiddenChoice
 import EconCSLib.Examples.ExtensiveGame.HistoryDiamond
 import EconCSLib.Examples.ExtensiveGame.LegacyApiMigration
 import EconCSLib.Examples.ExtensiveGame.ObservedInfoRealization
 import EconCSLib.Examples.ExtensiveGame.StructuralCoreImportBoundary
 import EconCSLib.Examples.ExtensiveGame.TerminalMoverIgnored
+import EconCSLib.Examples.ExtensiveGame.TerminalStoppedExecution
 import EconCSLib.Examples.FiniteLaw
 import EconCSLib.Examples.FiniteMarkovChain
 import EconCSLib.Examples.MatchingPennies

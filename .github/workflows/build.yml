@@ -76,6 +76,14 @@ jobs:
           lake env lean -DwarningAsError=true tests/FiniteMarkovChainSmoke.lean
           lake env lean -DwarningAsError=true tests/FiniteMarkovChainAudit.lean
 
+      - name: Validate extensive-game execution and relations
+        run: |
+          python3 scripts/check_lean_placeholders.py tests/ExtensiveGameClients.lean
+          lake build EconCSLib.GameTheory.ExtensiveGame.Execution.Objective \
+            EconCSLib.GameTheory.ExtensiveGame.Relations.Discrete.KernelWeakSimulation \
+            EconCSLib.GameTheory.ExtensiveGame.Relations.Discrete.StochasticNaturality
+          lake env lean -DwarningAsError=true tests/ExtensiveGameClients.lean
+
       - name: Check Lean sources for placeholders
         run: python3 scripts/check_lean_placeholders.py EconCSLib
 
