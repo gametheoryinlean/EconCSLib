@@ -246,7 +246,8 @@ def Survives (G) : ℕ → (i : N) → G.strategy i → Prop
 | `IsNashEquilibrium.survives` (`[MSZ 4.31]`) | same | Nash strategies survive every round. |
 | `IsNashEquilibrium.isRationalizable` | same | Nash strategies are rationalizable. |
 | `IsDominanceSolvable G` | same | IESDS leaves a *unique* surviving profile. |
-| `dominance_solvable_unique_nash` (`[MSZ 4.37]`) | same | that unique survivor is the unique Nash equilibrium. |
+| `exists_rationalizable_ge` | same, plus `[Finite (G.strategy i)]` | against a surviving profile, each deviation by player `i` is weakly improved upon by a surviving action. |
+| `dominance_solvable_unique_nash` ([MFoGT, Cor. 4.5.5]) | `[DecidableEq N] [Preorder U] [∀ i, Finite (G.strategy i)]` | the unique surviving profile is the unique pure Nash equilibrium. |
 
 `Survives` is a recursion on the round count: round 0 keeps everything, round
 `n+1` keeps a strategy iff it survived round `n` **and** is not strictly
@@ -254,6 +255,13 @@ dominated *by another round-`n` survivor, against opponent profiles all of whose
 strategies also survived round `n`*. That restriction to surviving opponents is
 the subtle part — it makes IESDS the standard iterated-elimination process
 rather than a one-shot dominance check.
+
+Finiteness matters for existence. For example, two players each choose a natural
+number. A positive choice pays its own value, while zero pays the opponent’s
+choice. Every positive choice is strictly dominated by its successor. No positive
+choice strictly dominates zero, since the opponent can match that choice. Only
+the all-zero profile survives the first round, yet either player can profit by
+switching to one.
 
 ### Potential games
 
