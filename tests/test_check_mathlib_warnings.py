@@ -62,6 +62,8 @@ class MathlibWarningsTest(unittest.TestCase):
                 "@[nolint docBlame] def x := 0",
                 "example : True := by native_decide",
                 "public import /- comment -/ Mathlib",
+                "import «Mathlib»",
+                "import all «Mathlib»",
                 "run_cmd Lean.withOptions (fun o => o) (pure ())",
                 "run_cmd let _ := Lean.Options.setBool",
                 "#guard_msgs in\n#check Nat",
@@ -77,6 +79,7 @@ class MathlibWarningsTest(unittest.TestCase):
                     self.assertTrue(checks.source_violations(source, root))
             source.write_text(
                 'module\npublic import Mathlib.Data.Nat.Basic\n'
+                'import «Mathlib».Data.Nat.Defs\n'
                 '/- set_option /- nolint -/ native_decide -/\n'
                 'def banner := "set_option" -- import Mathlib\n'
                 'theorem unsolved : answer(sorry) ↔ True := by sorry\n'
@@ -196,6 +199,50 @@ class LeanQualityIntegrationTest(unittest.TestCase):
             ["lake", "env", "lean", *args], cwd=checks.ROOT, env=env,
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=120,
         )
+
+    @staticmethod
+    def isolated(directory, *args):
+        # Use the pinned compiler with only the fixture directory and Lean's
+        # sysroot on the search path, including for the stand-in Mathlib module.
+        return subprocess.run(
+            ["lean", *args], cwd=checks.ROOT, env=dict(os.environ, LEAN_PATH=directory),
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=120,
+        )
+
+    def test_conflicting_local_declarations_rejected(self):
+        with TemporaryDirectory() as directory:
+            for module, text in [
+                ("Witness", "theorem auditProbe : True := True.intro"),
+                ("HiddenAxiom", "axiom auditProbe : True"),
+                ("DifferentBody", "theorem auditProbe : True := id True.intro"),
+            ]:
+                source = Path(directory) / f"{module}.lean"
+                source.write_text(text + "\n")
+                built = self.isolated(directory, f"--root={directory}", "-o",
+                                      source.with_suffix(".olean"), source)
+                self.assertEqual(built.returncode, 0, built.stdout)
+            for other in ("HiddenAxiom", "DifferentBody"):
+                with self.subTest(other=other):
+                    result = self.isolated(directory, "-DwarningAsError=true", "--run",
+                                           "scripts/ci/DeclarationAudit.lean", "Witness", other)
+                    self.assertNotEqual(result.returncode, 0, result.stdout)
+                    self.assertIn("conflicting module-local declaration auditProbe", result.stdout)
+
+    def test_resolved_import_rejected_without_source_scan(self):
+        with TemporaryDirectory() as directory:
+            for module, text in [
+                ("Mathlib", "module\npublic def fixture := 1\n"),
+                ("Client", "module\nimport «Mathlib»\nprivate def read := fixture\n"),
+            ]:
+                source = Path(directory) / f"{module}.lean"
+                source.write_text(text)
+                built = self.isolated(directory, f"--root={directory}", "-o",
+                                      source.with_suffix(".olean"), source)
+                self.assertEqual(built.returncode, 0, built.stdout)
+            result = self.isolated(directory, "-DwarningAsError=true", "--run",
+                                   "scripts/ci/DeclarationAudit.lean", "Client")
+            self.assertNotEqual(result.returncode, 0, result.stdout)
+            self.assertIn("Client: direct import of Mathlib", result.stdout)
 
     def test_private_axiom_and_transitive_dependency_rejected(self):
         with TemporaryDirectory() as directory:
