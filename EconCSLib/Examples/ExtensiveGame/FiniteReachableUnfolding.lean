@@ -434,10 +434,12 @@ example (bit : Bool) :
     finite.pullDiscreteChanceKernel kernel (after bit) ⟨rfl, fun h => h.false true⟩ =
       FiniteLaw.pure bit := rfl
 
+/-- Only states zero and one admit moves on the compact board. -/
 local instance terminal : (s : board.State) → Decidable (board.isTerminal s)
   | 0 | 1 => isFalse fun h => h.false false
   | _ + 2 => isTrue ⟨Empty.elim⟩
 
+/-- Test terminality at the original endpoint of an unfolded history. -/
 local instance (s : finite.toFiniteObservedGame.base.State) :
     Decidable (finite.toFiniteObservedGame.base.isTerminal s) :=
   terminal (finite.originalHistory s).1

@@ -107,6 +107,7 @@ theorem tinyObservedCompiler : tiny.ObservedCompiler :=
   ObservedCompiler.ofInfoWellFormed
     tiny_infoWellFormed
 
+/-- Only the stop state has an empty action type in the tiny game. -/
 local instance (s : tiny.toExtensiveGame.State) :
     Decidable (tiny.toExtensiveGame.isTerminal s) := by
   cases s
@@ -320,16 +321,20 @@ namespace Examples.ImperfectInformation.Gate
 
 open ExtensiveGame.ObservedChanceGame
 
+/-- The chance gate, two visits to one information set, and the two outcomes. -/
 inductive Stage | toss | first | second | win | lose
   deriving DecidableEq
 
+/-- Enumerate all five stages of the gate game. -/
 local instance : Fintype Stage :=
   ⟨⟨[Stage.toss, Stage.first, Stage.second, Stage.win, Stage.lose], by decide⟩,
     fun x => by cases x <;> decide⟩
 
+/-- Realize each abstract action by its Boolean complement. -/
 def flip : Bool ≃ Bool :=
   ⟨(!·), (!·), Bool.not_not, Bool.not_not⟩
 
+/-- To win, choose abstract `false` on the first visit and `true` on the second. -/
 def source : FiniteImperfectGame Unit Bool where
   State := Stage
   InfoSet := Unit
@@ -354,6 +359,7 @@ def source : FiniteImperfectGame Unit Bool where
     | .toss, _, h | .win, _, h | .lose, _, h => by cases h
   payoff s _ := s == .win
 
+/-- Both outcomes have empty action types despite retaining a player label. -/
 local instance terminal (s : source.toExtensiveGame.State) :
     Decidable (source.toExtensiveGame.isTerminal s) := by
   cases s
@@ -363,6 +369,7 @@ local instance terminal (s : source.toExtensiveGame.State) :
   · exact isTrue ⟨Empty.elim⟩
   · exact isTrue ⟨Empty.elim⟩
 
+/-- Compile the shared information set with probability `1/3` of passing the initial gate. -/
 def compiler : source.ObservedChanceCompiler where
   infoWellFormed := by
     constructor
@@ -376,17 +383,25 @@ def compiler : source.ObservedChanceCompiler where
     · exact ⟨[(true, 1 / 3), (false, 2 / 3)], by norm_num⟩
     all_goals cases h.1
 
+/-- The observed chance game obtained from the compact presentation. -/
 abbrev game := compiler.toObservedChanceGame
 
+/-- Complete histories beginning at the initial chance move. -/
 abbrev History := game.observed.base.toArena.HistoryFrom game.observed.base.init
 
+/-- The empty history before the gate opens or closes. -/
 def root : History := ⟨Stage.toss, Arena.History.nil⟩
+
+/-- The losing history where the gate closes immediately. -/
 def lost : History := ⟨Stage.lose, root.2.snoc false⟩
+
+/-- The winning history passes the gate and takes concrete actions `true` then `false`. -/
 def won : History := ⟨Stage.win, ((root.2.snoc true).snoc true).snoc false⟩
 
 example : game.observed.observe () lost = none := rfl
 example : game.observed.observe () won = none := rfl
 
+/-- A pure plan that chooses the same abstract action on both visits. -/
 def plan (b : Bool) : game.observed.PureStrategy () := by
   intro coordinate
   have live := game.observed.representedInfo_nonempty_infoAction () coordinate
@@ -402,19 +417,25 @@ def plan (b : Bool) : game.observed.PureStrategy () := by
     · exact (not_nonempty_iff.mpr (inferInstanceAs (IsEmpty Empty)) live).elim
     · exact (not_nonempty_iff.mpr (inferInstanceAs (IsEmpty Empty)) live).elim
 
+/-- The uniform law on the two abstract actions. -/
 def fair : FiniteLaw Bool := ⟨[(false, 1 / 2), (true, 1 / 2)], by norm_num⟩
 
+/-- The behavioral profile draws a fresh fair action at each visit. -/
 def behavioral : game.observed.BehavioralProfile :=
   fun _ information => fair.map fun b => plan b information
 
+/-- The mixed profile draws one pure plan for the entire play. -/
 def mixed : game.observed.MixedProfile := fun _ => fair.map plan
 
+/-- The law of event prefixes after the given number of behavioral steps. -/
 def prefixes (steps : ℕ) :=
   BehavioralProfile.finitePrefixLawFrom (G := game) terminal behavioral 0
     (KernelArena.EventPrefix.initial (A := game.finiteHistoryArena) root) steps
 
+/-- The marginal law of the latest history in a behavioral prefix. -/
 def latest (steps : ℕ) := (prefixes steps).map fun pre => pre.latestState
 
+/-- The Boolean payoff records whether the history ends at the winning stage. -/
 def isWin (h : History) := game.observed.base.payoff h.1 ()
 
 example : (latest 1).eventMass (fun h => Stage.first == h.1) = 1 / 3 := by decide +kernel
@@ -426,6 +447,7 @@ example : latest 4 = latest 3 := by
   apply FiniteLaw.ext
   rfl'
 
+/-- Reuse the compact terminal test in the compiled history executor. -/
 local instance (s : game.observed.base.State) : Decidable (game.observed.base.isTerminal s) :=
   terminal s
 
