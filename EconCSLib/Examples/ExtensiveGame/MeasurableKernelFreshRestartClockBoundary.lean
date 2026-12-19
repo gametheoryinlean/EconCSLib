@@ -294,6 +294,7 @@ theorem latestEventState_absoluteSecondPrefix :
 
 /-! ### Executable prefix laws for the same policy -/
 
+/-- The root and second state admit Boolean actions. Both outcomes are terminal. -/
 local instance terminalDecision (s : discreteArena.State) :
     Decidable (IsEmpty (discreteArena.Action s)) := by
   cases s
