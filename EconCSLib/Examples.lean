@@ -15,6 +15,7 @@ public import EconCSLib.Examples.EntryDeterrence
 public import EconCSLib.Examples.ExtensiveGame.AbsentMinded
 public import EconCSLib.Examples.ExtensiveGame.CompletePlayBoundary
 public import EconCSLib.Examples.ExtensiveGame.ContinuousKernelBoundary
+public import EconCSLib.Examples.ExtensiveGame.ControlledApiImportBoundary
 public import EconCSLib.Examples.ExtensiveGame.ControlledMorphismCoreImportBoundary
 public import EconCSLib.Examples.ExtensiveGame.CouplingBoundary
 public import EconCSLib.Examples.ExtensiveGame.DesignatedContinuationSPEBoundary
@@ -35,9 +36,14 @@ public import EconCSLib.Examples.ExtensiveGame.HistoryDiamond
 public import EconCSLib.Examples.ExtensiveGame.LegacyApiMigration
 public import EconCSLib.Examples.ExtensiveGame.NonmeasurableFiberLegalityBoundary
 public import EconCSLib.Examples.ExtensiveGame.ObservableTerminal
+public import EconCSLib.Examples.ExtensiveGame.ObservedChanceCountablePresentationBoundary
+public import EconCSLib.Examples.ExtensiveGame.ObservedChanceCountableSparsePlayersBoundary
 public import EconCSLib.Examples.ExtensiveGame.ObservedChanceKernelBridgeBoundary
+public import EconCSLib.Examples.ExtensiveGame.ObservedChanceMeasurableUncountableBoundary
+public import EconCSLib.Examples.ExtensiveGame.ObservedChanceRealizedPresentationBoundary
 public import EconCSLib.Examples.ExtensiveGame.ObservedEventKernelBoundary
 public import EconCSLib.Examples.ExtensiveGame.ObservedInfoRealization
+public import EconCSLib.Examples.ExtensiveGame.ObservedKernelProfileAssemblyBoundary
 public import EconCSLib.Examples.ExtensiveGame.OccurrenceNonIso
 public import EconCSLib.Examples.ExtensiveGame.PositionalSolver
 public import EconCSLib.Examples.ExtensiveGame.PreservationImportBoundary
