@@ -101,7 +101,7 @@ theorem isNashAt_iff_isNashAtContinuation_of_compatible
 
 /-- Rootwise deviation compatibility transfers all selected-root Nash tests
 between fresh and absolute continuation semantics. -/
-theorem isNashOnFreshRestarts_iff_isNashOnContinuations_of_compatible
+theorem isTailNashOnFreshRestarts_iff_isTailNashOnContinuations_of_compatible
     {presentation : G.MeasurableKernelPresentation model}
     (assembly : presentation.ProfileAssembly)
     (roots : CompleteHistory G → Prop)
@@ -109,9 +109,9 @@ theorem isNashOnFreshRestarts_iff_isNashOnContinuations_of_compatible
     (hcompatible :
       assembly.FreshRestartDeviationCompatibleOn
         roots profile) :
-    evaluation.IsNashOnFreshRestarts
+    evaluation.IsTailNashOnFreshRestarts
         assembly roots profile ↔
-      evaluation.IsNashOnContinuations
+      evaluation.IsTailNashOnContinuations
         assembly roots profile := by
   constructor <;>
     intro hnash root hroot
@@ -129,7 +129,7 @@ theorem isNashOnFreshRestarts_iff_isNashOnContinuations_of_compatible
 /-- Under compatibility at every root of an explicit presentation and for
 every unilateral deviation, fresh-restart Nash is exactly absolute-prefix
 continuation Nash on that presentation. -/
-theorem isNashOnFreshRestartPresentation_iff_isNashOnPresentation_of_compatible
+theorem isTailNashOnFreshRestartPresentation_iff_isTailNashOnPresentation_of_compatible
     {presentation : G.MeasurableKernelPresentation model}
     (assembly : presentation.ProfileAssembly)
     (roots : G.RootPresentation)
@@ -137,10 +137,10 @@ theorem isNashOnFreshRestartPresentation_iff_isNashOnPresentation_of_compatible
     (hcompatible :
       assembly.FreshRestartDeviationCompatibleOn
         roots.IsRoot profile) :
-    evaluation.IsNashOnFreshRestartPresentation
+    evaluation.IsTailNashOnFreshRestartPresentation
         assembly roots profile ↔
-      evaluation.IsNashOnPresentation assembly roots profile :=
-  evaluation.isNashOnFreshRestarts_iff_isNashOnContinuations_of_compatible
+      evaluation.IsTailNashOnPresentation assembly roots profile :=
+  evaluation.isTailNashOnFreshRestarts_iff_isTailNashOnContinuations_of_compatible
     assembly roots.IsRoot profile hcompatible
 
 /-- Under compatibility on an explicit lawful subgame system, fresh-restart
