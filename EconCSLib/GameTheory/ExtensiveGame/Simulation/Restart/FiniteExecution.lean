@@ -47,6 +47,12 @@ namespace EventPrefix
 
 variable {A : KernelArena} {start offset : ℕ}
 
+/-- Reindexing preserves normalization of the incoming action marker. -/
+theorem toAnalytic_freshenInitialEvent (history : A.EventPrefix start) :
+    history.freshenInitialEvent.toAnalytic =
+      MeasurableKernelArena.freshenInitialPrefix start history.toAnalytic :=
+  rfl
+
 /-- Truncating an executable prefix and then reindexing is the analytic
 finite-prefix restriction map. -/
 theorem toAnalytic_truncate (initial : A.EventPrefix start) (horizon : ℕ)

@@ -5,7 +5,7 @@ Authors: EconCSLib contributors
 -/
 module
 
-public import EconCSLib.GameTheory.ExtensiveGame.Simulation.Restart.Certificates
+public import EconCSLib.GameTheory.ExtensiveGame.Simulation.Restart.FiniteExecution
 public import EconCSLib.GameTheory.ExtensiveGame.Simulation.Presentation.Kernel.EffectiveBehavioralProfile
 
 /-!
@@ -266,30 +266,11 @@ theorem effective_measure_normalizedTailPrefixLawFrom_eq_map_frestrictLe
       ((MeasurableHistoryModel.discrete G).canonicalContinuationPrefix root)
   let (state : A.State) : Decidable (IsEmpty (A.Action state)) :=
     effectivePresentation.terminalDecision state
-  let normalizePrefix :
-      ((MeasurableHistoryModel.discrete G).toArena.ContinuationPrefix horizon) →
-        ((MeasurableHistoryModel.discrete G).toArena.ContinuationPrefix horizon) :=
-    fun history index =>
-      if index.1 = 0 then
-        (MeasurableHistoryModel.discrete G).toArena.initialEvent
-          (history index).state
-      else
-        history index
-  have hnormalizePrefix_measurable : Measurable normalizePrefix := by
-    apply Measurable.of_eval
-    intro index
-    by_cases hindex : index.1 = 0
-    · simp only [normalizePrefix, hindex, ite_true]
-      exact
-        (MeasurableHistoryModel.discrete G).toArena.measurable_initialEvent.comp
-          (MeasurableKernelArena.PathEvent.measurable_state.comp
-            (measurable_pi_apply index))
-    · simpa only [normalizePrefix, hindex, ite_false] using
-        (measurable_pi_apply index :
-          Measurable fun history :
-              (MeasurableHistoryModel.discrete G).toArena.ContinuationPrefix
-                horizon =>
-            history index)
+  let normalizePrefix :=
+    MeasurableKernelArena.freshenInitialPrefix
+      (A := (MeasurableHistoryModel.discrete G).toArena) horizon
+  have hnormalizePrefix_measurable : Measurable normalizePrefix :=
+    MeasurableKernelArena.measurable_freshenInitialPrefix horizon
   have hlaw :
       (effectiveProfile.compiledPolicy.normalizedTailPrefixLawFrom
           start initialPrefix horizon).map (fun history => history.toAnalytic) =
@@ -297,9 +278,12 @@ theorem effective_measure_normalizedTailPrefixLawFrom_eq_map_frestrictLe
           start initialPrefix horizon).map
             (fun history => history.toAnalytic)).map normalizePrefix := by
     let law := effectiveProfile.compiledPolicy.tailPrefixLawFrom start initialPrefix horizon
-    exact (FiniteLaw.map_comp KernelArena.EventPrefix.freshenInitialEvent law
-      (fun history => history.toAnalytic)).trans
+    refine (FiniteLaw.map_comp KernelArena.EventPrefix.freshenInitialEvent law
+      (fun history => history.toAnalytic)).trans ?_
+    refine Eq.trans ?_
       (FiniteLaw.map_comp (fun h : A.EventPrefix horizon => h.toAnalytic) law normalizePrefix).symm
+    exact congrArg law.map
+      (funext fun h => KernelArena.EventPrefix.toAnalytic_freshenInitialEvent h)
   have realizes :=
     effective_compiledPolicy_analyticallyRealizedBy representation
   have htail :=
@@ -332,12 +316,8 @@ theorem effective_measure_normalizedTailPrefixLawFrom_eq_map_frestrictLe
     (Preorder.measurable_frestrictLe horizon)
     MeasurableKernelArena.measurable_freshenInitialEvent]
   congr 1
-  funext path index
-  by_cases hindex : index.1 = 0
-  · simp only [Function.comp_apply, Preorder.frestrictLe_apply, normalizePrefix,
-      MeasurableKernelArena.freshenInitialEvent, hindex, ite_true]
-    rw [hindex]
-  · simp [normalizePrefix, MeasurableKernelArena.freshenInitialEvent, hindex]
+  funext path
+  exact MeasurableKernelArena.freshenInitialPrefix_frestrictLe horizon path
 
 /-- Event-level compatibility of fresh restart with absolute continuation at
 one root, after normalizing the unavoidable coordinate-zero occurrence

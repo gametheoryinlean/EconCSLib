@@ -391,7 +391,7 @@
       "declaration": "Examples.MeasurableKernelFreshRestartClockBoundary.stationaryPolicy",
       "reason": "The stationary comparison uses the measurable embedding of a finite action policy.",
       "bridge_lemmas": [
-        "Examples.MeasurableKernelFreshRestartClockBoundary.stationaryEventPolicy_factorsThroughClockAndLatestState"
+        "Examples.MeasurableKernelFreshRestartClockBoundary.stationaryDiscretePolicy_realized"
       ]
     },
     {
