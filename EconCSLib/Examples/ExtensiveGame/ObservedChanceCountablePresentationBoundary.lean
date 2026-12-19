@@ -7,6 +7,7 @@ module
 
 public import EconCSLib.Examples.ExtensiveGame.ObservedChanceKernelBridgeBoundary
 public import EconCSLib.GameTheory.ExtensiveGame.Simulation.Presentation.Chance.Countable
+public import EconCSLib.GameTheory.ExtensiveGame.Simulation.Presentation.Chance.FiniteExecution
 public import EconCSLib.GameTheory.ExtensiveGame.Simulation.Presentation.Kernel.EffectiveBehavioralProfile
 
 /-!
@@ -21,7 +22,9 @@ law, without a second presentation constructor.
 
 The second game has two occurrences of one Boolean decision followed by
 a fair chance move. It tests clock dependence, the chance classifier, and
-rejection of a chance tag at a player decision.
+rejection of a chance tag at a player decision. Its stationary profile also
+checks the direct and effective finite-prefix bridges against a concrete
+analytic presentation of the same live chance game.
 -/
 
 @[expose] public section
@@ -309,5 +312,168 @@ theorem no_original_profile :
   exact (by decide +kernel : (byTime.compiledPolicy 0 first
     (fun h => h.false false)).eventMass id ≠ (byTime.compiledPolicy 1 second
       (fun h => h.false false)).eventMass id) h
+
+open MeasurableKernelArena
+open scoped FiniteLaw.MeasureNotation
+open ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile
+
+/-- The executable chance law is the original game's fair coin at every live
+chance history, including the third move. -/
+theorem chanceLaw_eq_original (time : ℕ) (events : arena.EventPrefix time)
+    (live : ¬ IsEmpty (arena.Action events.latestState))
+    (mover : observed.base.mover events.latestState.1 = none) :
+    presentation.chanceLaw time events live =
+      game.chanceKernel events.latestState ⟨mover, live⟩ :=
+  rfl
+
+/-- The same game with the coin drawn at the abstract level and the selected
+Boolean realized directly, including at chance histories. -/
+def directPresentation : arena.EffectiveKernelPresentation where
+  information := ⟨fun _ => Bool, fun _ events => decide (events.latestState.1 < 2)⟩
+  realization := ⟨fun _ => Bool, fun _ _ _ action => FiniteLaw.pure action⟩
+  terminalDecision := presentation.terminalDecision
+  isChance := presentation.isChance
+  chanceLaw := presentation.chanceLaw
+
+/-- One stationary profile uses the fair coin at both visits. -/
+def original : observed.BehavioralProfile := fun _ _ => coin
+
+/-- The executable profile draws a Boolean uniformly at each move. -/
+def uniform : KernelArena.EffectiveKernelBehavioralProfile directPresentation where
+  abstractLaw? := fun _ _ => some coin
+  terminal_none := fun _ _ h => (h.false false).elim
+  nonterminal_isSome := fun _ _ _ => rfl
+  chance_equivalent := fun _ _ _ _ => FiniteLaw.Equivalent.of_eq (FiniteLaw.bind_pure coin)
+
+/-- All three steps of direct execution depend on the original chance kernel. -/
+theorem direct_fair_successors :
+    let terminal : TerminalDecision game := fun _ => isFalse fun h => h.false false
+    let law := BehavioralProfile.finitePrefixLawFrom terminal original 0 first 3
+    law.eventMass (fun h => h.latestState.1 == 3) = 1 / 2 ∧
+      law.eventMass (fun h => h.latestState.1 == 4) = 1 / 2 := by
+  decide +kernel
+
+/-- With direct Boolean realization both finite execution routes match the
+same analytic event-path marginal at every horizon. -/
+theorem direct_eq_effective (horizon : ℕ) :
+    let terminal : TerminalDecision game := fun _ => isFalse fun h => h.false false
+    μ[((BehavioralProfile.finitePrefixLawFrom terminal original 0 first horizon).map
+      fun events => events.toAnalytic).atoms] =
+    μ[((uniform.finitePrefixLawFrom 0 first horizon).map
+      fun events => events.toAnalytic).atoms] := by
+  intro terminal
+  -- A Boolean tag records whether an original player controls this prefix.
+  let A := arena.toMeasurable
+  let tag : A.State → Bool := fun history => decide (history.1 < 2)
+  have htag : Measurable tag := fun _ _ => MeasurableSpace.measurableSet_top
+  let info : A.EventInformation :=
+    { Information := fun _ => Bool
+      informationMeasurable := fun _ => inferInstance
+      informationAt := fun time events => tag (latestEventState time events)
+      informationAt_measurable := fun time => htag.comp (measurable_latestEventState time) }
+  let pack : A.State → Bool → A.ActionBundle := fun history action => ⟨history, action⟩
+  have hpack (history : A.State) : Measurable (pack history) := measurable_of_finite _
+  let realize : EventInformation.ActionRealization info :=
+    { AbstractAction := fun _ => Bool
+      abstractActionMeasurable := fun _ => inferInstance
+      kernel := fun time => Kernel.deterministic
+        (fun input => pack (latestEventState time input.1) input.2)
+        (measurable_from_prod_countable_left fun action =>
+          (show Measurable (fun history : A.State => pack history action) from
+            fun _ _ => MeasurableSpace.measurableSet_top).comp (measurable_latestEventState time))
+      kernel_isSFinite := fun _ => by infer_instance }
+  -- All player decisions share one information state. Chance always uses the coin.
+  let law (profile : observed.BehavioralProfile) (player : Bool) : FiniteLaw Bool :=
+    if player then profile () (observed.toControlledObservedGame.representedInfoAt
+      first.latestState () rfl ⟨false⟩) else coin
+  let kernel (profile : observed.BehavioralProfile) : Kernel Bool Bool :=
+    ⟨fun player => μ[(law profile player).atoms], measurable_of_finite _⟩
+  have hkernel (profile : observed.BehavioralProfile) : IsMarkovKernel (kernel profile) :=
+    ⟨fun player => FiniteLaw.measure_isProbability (law profile player)⟩
+  let policy (profile : observed.BehavioralProfile) :
+      EventInformation.RealizedActionPolicy realize :=
+    { abstractKernel := fun _ => kernel profile
+      abstractKernel_isSFinite := fun _ => by
+        change IsSFiniteKernel (kernel profile)
+        let := hkernel profile
+        infer_instance
+      terminal_zero := fun _ _ h => (h.false false).elim
+      nonterminal_isProbability := fun _ _ _ => FiniteLaw.measure_isProbability _
+      realization_isProbability := fun _ _ _ => Filter.Eventually.of_forall fun action => by
+        change IsProbabilityMeasure (Measure.dirac _)
+        infer_instance
+      realization_legal := by
+        intro time events _
+        let history := latestEventState time events
+        change ∀ᵐ bundle ∂(kernel profile (tag history)).bind
+          (fun action => Measure.dirac (pack history action)), bundle ∈ A.actionFiber history
+        rw [Measure.bind_dirac_eq_map _ (hpack history)]
+        refine (ae_map_iff (hpack history).aemeasurable
+          (show MeasurableSet {b | b ∈ A.actionFiber history} from
+            MeasurableSpace.measurableSet_top)).2 ?_
+        exact Filter.Eventually.of_forall fun _ => rfl }
+  have hreal (profile : observed.BehavioralProfile) (time : ℕ) (events : A.EventPrefix time) :
+      let history := latestEventState time events
+      (policy profile).realizedKernel time events =
+        μ[((law profile (tag history)).map (pack history)).atoms] := by
+    intro history
+    rw [EventInformation.RealizedActionPolicy.realizedKernel_apply]
+    change (kernel profile (tag history)).bind
+      (fun action => Measure.dirac (pack history action)) = _
+    rw [Measure.bind_dirac_eq_map _ (hpack history)]
+    exact FiniteLaw.measure_map _ _ (hpack history)
+  have htagChance (history : A.State) (mover : observed.base.mover history.1 = none) :
+      tag history = false := by
+    simp [observed] at mover
+    simp [tag, mover]
+  have htagPlayer (history : A.State) (i : Unit) (mover : observed.base.mover history.1 = some i) :
+      tag history = true := by
+    simp [observed] at mover
+    simp [tag, mover]
+  let analytic : MeasurablePresentation game (MeasurableHistoryModel.discrete game) :=
+    { information := info
+      realization := realize
+      toPolicy := policy
+      chanceKernel := (policy original).realizedKernel
+      chanceKernel_isSFinite := (policy original).realizedKernel_isSFinite
+      chanceKernel_eq := by
+        intro profile time events _ mover
+        erw [hreal original time events, hreal profile time events, htagChance _ mover]
+        rfl
+      playerInformation := fun _ _ => true
+      player_informationAt := fun _ _ i mover _ => htagPlayer _ i mover
+      player_realizedKernel := by
+        intro profile time events _ i mover
+        erw [hreal profile time events, htagPlayer _ i mover]
+        change μ[((profile () _).map _).atoms] = μ[(((profile () _).map id).map _).atoms]
+        rw [FiniteLaw.map_id]
+        rfl
+      chance_realizedKernel := by
+        intro profile time events _ mover
+        erw [hreal profile time events, htagChance _ mover]
+        rfl }
+  -- The analytic and effective representations agree on the full action support.
+  let represented := analytic.toKernelBehavioralProfile original
+  let abstractSpace : ∀ t, MeasurableSpace (directPresentation.realization.AbstractAction t) :=
+    fun _ => inferInstanceAs (MeasurableSpace Bool)
+  let certificate : KernelArena.EffectiveKernelBehavioralProfile.AnalyticRepresentation
+      uniform analytic.information analytic.realization represented.policy :=
+    { abstractActionEquiv := fun _ => MeasurableEquiv.refl Bool
+      abstractKernel_eq := by
+        intro time events _
+        change μ[(law original (tag (latestEventState time events))).atoms] = μ[coin.atoms].map id
+        rw [Measure.map_id]
+        simp [law, original]
+      realizationKernel_eq := by
+        intro time events _ action _
+        change Bool at action
+        change A.EventPrefix time at events
+        change Measure.dirac (pack (latestEventState time events) action) =
+          μ[((FiniteLaw.pure action).map (pack (latestEventState time events))).atoms]
+        rw [FiniteLaw.pure_map, FiniteLaw.measure_pure] }
+  exact (MeasurablePresentation.measure_finitePrefixLawFrom_eq_eventPathMeasure_map_frestrictLe
+      terminal analytic original first.latestState horizon).trans
+    (effective_measure_finitePrefixLawFrom_eq_eventPathMeasure_map_frestrictLe
+      (analyticProfile := represented) certificate first.latestState horizon).symm
 
 end Examples.RepeatedChoice

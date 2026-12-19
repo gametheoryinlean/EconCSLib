@@ -833,6 +833,14 @@
       ]
     },
     {
+      "declaration": "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile.absoluteEventPathMeasureFromPrefix",
+      "reason": "The compiled kernel trajectory is a measure on paths extending the supplied finite joint event prefix at its original time.",
+      "bridge_lemmas": [
+        "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile.absoluteEventPathMeasureFromPrefix_map_frestrictLe",
+        "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile.absoluteEventPathMeasureFromPrefix_initial"
+      ]
+    },
+    {
       "declaration": "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile.continuationEventPathMeasure",
       "reason": "The canonical event prefix supplies the absolute clock and recorded actions to the tail trajectory measure.",
       "bridge_lemmas": [
@@ -999,11 +1007,6 @@
       "bridge_lemmas": []
     },
     {
-      "declaration": "MatrixGame.dualityGap",
-      "reason": "baseline",
-      "bridge_lemmas": []
-    },
-    {
       "declaration": "MatrixGame.empiricalFrequency",
       "reason": "baseline",
       "bridge_lemmas": []
@@ -1029,17 +1032,7 @@
       "bridge_lemmas": []
     },
     {
-      "declaration": "MatrixGame.support",
-      "reason": "baseline",
-      "bridge_lemmas": []
-    },
-    {
       "declaration": "MatrixGame.toMixedProfile",
-      "reason": "baseline",
-      "bridge_lemmas": []
-    },
-    {
-      "declaration": "MatrixGame.toStrategicGame",
       "reason": "baseline",
       "bridge_lemmas": []
     },

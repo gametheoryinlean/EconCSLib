@@ -2,6 +2,7 @@
 
 from contextlib import redirect_stdout
 from io import StringIO
+import os
 from pathlib import Path
 import signal
 import subprocess
@@ -60,6 +61,7 @@ class BuildLimitsTest(unittest.TestCase):
     def test_missing_timing_fails_and_prepare_only_removes_untimed_artifacts(self, changed, added):
         with TemporaryDirectory() as directory, redirect_stdout(StringIO()):
             root = Path(directory)
+            (root / "EconCSLib.lean").touch()
             output = root / ".lake/build/lib/lean/EconCSLib.olean"
             output.parent.mkdir(parents=True)
             output.touch()
@@ -78,6 +80,50 @@ class BuildLimitsTest(unittest.TestCase):
             self.assertTrue(output.exists())
             log.write_text("Replayed EconCSLib")
             self.assertEqual(limits.check(log, "base", root, 600), 0)
+
+    @patch.object(limits, "added_files", return_value=frozenset())
+    @patch.object(limits, "changed_modules", return_value={})
+    def test_deleted_source_cannot_satisfy_client_import_from_cache(self, changed, added):
+        with TemporaryDirectory() as directory, redirect_stdout(StringIO()):
+            root = Path(directory)
+            path = "EconCSLib/Examples/Removed.lean"
+            source = root / path
+            source.parent.mkdir(parents=True)
+            source.write_text("module\npublic theorem cached : True := True.intro\n")
+            client = root / "Client.lean"
+            client.write_text("import EconCSLib.Examples.Removed\nexample : True := cached\n")
+            library = root / ".lake/build/lib/lean"
+            output = (library / path).with_suffix(".olean")
+            output.parent.mkdir(parents=True)
+            env = dict(os.environ, LEAN_PATH=str(library))
+            command = ["lean", f"--root={root}"]
+            subprocess.run([*command, "-o", output, source], env=env, check=True, timeout=60)
+            self.assertTrue(limits.record_seconds(root, path, 2))
+            ir = (root / ".lake/build/ir" / path).with_suffix(".c")
+            ir.parent.mkdir(parents=True)
+            ir.touch()
+            # A cache restored from another branch may have no overlap with
+            # this PR's diff. A similarly named live module must survive.
+            live = source.with_name("RemovedLater.lean")
+            live.touch()
+            kept = output.with_name("RemovedLater.olean")
+            kept.touch()
+            plugin = library / "EconCSLibLinters.olean"
+            plugin.touch()
+            unrelated = output.parent / "notes.txt"
+            unrelated.touch()
+            source.unlink()
+            subprocess.run([*command, client], env=env, check=True, timeout=60)
+            limits.prepare("base", root)
+            self.assertTrue(kept.is_file())
+            self.assertTrue(plugin.is_file())
+            self.assertTrue(unrelated.is_file())
+            self.assertFalse(list(output.parent.glob("Removed.*")))
+            self.assertFalse(ir.exists())
+            result = subprocess.run([*command, client], env=env, timeout=60, text=True,
+                                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+            self.assertNotEqual(result.returncode, 0, result.stdout)
+            self.assertIn("EconCSLib.Examples.Removed", result.stdout)
 
     @patch.object(limits, "added_files", return_value=frozenset({"EconCSLib/A.lean"}))
     @patch.object(limits, "changed_modules", return_value={"EconCSLib.A": "EconCSLib/A.lean"})

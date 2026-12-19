@@ -16,6 +16,8 @@ public import EconCSLib.Examples.ExtensiveGame.AbsentMinded
 public import EconCSLib.Examples.ExtensiveGame.CompletePlayBoundary
 public import EconCSLib.Examples.ExtensiveGame.ContinuousKernelBoundary
 public import EconCSLib.Examples.ExtensiveGame.ControlledApiImportBoundary
+public import EconCSLib.Examples.ExtensiveGame.ControlledInfrastructureImportBoundary
+public import EconCSLib.Examples.ExtensiveGame.ControlledMorphismImportBoundary
 public import EconCSLib.Examples.ExtensiveGame.ControlledMorphismCoreImportBoundary
 public import EconCSLib.Examples.ExtensiveGame.CouplingBoundary
 public import EconCSLib.Examples.ExtensiveGame.DesignatedContinuationSPEBoundary

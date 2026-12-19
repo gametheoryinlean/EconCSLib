@@ -12,11 +12,12 @@ public import EconCSLib.GameTheory.ExtensiveGame.FOSG.FOSGBehavioralSerializatio
 # EconCSLib.GameTheory.ExtensiveGame.FOSG.FOSGContinuation
 
 This transfer uses `Fin (n + 1)` players, worlds and actions in the same
-universe, terminal decisions and fallback policies. The caller must supply
-a behavioral strategy equivalence. The constructor
-`BehavioralStrategyEquivalence.ofAllDecisionInfoRepresented` suffices if
-each information state occurs at a serialized decision. Without coverage,
-restriction can forget choices at unrepresented information states.
+universe, terminal decisions and fallback policies. Given a profile,
+`behavioralMacroNashOnDeclaredContinuations_iff_of_profile` extends target
+deviations using the incumbent strategy at unused information states.
+Restriction can forget choices there. If every coordinate is represented,
+`BehavioralStrategyEquivalence.ofAllDecisionInfoRepresented` also gives an
+inverse to restriction.
 
 `Sequentialization.Equilibrium` proves exact initialized finite-horizon behavioral
 Nash transfer. This module proves equality against rational payoff tests
@@ -36,11 +37,11 @@ history is selected merely to fit a function-shaped morphism.
 At every related macro root, the source executes `horizon` simultaneous steps
 while the target executes `horizon * (n + 2)` genuine micro steps.  The payoff laws
 agree on every rational test function, with `none` recording horizon exhaustion
-before termination. Under the supplied strategy equivalence the generic
-continuation simulation theorem transfers behavioral Nash in both directions.
+before termination. Surjectivity of strategy restriction suffices for the
+continuation simulation to transfer behavioral Nash in both directions.
 
-The synthetic randomized initialization root is handled by the existing
-initialized game-form isomorphism.  `IsSourceBehavioralMacroNashOnDeclaredContinuations` and
+The initialized game-form homomorphism handles the synthetic randomized
+initial root. `IsSourceBehavioralMacroNashOnDeclaredContinuations` and
 `IsSerializedBehavioralMacroNashOnDeclaredContinuations` combine initial-root Nash with continuation
 Nash at every proper caller-declared macro root.  This module does not by
 itself certify that those roots are standard EFG subgames.
@@ -58,8 +59,10 @@ itself certify that those roots are standard EFG subgames.
 * `serializedBehavioralMicroPayoffLawFrom_eq`.
 * `behavioralMacroContinuationSimulation_sourceRootTotal` and
   `behavioralMacroContinuationSimulation_targetRootTotal`.
-* `behavioralMacroNashOnDeclaredRoots_iff`.
-* `behavioralMacroNashOnDeclaredContinuations_iff`.
+* `behavioralMacroNashOnDeclaredRoots_iff_of_surjective`.
+* `behavioralMacroNashOnDeclaredContinuations_iff_of_profile`.
+* `behavioralMacroNashOnDeclaredRoots_iff` and
+  `behavioralMacroNashOnDeclaredContinuations_iff` for a strategy equivalence.
 -/
 
 @[expose] public section
@@ -764,5 +767,45 @@ theorem behavioralMacroNashOnDeclaredContinuations_iff
   exact and_congr hinitial
     (behavioralMacroNashOnDeclaredRoots_iff G D rootPayoff
       sourceDeclaredRoot data certificate utility profile horizon)
+
+/-- At a given source profile, extend any serialized deviation by retaining
+the incumbent's choices at unused information tags. This yields Nash
+transfer even when restriction of strategies is noninjective. -/
+theorem behavioralMacroNashOnDeclaredContinuations_iff_of_profile
+    [(world : G.WorldState) →
+      Decidable (G.isTerminal world)]
+    [DecidableEq (Fin (n + 1))]
+    {V : Type uV} [Preorder V]
+    (D : G.DecisionModel)
+    (rootPayoff : Fin (n + 1) → U)
+    (sourceDeclaredRoot : G.HistoryState → Prop)
+    (data : MacroPolicyData G D rootPayoff sourceDeclaredRoot)
+    (utility :
+      ((Option (Fin (n + 1) → U) → ℚ) → ℚ) →
+        Fin (n + 1) → V)
+    (profile : D.BehavioralProfile)
+    (horizon : ℕ) :
+    IsSourceBehavioralMacroNashOnDeclaredContinuations
+        G D sourceDeclaredRoot utility
+        profile horizon ↔
+      IsSerializedBehavioralMacroNashOnDeclaredContinuations
+        G D rootPayoff sourceDeclaredRoot
+        utility
+        (serializedObservedBehavioralProfile
+          G D rootPayoff sourceDeclaredRoot
+          profile)
+        horizon := by
+  classical
+  have coverage : ∀ i, Function.Surjective
+      (serializedObservedBehavioralStrategy G D rootPayoff sourceDeclaredRoot i) := by
+    intro i strategy
+    refine ⟨fun info => if h : _ then strategy ⟨info, h⟩ else profile i info, ?_⟩
+    funext info
+    exact dite_eq_left info.2
+  exact and_congr
+    (behavioralIsNash_iff_of_surjective G D rootPayoff sourceDeclaredRoot
+      data coverage horizon utility profile)
+    (behavioralMacroNashOnDeclaredRoots_iff_of_surjective G D rootPayoff
+      sourceDeclaredRoot data coverage utility profile horizon)
 
 end ExtensiveGame.FOSG.Sequentialization

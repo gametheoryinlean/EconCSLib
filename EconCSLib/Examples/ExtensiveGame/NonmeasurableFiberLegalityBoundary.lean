@@ -14,8 +14,9 @@ This is the strict regression for a formerly unsound legality certificate.
 Both the Boolean state space and the dependent action bundle carry the bottom
 measurable space.  A constant Dirac kernel always selects the bundle based at
 `true`.  At input `false`, the nonempty but nonmeasurable `false` fiber has
-outer measure one, even though the selected bundle is almost surely outside
-that fiber.
+outer measure one. Its complement also has outer measure one. Neither
+membership nor nonmembership holds almost surely, although the Dirac point
+itself lies outside that fiber.
 
 Consequently, the legacy numerical equation
 
@@ -139,6 +140,15 @@ theorem falseFiber_not_measurable :
     rw [hempty] at hbundle
     exact hbundle.elim
   · exact illegalBundle_not_mem_falseFiber (by simp [huniv])
+
+/-- The opposite almost-sure claim fails as well. -/
+theorem not_ae_notMem_falseFiber :
+    ¬ ∀ᵐ stateAction ∂badKernel false,
+        stateAction ∉ arena.actionFiber false := by
+  intro hae
+  have hz : badKernel false (arena.actionFiber false) = 0 := by
+    simpa only [Set.compl_ofPred, not_not, Set.ofPred_mem_eq] using mem_ae_iff.mp hae
+  exact one_ne_zero (old_mass_one_at_false.symm.trans hz)
 
 /-- Despite the numerical outer-measure equation, the selected bundle is not
 almost surely in the `false` action fiber. -/

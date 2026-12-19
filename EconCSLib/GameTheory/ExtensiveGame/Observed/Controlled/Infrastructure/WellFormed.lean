@@ -117,6 +117,80 @@ theorem decisionMoverCoherent_iff_terminal_mover_eq_none_on_histories
     rw [hmover] at hnone
     simp at hnone
 
+section Normalization
+
+variable (G : ControlledObservedGame N)
+    [(state : G.base.State) → Decidable (G.base.isTerminal state)]
+
+/-- Replacing terminal labels by `none` preserves the mover at a live state. -/
+theorem liveMover_iff (s : G.base.State) (i : N)
+    (live : G.base.toArena.IsDecision s) :
+    (if G.base.isTerminal s then none else G.base.mover s) = some i ↔
+      G.base.mover s = some i := by
+  have ht : ¬ G.base.isTerminal s := fun h =>
+    (G.base.toArena.isTerminal_iff_not_isDecision s).mp h live
+  rw [ite_eq_right ht]
+
+/-- Clear ignored terminal labels before comparing presentations that use
+different conventions. Histories, observations and live decisions stay fixed. -/
+def normalizeTerminalMovers : ControlledObservedGame N where
+  base := { G.base with
+    mover := fun s => if G.base.isTerminal s then none else G.base.mover s }
+  InfoState := G.InfoState
+  infoAt h i hm hd := G.infoAt h i ((liveMover_iff G h.1 i hd).mp hm) hd
+  InfoAction := G.InfoAction
+  actionEquiv h i hm hd := G.actionEquiv h i ((liveMover_iff G h.1 i hd).mp hm) hd
+  Observation := G.Observation
+  PublicObservation := G.PublicObservation
+  observe := G.observe
+  publicObserve := G.publicObserve
+  publicOf := G.publicOf
+  observe_public := G.observe_public
+  infoObserve := G.infoObserve
+  infoAt_observe h i hm hd := G.infoAt_observe h i ((liveMover_iff G h.1 i hd).mp hm) hd
+
+/-- Every player label remaining after normalization indicates a live decision. -/
+theorem normalizeTerminalMovers_coherent :
+    G.normalizeTerminalMovers.DecisionMoverCoherent := by
+  apply (decisionMoverCoherent_iff_terminal_mover_eq_none_on_histories _).mpr
+  intro h ht
+  exact ite_eq_left ht
+
+/-- The same information coordinates occur before and after normalization. -/
+def normalizeRepresentedInfoEquiv (i : N) :
+    G.RepresentedInfo i ≃ G.normalizeTerminalMovers.RepresentedInfo i where
+  toFun information :=
+    ⟨information.1, by
+      obtain ⟨w⟩ := information.2
+      exact ⟨⟨w.history, (liveMover_iff G _ i w.decision).mpr w.mover,
+        w.decision, w.infoAt_eq⟩⟩⟩
+  invFun information :=
+    ⟨information.1, by
+      obtain ⟨w⟩ := information.2
+      exact ⟨⟨w.history, (liveMover_iff G _ i w.decision).mp w.mover,
+        w.decision, w.infoAt_eq⟩⟩⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+/-- Executable reindexing of the same pure plans across terminal normalization. -/
+def normalizePureProfileEquiv :
+    G.PureProfile ≃ G.normalizeTerminalMovers.PureProfile where
+  toFun p i x := p i ((G.normalizeRepresentedInfoEquiv i).symm x)
+  invFun p i x := p i (G.normalizeRepresentedInfoEquiv i x)
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+/-- Transported profiles choose precisely the original action at every decision. -/
+theorem normalizePureProfileEquiv_actionAt
+    (p : G.PureProfile) (h : G.base.History) (i : N)
+    (hm : G.base.mover h.1 = some i)
+    (hm' : G.normalizeTerminalMovers.base.mover h.1 = some i)
+    (hd : G.base.toArena.IsDecision h.1) :
+    PureProfile.actionAt G.normalizeTerminalMovers (G.normalizePureProfileEquiv p)
+        h i hm' hd = PureProfile.actionAt G p h i hm hd := rfl
+
+end Normalization
+
 /-- A plan on all declared coordinates, including those with no decision witness. -/
 abbrev RawPureStrategy (G : ControlledObservedGame N) (i : N) :=
   (information : G.InfoState i) → G.InfoAction i information

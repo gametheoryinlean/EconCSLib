@@ -36,7 +36,10 @@ variable {N : Type uN} {U : Type uU}
   {presentation : G.MeasurableKernelPresentation model}
 
 /-- Package an assembled analytic behavioral model as the common lawful
-complete-history probability semantics. -/
+complete-history probability semantics. Every supplied current history
+starts a fresh execution with the clock at zero. For a continuation retaining
+the absolute clock and joint event history use the assembled profile's
+`absoluteEventPathMeasureFromPrefix`. -/
 noncomputable def kernelBehavioralCompletePathLawSemantics
     (Strategy : N → Type uStrategy)
     (assemble :
