@@ -16,7 +16,7 @@ API role: **downstream payoff-aware adapter**. Its location under
 modules must never import it.
 
 The strict structural relation is owned by `Controlled.Morphism.Core`. This
-module adds only the terminal-payoff square and conversion from the
+module adds only the terminal-payoff square and conversions to and from the
 payoff-aware `ObservedGame.Iso`.
 -/
 
@@ -54,5 +54,18 @@ def toPayoffCompatibleIso (e : G.Iso H) :
   map_payoff := e.map_payoff
 
 end Iso
+
+variable {G H : ObservedGame N U}
+
+/-- Recover a payoff-aware isomorphism from its structural data and payoff square. -/
+def PayoffCompatibleIso.toIso (e : G.PayoffCompatibleIso H) : G.Iso H :=
+  Iso.ofControlledIso e.structural e.map_payoff
+
+@[simp] theorem PayoffCompatibleIso.toIso_toPayoffCompatibleIso
+    (e : G.PayoffCompatibleIso H) :
+    e.toIso.toPayoffCompatibleIso = e := rfl
+
+@[simp] theorem Iso.toPayoffCompatibleIso_toIso (e : G.Iso H) :
+    e.toPayoffCompatibleIso.toIso = e := rfl
 
 end ExtensiveGame.ObservedGame

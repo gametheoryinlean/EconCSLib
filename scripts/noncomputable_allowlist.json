@@ -317,11 +317,6 @@
       "bridge_lemmas": []
     },
     {
-      "declaration": "MatrixGame.dualityGap",
-      "reason": "baseline",
-      "bridge_lemmas": []
-    },
-    {
       "declaration": "MatrixGame.empiricalFrequency",
       "reason": "baseline",
       "bridge_lemmas": []
@@ -347,17 +342,7 @@
       "bridge_lemmas": []
     },
     {
-      "declaration": "MatrixGame.support",
-      "reason": "baseline",
-      "bridge_lemmas": []
-    },
-    {
       "declaration": "MatrixGame.toMixedProfile",
-      "reason": "baseline",
-      "bridge_lemmas": []
-    },
-    {
-      "declaration": "MatrixGame.toStrategicGame",
       "reason": "baseline",
       "bridge_lemmas": []
     },

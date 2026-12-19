@@ -7,6 +7,7 @@ module
 
 public import EconCSLib.GameTheory.ExtensiveGame.Observed.Behavior
 public import EconCSLib.GameTheory.ExtensiveGame.Observed.Morphism.Operational
+public import EconCSLib.GameTheory.ExtensiveGame.Relations.Discrete.StochasticNaturality
 public import EconCSLib.GameTheory.GameForm.Basic
 
 /-!
@@ -22,7 +23,7 @@ policies commute at every corresponding history.  Consequently, every bounded
 continuation history law and optional-terminal-payoff law is identical after
 relabeling.
 
-Because presentation-designated roots are part of the strict structure, these
+With a separate proof that external root presentations correspond, these
 continuation laws induce two-way transfer of finite-horizon behavioral Nash
 equilibrium and the corresponding bounded Nash predicate on designated
 continuations. Bounded behavioral subgame perfection on an explicit lawful
@@ -493,145 +494,11 @@ theorem map_behavioralHistoryLawFrom
           (BehavioralProfile.toHistoryPolicy H
             (e.observedIso.mapBehavioralProfile profile))
           (e.observedIso.historyIso.stateEquiv current)
-          fuel := by
-  intro fuel
-  induction fuel generalizing current with
-  | zero =>
-      exact
-        FiniteLaw.pure_map
-          e.observedIso.historyIso.stateEquiv current
-  | succ fuel ih =>
-      by_cases hsource :
-          G.observed.base.isTerminal current.1
-      · have htarget :
-            H.observed.base.isTerminal
-              (e.observedIso.historyIso.stateEquiv current).1 :=
-          (e.observedIso.isTerminal_iff current).mp hsource
-        rw [Arena.stochasticHistoryLawFrom_succ_of_terminal
-          (BehavioralProfile.toHistoryPolicy G profile)
-          current fuel hsource]
-        rw [Arena.stochasticHistoryLawFrom_succ_of_terminal
-          (BehavioralProfile.toHistoryPolicy H
-            (e.observedIso.mapBehavioralProfile profile))
-          (e.observedIso.historyIso.stateEquiv current)
-          fuel htarget]
-        exact
-          FiniteLaw.pure_map
-            e.observedIso.historyIso.stateEquiv current
-      · have htarget :
-            ¬ H.observed.base.isTerminal
-              (e.observedIso.historyIso.stateEquiv current).1 :=
-          not_congr
-            (e.observedIso.isTerminal_iff current) |>.mp hsource
-        rw [Arena.stochasticHistoryLawFrom_succ_of_not_terminal
-          (BehavioralProfile.toHistoryPolicy G profile)
-          current fuel hsource]
-        rw [Arena.stochasticHistoryLawFrom_succ_of_not_terminal
-          (BehavioralProfile.toHistoryPolicy H
-            (e.observedIso.mapBehavioralProfile profile))
-          (e.observedIso.historyIso.stateEquiv current)
-          fuel htarget]
-        let sourcePolicy :=
-          BehavioralProfile.toHistoryPolicy G profile
-        let targetPolicy :=
-          BehavioralProfile.toHistoryPolicy H
-            (e.observedIso.mapBehavioralProfile profile)
-        let sourceLaw := sourcePolicy current hsource
-        let targetContinuation :=
-          fun action =>
-            H.observed.base.toArena.stochasticHistoryLawFrom
-              targetPolicy
-              ⟨H.observed.base.next
-                  (e.observedIso.historyIso.stateEquiv current).1
-                  action,
-                (e.observedIso.historyIso.stateEquiv current).2.snoc
-                  action⟩
-              fuel
-        calc
-          (sourceLaw.bind
-              (fun action =>
-                G.observed.base.toArena.stochasticHistoryLawFrom
-                  sourcePolicy
-                  ⟨G.observed.base.next current.1 action,
-                    current.2.snoc action⟩
-                  fuel)).map
-                e.observedIso.historyIso.stateEquiv =
-            sourceLaw.bind
-              (fun action =>
-                (G.observed.base.toArena.stochasticHistoryLawFrom
-                    sourcePolicy
-                    ⟨G.observed.base.next current.1 action,
-                      current.2.snoc action⟩
-                    fuel).map
-                  e.observedIso.historyIso.stateEquiv) :=
-                    FiniteLaw.map_bind sourceLaw
-                      (fun action =>
-                        G.observed.base.toArena.stochasticHistoryLawFrom
-                          sourcePolicy
-                          ⟨G.observed.base.next current.1 action,
-                            current.2.snoc action⟩
-                          fuel)
-                      e.observedIso.historyIso.stateEquiv
-          _ =
-            sourceLaw.bind
-              (fun action =>
-                H.observed.base.toArena.stochasticHistoryLawFrom
-                  targetPolicy
-                  (e.observedIso.historyIso.stateEquiv
-                    ⟨G.observed.base.next current.1 action,
-                      current.2.snoc action⟩)
-                  fuel) := by
-                    apply congrArg
-                      (fun continuation =>
-                        sourceLaw.bind continuation)
-                    funext action
-                    exact ih
-                      ⟨G.observed.base.next current.1 action,
-                        current.2.snoc action⟩
-          _ = sourceLaw.bind
-              (targetContinuation ∘
-                e.observedIso.historyIso.actionEquiv current) := by
-                  apply congrArg
-                    (fun continuation =>
-                      sourceLaw.bind continuation)
-                  funext action
-                  unfold targetContinuation
-                  change
-                    H.observed.base.toArena.stochasticHistoryLawFrom
-                        targetPolicy
-                        (e.observedIso.historyIso.stateEquiv
-                          ⟨G.observed.base.next current.1 action,
-                            current.2.snoc action⟩)
-                        fuel =
-                      H.observed.base.toArena.stochasticHistoryLawFrom
-                        targetPolicy
-                        ⟨H.observed.base.next
-                            (e.observedIso.historyIso.stateEquiv
-                              current).1
-                            (e.observedIso.historyIso.actionEquiv
-                              current action),
-                          (e.observedIso.historyIso.stateEquiv
-                            current).2.snoc
-                            (e.observedIso.historyIso.actionEquiv
-                              current action)⟩
-                        fuel
-                  apply congrArg
-                    (fun next =>
-                      H.observed.base.toArena.stochasticHistoryLawFrom
-                        targetPolicy next fuel)
-                  exact
-                    e.observedIso.historyIso.map_next current action
-          _ = (sourceLaw.map
-                (e.observedIso.historyIso.actionEquiv current)).bind
-              targetContinuation :=
-                (FiniteLaw.bind_map sourceLaw
-                  (e.observedIso.historyIso.actionEquiv current)
-                  targetContinuation).symm
-          _ = (targetPolicy
-                (e.observedIso.historyIso.stateEquiv current)
-                htarget).bind targetContinuation := by
-                  rw [e.map_behavioralHistoryPolicy
-                    profile current hsource htarget]
+          fuel :=
+  Arena.Iso.map_stochasticHistoryLawFrom e.observedIso.historyIso
+    (BehavioralProfile.toHistoryPolicy G profile)
+    (BehavioralProfile.toHistoryPolicy H (e.observedIso.mapBehavioralProfile profile))
+    (e.map_behavioralHistoryPolicy profile) current
 
 end ExtensiveGame.ObservedChanceGame.Iso
 
@@ -640,6 +507,20 @@ namespace ExtensiveGame.ObservedChanceGame
 universe uV
 
 variable {N U : Type*}
+
+/-- Expected utility of a bounded outcome, with the value of an unfinished
+prefix (`none`) chosen explicitly by the caller. Use this utility in both
+behavioral and mixed bounded game forms to ignore atom order and splitting. -/
+def expectedTerminalUtility {K : Type*} [DivisionSemiring K] [CharZero K]
+    (value : Option (N → U) → N → K) (law : FiniteLaw (Option (N → U))) (i : N) : K :=
+  law.expect fun outcome => value outcome i
+
+/-- Equivalent presentations induce the same utility for every player. -/
+theorem expectedTerminalUtility_congr {K : Type*} [DivisionSemiring K] [CharZero K]
+    (value : Option (N → U) → N → K) {left right : FiniteLaw (Option (N → U))}
+    (h : left.Equivalent right) :
+    expectedTerminalUtility value left = expectedTerminalUtility value right :=
+  funext fun _ => h.expect _
 
 /-- Terminal payoff represented at a complete history.  Nonterminal histories
 map to `none`, so bounded execution never treats a fuel-exhausted prefix as a
@@ -730,7 +611,8 @@ def IsBehavioralSubgamePerfectOnAtFuel
         utility profile
 
 /-- Bounded standard behavioral SPE on every structurally lawful subgame
-root. -/
+root. The utility may inspect atom multiplicity. Use `expectedTerminalUtility`
+for an evaluation invariant under `FiniteLaw.Equivalent`. -/
 def IsBehavioralStandardSubgamePerfectAtFuel
     (G : ObservedChanceGame N U)
     {V : Type uV} [DecidableEq N] [Preorder V]

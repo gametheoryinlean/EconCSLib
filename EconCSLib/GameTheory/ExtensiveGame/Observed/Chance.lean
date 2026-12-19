@@ -28,7 +28,8 @@ predicate.
 
 A strict chance isomorphism preserves the actual list of atoms after
 transport. Reordering or splitting atoms can violate this contract even
-when the distributions are `FiniteLaw.Equivalent`.
+when the distributions are `FiniteLaw.Equivalent`. The weaker `LawIso`
+requires only this distributional equivalence at each chance history.
 
 ## Main definitions
 
@@ -199,6 +200,26 @@ structure Iso (G H : ObservedChanceGame N U) where
         H.chanceKernel
           (observedIso.historyIso.stateEquiv h)
           (mapChanceState observedIso h hchance)
+
+/-- A structural isomorphism preserving the induced distributions of chance
+actions. Atom order and multiplicities may change. -/
+structure LawIso (G H : ObservedChanceGame N U) where
+  /-- The same observed structural and payoff data as for strict transport. -/
+  observedIso : G.observed.Iso H.observed
+  /-- Action relabeling preserves the law of the chance move. -/
+  map_chanceKernel :
+    ∀ (h : G.observed.base.toArena.HistoryFrom G.observed.base.init)
+      (hchance : G.observed.base.isChanceState h.1),
+      ((G.chanceKernel h hchance).map
+          (observedIso.historyIso.actionEquiv h)).Equivalent
+        (H.chanceKernel
+          (observedIso.historyIso.stateEquiv h)
+          (mapChanceState observedIso h hchance))
+
+/-- Forget the ordering and multiplicity requirements on the chance atoms. -/
+def Iso.toLawIso {G H : ObservedChanceGame N U} (e : G.Iso H) : G.LawIso H where
+  observedIso := e.observedIso
+  map_chanceKernel h hc := FiniteLaw.Equivalent.of_eq (e.map_chanceKernel h hc)
 
 namespace Iso
 
