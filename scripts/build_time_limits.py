@@ -148,6 +148,7 @@ def read_process_table() -> list[Process]:
             ["ps", "-A", "-o", "pid=,ppid=,pgid=,etime=,args="],
             capture_output=True,
             text=True,
+            timeout=5,
             check=False,
         )
     except OSError as error:
@@ -282,26 +283,22 @@ def _gibibytes(size: int) -> str:
     return f"{size / 2**30:.1f} GiB"
 
 
-def added_files(base: str, root: Path) -> frozenset[str]:
-    """Paths of the library files added since ``base``."""
-    output = subprocess.check_output(
-        [
-            "git",
-            "-c",
-            "core.quotePath=false",
-            "diff",
-            "--name-only",
-            "--no-renames",
-            "--diff-filter=A",
-            f"{base}...HEAD",
-            "--",
-            "EconCSLib",
-            "EconCSLib.lean",
-        ],
+def _library_paths(base: str, root: Path, changes: str) -> list[str]:
+    """Use the full tracked tree when CI cannot resolve a previous push tip."""
+    if base == ":all":
+        args = ["ls-tree", "-r", "--name-only", "HEAD"]
+    else:
+        args = ["diff", "--name-only", "--no-renames", f"--diff-filter={changes}", f"{base}...HEAD"]
+    return subprocess.check_output(
+        ["git", "-c", "core.quotePath=false", *args, "--", "EconCSLib", "EconCSLib.lean"],
         cwd=root,
         text=True,
-    )
-    return frozenset(path for path in output.splitlines() if module_of(path))
+    ).splitlines()
+
+
+def added_files(base: str, root: Path) -> frozenset[str]:
+    """Paths of the library files added since ``base``."""
+    return frozenset(path for path in _library_paths(base, root, "A") if module_of(path))
 
 
 @dataclass(frozen=True)
@@ -429,7 +426,8 @@ def _signal_owned(owned: dict[int, OwnedProcess], number: int) -> None:
 
 
 def _finish_group(
-    root: int, owned: dict[int, OwnedProcess], poll: float, grace: float
+    root: int, owned: dict[int, OwnedProcess], poll: float, grace: float,
+    first_signal: int = signal.SIGTERM,
 ) -> bool:
     """Finish owned cleanup and retain failures of the process observer."""
     observed = True
@@ -439,11 +437,11 @@ def _finish_group(
         _observe_owned(read_process_table(), root, owned)
     except (OSError, ProcessTableError, subprocess.SubprocessError, ValueError):
         observed = False
-    for number in (signal.SIGTERM, signal.SIGKILL):
+    for number in (first_signal, signal.SIGKILL):
         _signal_group(root, number)
         _signal_owned(owned, number)
         deadline = time.monotonic() + (
-            grace if number == signal.SIGTERM else max(grace, 1)
+            max(grace, 1) if number == signal.SIGKILL else grace
         )
         while time.monotonic() < deadline:
             try:
@@ -643,8 +641,8 @@ def watch(
     Returns:
         124 if a Lean process exceeded its time limit, 123 if one was stopped
         for memory, 125 if observation failed, otherwise the command's exit
-        status. SIGINT and SIGTERM are forwarded to the owned build processes
-        while the watchdog retains cleanup duties.
+        status. SIGINT and SIGTERM initiate bounded cleanup of the group and
+        tracked descendants and return 128 plus the first signal number.
     """
     if (
         not hasattr(os, "pidfd_open")
@@ -656,19 +654,29 @@ def watch(
     memory_watch = MemoryWatch(memory or MemoryLimits())
     _announce(limit, memory_watch.limits)
     started = time.monotonic()
-    child = subprocess.Popen(command, start_new_session=True)
     owned: dict[int, OwnedProcess] = {}
+    cancelled: int | None = None
 
-    def forward(number: int, _frame: object) -> None:
-        _signal_group(child.pid, number)
+    def cancel(number: int, _frame: object) -> None:
+        nonlocal cancelled
+        # Defer signaling until cleanup has captured any detached descendants.
+        # A leader that handles the signal and exits successfully is still cancelled.
+        if cancelled is None:
+            cancelled = number
 
     previous = {
-        number: signal.signal(number, forward)
+        number: signal.signal(number, cancel)
         for number in (signal.SIGINT, signal.SIGTERM)
     }
+    try:
+        child = subprocess.Popen(command, start_new_session=True)
+    except BaseException:
+        for number, handler in previous.items():
+            signal.signal(number, handler)
+        raise
     status: int | None = None
     try:
-        while True:
+        while cancelled is None:
             processes = read_process_table()
             leader = next((p for p in processes if p.pid == child.pid), None)
             if leader is None or leader.group != child.pid:
@@ -691,7 +699,7 @@ def watch(
                 status = 124
                 break
             memory_watch.check(owned)
-            if _process_state(child.pid) in {"Z", "X"}:
+            if cancelled is not None or _process_state(child.pid) in {"Z", "X"}:
                 break
             identity = owned.get(child.pid)
             if identity is not None:
@@ -712,7 +720,7 @@ def watch(
         # Do not reap the leader before the last signal: its unreaped PID keeps
         # the build group from being replaced by an unrelated process group.
         try:
-            if not _finish_group(child.pid, owned, poll, grace):
+            if not _finish_group(child.pid, owned, poll, grace, cancelled or signal.SIGTERM):
                 print(
                     "::error::Process observation failed during build cleanup",
                     flush=True,
@@ -720,14 +728,18 @@ def watch(
                 status = 125
         finally:
             try:
-                # Forwarders must be gone before the reaped PID can be reused.
+                returncode = child.wait(timeout=max(grace, 1))
+            except subprocess.TimeoutExpired:
+                print("::error::Build leader did not stop during cleanup", flush=True)
+                returncode = status = 125
+            finally:
                 for number, handler in previous.items():
                     signal.signal(number, handler)
-                returncode = child.wait()
-            finally:
                 for process in owned.values():
                     os.close(process.descriptor)
     memory_watch.report()
+    if cancelled is not None:
+        return 128 + cancelled
     if status is None:
         status = memory_watch.outcome(returncode)
     return returncode if status is None else status
@@ -756,25 +768,8 @@ def module_of(path: str) -> str | None:
 
 def changed_modules(base: str, root: Path) -> dict[str, str]:
     """Library modules added or modified since ``base``, mapped to their paths."""
-    output = subprocess.check_output(
-        [
-            "git",
-            "-c",
-            "core.quotePath=false",
-            "diff",
-            "--name-only",
-            "--no-renames",
-            "--diff-filter=AM",
-            f"{base}...HEAD",
-            "--",
-            "EconCSLib",
-            "EconCSLib.lean",
-        ],
-        cwd=root,
-        text=True,
-    )
     modules = {}
-    for path in output.splitlines():
+    for path in _library_paths(base, root, "AM"):
         module = module_of(path)
         if module is not None:
             modules[module] = path
@@ -877,15 +872,15 @@ def recorded_seconds(root: Path, path: str, added: bool = False) -> float | None
     return float(seconds) if valid else None
 
 
-def record_seconds(root: Path, path: str, seconds: float, added: bool = False) -> None:
-    """Bind a freshly measured build time to the outputs that build produced.
+def record_seconds(root: Path, path: str, seconds: float, added: bool = False) -> bool:
+    """Return whether a fresh timing was bound to the outputs that build produced.
 
     ``added`` records that this job's watchdog held the compiler to the
     added-file memory limit; only ``check`` after ``watch`` may say so.
     """
     digest = output_digest(root, path)
     if digest is None:
-        return
+        return False
     stem = _output_stem(root, path)
     receipt = {"version": RECEIPT_VERSION, "seconds": seconds, "outputs": digest}
     if added:
@@ -893,6 +888,7 @@ def record_seconds(root: Path, path: str, seconds: float, added: bool = False) -
     temporary = stem.with_name(stem.name + RECEIPT_SUFFIX + ".tmp")
     temporary.write_text(json.dumps(receipt, sort_keys=True) + "\n")
     temporary.replace(stem.with_name(stem.name + RECEIPT_SUFFIX))
+    return True
 
 
 def _invalidate(root: Path, path: str) -> int:
@@ -944,9 +940,9 @@ def changed_times(
     fresh = 0
     for module, path in changed.items():
         if module in times:
-            record_seconds(root, path, times[module], path in added)
-            result[module] = times[module]
-            fresh += 1
+            if record_seconds(root, path, times[module], path in added):
+                result[module] = times[module]
+                fresh += 1
             continue
         seconds = recorded_seconds(root, path, path in added)
         if seconds is not None:

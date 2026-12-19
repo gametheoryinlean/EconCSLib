@@ -419,10 +419,9 @@ end PublicObservationPresentation
 
 /-- Player `i`'s legacy all-history information state.
 
-This intentionally includes histories where `i` does not move. Consequently
-`PureStrategy i` asks for an action at every complete history; callers whose
-action family is empty away from `i`'s decision histories should instead use
-a decision-history presentation. -/
+The raw carrier includes histories where `i` does not move. A pure strategy
+only chooses at represented decisions of `i`. No action is needed at an
+unrepresented terminal history. -/
 abbrev InfoState (base : ExtensiveGame N U) (_i : N) :=
   History base
 

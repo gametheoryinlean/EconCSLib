@@ -43,3 +43,20 @@ example [DecidableEq I] (i : I) (u : I → ℝ) :
 example :
     (simplexWeights.map (fun _ : Bool => false) (stdSimplex.pure (𝕜 := ℚ) true)).val false = 1 := by
   decide +kernel
+
+-- Function application and the underlying coordinates agree definitionally.
+example (x : simplexWeights ℚ I) (i : I) : x i = x.val i := rfl
+
+example (x : simplexWeights ℚ I) : ∑ i, x.val i = 1 := by simp
+
+example [DecidableEq I] (i : I) : stdSimplex.pure (𝕜 := ℚ) i i = 1 := by simp
+
+example (x y : simplexWeights ℚ I) (i : I) :
+    stdSimplex.mix 1 zero_le_one le_rfl x y i = x i := by simp
+
+example (x : simplexWeights ℚ I) (i : I) : 0 ≤ x i ∧ 0 ≤ x.val i := by simp
+
+example [DecidableEq I] (i : I) : (stdSimplex.pure (𝕜 := ℚ) i).val i = 1 := by simp
+
+example (x y : simplexWeights ℚ I) (i : I) :
+    (stdSimplex.mix 1 zero_le_one le_rfl x y).val i = x.val i := by simp

@@ -13,7 +13,7 @@ import Mathlib.Tactic.Ring
 
 The guards evaluate the main-library algorithms. The examples instantiate
 their correctness theorems; neither introduces native-decision proof axioms.
-The separate `FiniteLawAudit` replays the safe library declarations in the kernel.
+The shared `scripts/EfgAudit.lean` replays safe library declarations in the kernel.
 -/
 
 namespace FiniteLawSmoke

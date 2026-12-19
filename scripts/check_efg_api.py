@@ -79,11 +79,37 @@ def name_list(names: list[str]) -> str:
     return "[" + ",\n".join(json.dumps(n, ensure_ascii=False) + ".toName" for n in names) + "]"
 
 
+# Keep the finite-chain audit in its original import environment as well as
+# in the combined run. Other Mathlib imports can recreate Rat.castHom.congr_simp.
+CHAIN_ROOTS = [
+    "EconCSLib.Examples.FiniteMarkovChain",
+    "EconCSLib.Examples.ExtensiveGame.FiniteMarkovChainSemantics",
+]
+CHAIN_MODULES = ["EconCSLib." + n for n in REQUIRED if "FiniteMarkovChain" in n]
+
+
+def chain_source() -> str:
+    imports = "".join(f"import {module}\n" for module in CHAIN_ROOTS)
+    owners = name_list(CHAIN_MODULES)
+    return imports + DRIVER.read_text(encoding="utf-8") + f"""
+run_cmd EfgAudit.audit {owners} {owners} [`FiniteMarkovChain.Chain.solve] (strict := true)
+"""
+
+
 def source(targets: list[str], names: list[str]) -> str:
     imports = "".join(f"import {module}\n" for module in targets)
     required = ["EconCSLib." + n for n in REQUIRED]
+    game_form = [m for m in required if m.startswith("EconCSLib.GameTheory.GameForm.")
+                 and not m.endswith(".LimitNash")]
+    finite_law = [m for m in required if m.startswith("EconCSLib.Math.Probability.FiniteLaw.")
+                  and not m.endswith(".Measure")]
+    effective = [m for m in required if m.startswith(("EconCSLib.Math.Probability.Effective.",
+                                                     "EconCSLib.Math.Probability.RationalIntervalUnion"))]
     return imports + DRIVER.read_text(encoding="utf-8") + f"""
 run_cmd do
+  EfgAudit.checkBoundary `EconCSLib.GameTheory.GameForm [] {name_list(game_form)}
+  EfgAudit.checkBoundary `EconCSLib.Math.Probability.FiniteLaw [] {name_list(finite_law)}
+  EfgAudit.checkBoundary `EconCSLib.Math.Probability.Effective.Analytic [] {name_list(effective)}
   EfgAudit.checkBoundary `EconCSLib.Math.Probability.FiniteMarkovChain
     [`Mathlib.MeasureTheory, `EconCSLib.Examples, `EconCSLib.Math.Probability.FiniteMarkovChain.Semantics]
   EfgAudit.checkBoundary `EconCSLib.GameTheory.GameForm.Basic
@@ -125,6 +151,16 @@ def snapshot(records: dict) -> str:
     return json.dumps(records, sort_keys=True, ensure_ascii=False, indent=2) + "\n"
 
 
+def run_query(query: str, targets: list[str], names: list[str]) -> dict:
+    result = subprocess.run(["lake", "env", "lean", "-DwarningAsError=true", "--stdin"],
+                            cwd=ROOT, text=True, input=query,
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    if result.returncode:
+        sys.stderr.write(result.stdout)
+        raise SystemExit(1)
+    return parse(result.stdout, targets, names)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--refresh", action="store_true",
@@ -138,13 +174,8 @@ def main() -> int:
     if result.returncode:
         sys.stderr.write(result.stdout)
         return 1
-    result = subprocess.run(["lake", "env", "lean", "-DwarningAsError=true", "--stdin"],
-                            cwd=ROOT, text=True, input=source(targets, names),
-                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-    if result.returncode:
-        sys.stderr.write(result.stdout)
-        return 1
-    actual = snapshot(parse(result.stdout, targets, names))
+    run_query(chain_source(), CHAIN_MODULES, ["FiniteMarkovChain.Chain.solve"])
+    actual = snapshot(run_query(source(targets, names), targets, names))
     if args.refresh:
         CONTRACT.write_text(actual, encoding="utf-8")
     elif expected != actual:
