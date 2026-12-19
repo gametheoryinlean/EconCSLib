@@ -57,14 +57,12 @@ jobs:
           lake env lean -DwarningAsError=true tests/GameFormClients.lean
           lake env lean -DwarningAsError=true tests/GameFormLimit.lean
           lake env lean -DwarningAsError=true tests/EffectiveProbabilitySmoke.lean
-          lake env lean -DwarningAsError=true tests/GameFormAudit.lean
 
       - name: Validate finite probability
         run: |
           python3 scripts/check_lean_placeholders.py EconCSLib.lean tests/FiniteLaw*.lean
           lake env lean -DwarningAsError=true tests/FiniteLawAPI.lean
           lake env lean -DwarningAsError=true tests/FiniteLawSmoke.lean
-          lake env lean -DwarningAsError=true tests/FiniteLawAudit.lean
           lake env lean -DwarningAsError=true tests/FiniteLawMeasureSmoke.lean
           lake env lean -DwarningAsError=true tests/FiniteLawClients.lean
 
@@ -74,7 +72,6 @@ jobs:
           lake build EconCSLib.Math.Probability.FiniteMarkovChain.Semantics
           lake env lean -DwarningAsError=true tests/FiniteMarkovChainClients.lean
           lake env lean -DwarningAsError=true tests/FiniteMarkovChainSmoke.lean
-          lake env lean -DwarningAsError=true tests/FiniteMarkovChainAudit.lean
 
       - name: Validate extensive-game execution and relations
         run: |
@@ -83,6 +80,11 @@ jobs:
             EconCSLib.GameTheory.ExtensiveGame.Relations.Discrete.KernelWeakSimulation \
             EconCSLib.GameTheory.ExtensiveGame.Relations.Discrete.StochasticNaturality
           lake env lean -DwarningAsError=true tests/ExtensiveGameClients.lean
+
+      - name: Check extensive-game contracts and replay proofs
+        run: |
+          python3 -m unittest tests/test_check_efg_api.py
+          python3 scripts/check_efg_api.py
 
       - name: Check Lean sources for placeholders
         run: python3 scripts/check_lean_placeholders.py EconCSLib

@@ -185,8 +185,8 @@ The same example uses map, bind and kernel composition. In `k.comp l`,
 the kernel `k` runs first and `l` runs second.
 [`GameFormClients.lean`](../../tests/GameFormClients.lean) also exercises
 signed observables and checks that the analytic leaves remain opt-in.
-Before running [the declaration audit](../../tests/GameFormAudit.lean),
-build `EconCSLib.Examples` and `EconCSLib.Math.Probability.Effective.Analytic`.
+Run [the shared declaration audit](../../scripts/check_efg_api.py) with
+`python3 scripts/check_efg_api.py`. It builds its own targets.
 The examples include the limit counterexample. The audit checks both examples and
 the library modules, including the strategic interpretation and analytic leaves.
 Noncomputable declarations are checked separately, for the whole library, by

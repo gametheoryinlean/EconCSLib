@@ -81,6 +81,26 @@ environment. Exceptions for declarations that predate the policy are marked
 `baseline`; that set may only shrink. See the computability policy in
 [`AGENTS.md`](../AGENTS.md) for the scope and the exact rules.
 
+### Extensive-game compatibility
+
+Run `python3 scripts/check_efg_api.py` to build and audit every extensive-game,
+game-form and probability module, including their opt-in leaves and examples.
+The [contract file](../scripts/efg_api.json) records selected public names
+independently of the lifecycle of their implementation modules. Each entry
+pins the owner, declaration kind, universes, elaborated type, binder names and
+visibility, and selected attributes such as simplification, reducibility and
+instance priority. In types, `#0` denotes the innermost bound variable.
+This is a signature check. Keep client tests for public imports, definitional
+equalities and observable behavior. The [Lean audit](../scripts/EfgAudit.lean)
+also checks axiom dependencies and replays safe declarations in the kernel.
+The [computability policy](../scripts/noncomputable_allowlist.json) applies
+separately.
+
+To protect an additional declaration, add its full name with an empty object to
+the contract file. Run `python3 scripts/check_efg_api.py --refresh` and review
+the diff. Explain any intentional changes to existing contracts in the PR.
+The regression tests run with `python3 -m unittest tests/test_check_efg_api.py`.
+
 ## Source Layout
 
 | Area | Purpose |
