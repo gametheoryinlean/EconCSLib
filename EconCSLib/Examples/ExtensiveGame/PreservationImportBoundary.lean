@@ -30,7 +30,7 @@ example := @ExtensiveGame.Preservation.WeakCompilerPreservation
 run_cmd do
   let env ← Lean.getEnv
   for name in [
-      `MeasurableKernelArena,
+      `KernelArena.StateHistoryPolicy.freshPrefixLaw,
       `GameForm.IsNash,
       `ExtensiveGame.ObservedGame.Iso.isPureNashOnRoots_iff] do
     if env.contains name then

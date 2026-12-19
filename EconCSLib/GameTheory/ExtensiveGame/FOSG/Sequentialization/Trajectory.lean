@@ -73,7 +73,7 @@ def serializedMacroPolicyMatch
           sourceDeclaredRoot).terminal_iff hrelated).mpr hterminal)
     exact targetAction =
       macroExecutionAction G D rootPayoff data.micro sourceDeclaredRoot
-        source sourceAction target htarget
+        source sourceAction target hrelated htarget
   actionCoupling := by
     intro source target hrelated hsource htarget
     classical
@@ -85,7 +85,7 @@ def serializedMacroPolicyMatch
             sourceDeclaredRoot).Action target :=
       fun sourceAction =>
         macroExecutionAction G D rootPayoff data.micro sourceDeclaredRoot
-          source sourceAction target
+          source sourceAction target hrelated
             (macroTargetNonterminal G D rootPayoff
               sourceDeclaredRoot target htarget)
     change
@@ -94,13 +94,13 @@ def serializedMacroPolicyMatch
         (sourcePolicy source hsource)
         ((sourcePolicy source hsource).map fun jointAction =>
           macroExecutionAction G D rootPayoff data.micro sourceDeclaredRoot
-            source jointAction target
+            source jointAction target hrelated
               (macroTargetNonterminal G D rootPayoff
                 sourceDeclaredRoot target htarget))
     have hmap :
         (fun jointAction =>
           macroExecutionAction G D rootPayoff data.micro sourceDeclaredRoot
-            source jointAction target
+            source jointAction target hrelated
               (macroTargetNonterminal G D rootPayoff
                 sourceDeclaredRoot target htarget)) = actionMap := by
       funext sourceAction

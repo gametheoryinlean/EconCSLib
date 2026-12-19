@@ -31,8 +31,8 @@ Nash transfer for utilities invariant under `FiniteLaw.Equivalent`. A strict
 
 A second, deliberately stronger continuation-wide certificate requires one
 global behavioralization map to satisfy the same equations at every
-continuation root. It induces a `ContinuationGameForm.Hom` and transfers
-bounded Nash on designated continuations. At each new root
+continuation root. It transfers bounded Nash on designated continuations
+for utilities invariant under distributional equivalence. At each new root
 `mixedStoppedPayoffLawFrom` samples the original plan law afresh. Conditioning
 on reaching that root from the initial history would instead update the plan
 law. With perfect recall, realization at each chosen root still need not give
@@ -60,9 +60,8 @@ behavioral execution.
 
 ## Main results
 
-* `MixedBehavioralRealizationAt.lawHom`.
+* `MixedBehavioralRealizationAt.payoffLaw_equivalent`.
 * `MixedBehavioralRealizationAt.isNash_iff`.
-* `MixedBehavioralContinuationRealization.continuationHom`.
 * `MixedBehavioralContinuationRealization.isNashOnRootsAtFuel_iff`.
 
 The conditional construction and its bounded Nash theorem under finite
@@ -690,7 +689,7 @@ theorem mapProfile_apply
 
 /-- The root-scoped certificate semantically realizes every mixed profile by
 its mapped behavioral profile. -/
-theorem lawHom
+theorem payoffLaw_equivalent
     (R : G.MixedBehavioralRealizationAt current fuel)
     (profile : G.observed.MixedProfile) :
     (G.mixedStoppedPayoffLawFrom
@@ -698,17 +697,6 @@ theorem lawHom
       (G.behavioralStoppedPayoffLawFrom
         (R.mapProfile profile) current fuel) :=
   (R.map_payoffLaw profile).symm
-
-/-- The induced law morphism uses the certificate's profile map. -/
-@[simp]
-theorem lawHom_mapProfile
-    (R : G.MixedBehavioralRealizationAt current fuel)
-    (profile : G.observed.MixedProfile) :
-    (G.mixedStoppedPayoffLawFrom
-      profile current fuel).Equivalent
-      (G.behavioralStoppedPayoffLawFrom
-        (R.mapProfile profile) current fuel) :=
-  R.lawHom profile
 
 /-- The root-scoped realization gives exact semantic coverage of all
 behavioral deviation laws. -/
@@ -810,17 +798,11 @@ end MixedBehavioralRealizationAt
 /-- A single mixed-to-behavioral strategy map that realizes complete laws and
 all unilateral deviations at every continuation root.
 
-The `continuationHom` construction needs literal equality of outcomes for
-its identity outcome map. Here that means equality of the lists of weighted
-atoms, a stronger condition than the observational `FiniteLaw.Equivalent`
-used by `MixedBehavioralRealizationAt`. Restricting to a single root forgets
-this extra structure via `FiniteLaw.Equivalent.of_eq`.
-
-Even a terminal root can defeat this strict interface. A plan represented by
-two half-weight copies contributes two atoms to mixed execution, while
-behavioral execution stops immediately with one atom. Use the root-scoped
-certificate for the finite Kuhn theorem. List execution keeps duplicate atoms,
-so branching over repeated actions can grow exponentially in the horizon. -/
+Both clauses use distributions. A mixed plan containing two half-weight
+copies yields two atoms even at a terminal root, where the behavioral law
+has just one. The requirement of one strategy map for every root remains
+stronger than root-scoped realization. For the latter see
+`finiteKuhnRealizationAt` in the conditioning module. -/
 structure MixedBehavioralContinuationRealization
     (G : ObservedChanceGame N U)
     [Fintype N] [LinearOrder N]
@@ -839,11 +821,11 @@ structure MixedBehavioralContinuationRealization
       (current :
         G.observed.base.toArena.HistoryFrom
           G.observed.base.init),
-      G.behavioralStoppedPayoffLawFrom
+      (G.behavioralStoppedPayoffLawFrom
           (fun i => behavioralize i (profile i))
-          current fuel =
-        G.mixedStoppedPayoffLawFrom
-          profile current fuel
+          current fuel).Equivalent
+        (G.mixedStoppedPayoffLawFrom
+          profile current fuel)
   /-- Exact deviation realization at every continuation. -/
   realize_deviation :
     ∀ (profile : G.observed.MixedProfile)
@@ -855,14 +837,14 @@ structure MixedBehavioralContinuationRealization
         G.observed.BehavioralStrategy i),
       ∃ sourceStrategy :
           G.observed.MixedStrategy i,
-        G.behavioralStoppedPayoffLawFrom
+        (G.behavioralStoppedPayoffLawFrom
             (Function.update
               (fun j => behavioralize j (profile j))
               i targetStrategy)
-            current fuel =
-          G.mixedStoppedPayoffLawFrom
+            current fuel).Equivalent
+          (G.mixedStoppedPayoffLawFrom
             (Function.update profile i sourceStrategy)
-            current fuel
+            current fuel)
 
 namespace MixedBehavioralContinuationRealization
 
@@ -891,72 +873,8 @@ def atRoot
       current fuel where
   behavioralize :=
     R.behavioralize
-  map_payoffLaw :=
-    fun profile =>
-      FiniteLaw.Equivalent.of_eq
-        (R.map_payoffLaw profile current)
-  realize_deviation :=
-    fun profile i targetStrategy => by
-      obtain ⟨sourceStrategy, hsource⟩ :=
-        R.realize_deviation
-          profile current i targetStrategy
-      exact ⟨sourceStrategy,
-        FiniteLaw.Equivalent.of_eq hsource⟩
-
-/-- A continuation-wide realization induces a representation-neutral
-continuation morphism. -/
-def continuationHom
-    (R : G.MixedBehavioralContinuationRealization fuel)
-    (roots : G.observed.RootPresentation) :
-    (G.mixedContinuationFamilyOnRoots roots fuel).Hom
-      (G.behavioralContinuationFamilyOnRoots roots fuel) where
-  rootMap := id
-  strategyMap :=
-    R.behavioralize
-  outcomeMap := id
-  map_declaredRoot := by
-    intro current hroot
-    exact hroot
-  map_outcome := by
-    intro current profile
-    change
-      G.mixedStoppedPayoffLawFrom
-          profile current fuel =
-        G.behavioralStoppedPayoffLawFrom
-          (R.mapProfile profile) current fuel
-    exact (R.map_payoffLaw profile current).symm
-
-/-- The identity root map covers every target declared root. -/
-theorem continuationHom_declaredRootSurjective
-    (R : G.MixedBehavioralContinuationRealization fuel)
-    (roots : G.observed.RootPresentation) :
-    (R.continuationHom roots).DeclaredRootSurjective := by
-  intro targetRoot htargetRoot
-  exact ⟨targetRoot, htargetRoot, rfl⟩
-
-/-- The continuation certificate gives rootwise exact semantic deviation
-coverage. -/
-theorem continuationHom_outcomeDeviationCompleteAt
-    (R : G.MixedBehavioralContinuationRealization fuel)
-    (roots : G.observed.RootPresentation)
-    (profile : G.observed.MixedProfile) :
-    (R.continuationHom roots).OutcomeDeviationCompleteAt
-      profile := by
-  intro current hroot i targetStrategy
-  obtain ⟨sourceStrategy, hrealizes⟩ :=
-    R.realize_deviation
-      profile current i targetStrategy
-  refine ⟨sourceStrategy, ?_⟩
-  change
-    G.behavioralStoppedPayoffLawFrom
-        (Function.update
-          (R.mapProfile profile)
-          i targetStrategy)
-        current fuel =
-      G.mixedStoppedPayoffLawFrom
-        (Function.update profile i sourceStrategy)
-        current fuel
-  exact hrealizes
+  map_payoffLaw := fun profile => R.map_payoffLaw profile current
+  realize_deviation := fun profile => R.realize_deviation profile current
 
 /-- A continuation-wide realization preserves and reflects bounded Nash on
 presentation-designated continuations. -/
@@ -966,28 +884,18 @@ theorem isNashOnRootsAtFuel_iff
     (roots : G.observed.RootPresentation)
     (utility :
       FiniteLaw (Option (N → U)) → N → V)
+    (hutility : ∀ {left right}, left.Equivalent right →
+      ∀ i, utility left i = utility right i)
     (profile : G.observed.MixedProfile) :
     G.IsMixedNashOnRootsAtFuel
         roots utility profile fuel ↔
       G.IsBehavioralNashOnRootsAtFuel
         roots utility (R.mapProfile profile) fuel := by
-  change
-    (G.mixedContinuationFamilyOnRoots
-      roots fuel).IsNashOnRoots
-        (fun _ => utility) profile ↔
-      (G.behavioralContinuationFamilyOnRoots
-        roots fuel).IsNashOnRoots
-          (fun _ => utility)
-          ((R.continuationHom roots).mapProfile profile)
-  apply
-    (R.continuationHom roots).isNashOnRoots_iff_of_outcomeDeviationCompleteAt
-      (profile := profile)
-  · intro root outcome i
-    rfl
-  · exact
-      R.continuationHom_declaredRootSurjective roots
-  · exact
-      R.continuationHom_outcomeDeviationCompleteAt roots profile
+  constructor
+  · intro h current hc
+    exact ((R.atRoot current).isNash_iff utility hutility profile).mp (h current hc)
+  · intro h current hc
+    exact ((R.atRoot current).isNash_iff utility hutility profile).mpr (h current hc)
 
 end MixedBehavioralContinuationRealization
 

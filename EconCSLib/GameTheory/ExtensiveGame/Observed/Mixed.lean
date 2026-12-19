@@ -260,7 +260,8 @@ def IsMixedSubgamePerfectOnAtFuel [Fintype N] [LinearOrder N]
         utility profile
 
 /-- Bounded standard mixed-strategy SPE on every structurally lawful subgame
-root. -/
+root. The utility may inspect atom multiplicity. Use `expectedTerminalUtility`
+for an evaluation invariant under `FiniteLaw.Equivalent`. -/
 def IsMixedStandardSubgamePerfectAtFuel [Fintype N] [LinearOrder N]
     {V : Type uV} [DecidableEq N] [Preorder V]
     [(state : G.observed.base.State) →

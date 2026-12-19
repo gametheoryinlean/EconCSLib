@@ -99,6 +99,24 @@ namespace ActionPolicy
 
 variable {A : MeasurableKernelArena}
 
+/-- An action kernel detects terminal states by its zero total mass. -/
+theorem measurableSet_terminalSet (policy : A.ActionPolicy) :
+    MeasurableSet A.terminalSet := by
+  have h : A.terminalSet = {s | policy.kernel s Set.univ = 0} := by
+    ext s
+    change IsEmpty (A.Action s) ↔ policy.kernel s Set.univ = 0
+    constructor
+    · intro empty
+      rw [policy.terminal_zero s empty]
+      rfl
+    · intro hz
+      by_contra live
+      let : IsProbabilityMeasure (policy.kernel s) := policy.nonterminal_isProbability s live
+      rw [measure_univ] at hz
+      exact one_ne_zero hz
+  rw [h]
+  exact policy.kernel.measurable_coe MeasurableSet.univ (measurableSet_singleton 0)
+
 /-- The policy chooses a legal bundled action almost surely at each
 nonterminal state. -/
 theorem ae_mem_actionFiber (policy : A.ActionPolicy)
@@ -134,8 +152,8 @@ theorem actionStepKernel_apply (policy : A.ActionPolicy) (state : A.State) :
 
 /-- Terminal-absorbing one-step execution.
 
-The measurable terminal-set proof is explicit because measurability of
-dependent-action emptiness does not follow from the arena fields alone. -/
+The explicit proof can be supplied by `policy.measurableSet_terminalSet`.
+The arena fields alone do not imply measurability of dependent-action emptiness. -/
 noncomputable def stepKernel (policy : A.ActionPolicy)
     (hterminal : MeasurableSet A.terminalSet) :
     Kernel A.State A.State := by

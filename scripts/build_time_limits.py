@@ -29,6 +29,8 @@ guarantee.
 Existing files are only checked once a PR changes them. Times are the wall-clock
 times Lake reports for each module on the CI runner.
 
+``prepare`` first removes library artifacts whose source module no longer
+exists, even when the restored cache comes from a different branch.
 ``check`` records each changed module's time in a receipt beside its compiled
 output, bound to the hash of that output. ``prepare`` forces a rebuild of every
 changed module whose output carries no matching receipt, so a file compiled
@@ -908,10 +910,42 @@ def _invalidate(root: Path, path: str) -> int:
     return removed
 
 
+def prune_orphaned_artifacts(root: Path) -> int:
+    """Remove stale library outputs even if the restored cache predates the diff.
+
+    A client compiled directly with Lean can still import a deleted module
+    from its .olean. Scan the project's own output paths, never packages or
+    sibling tools such as EconCSLibLinters. Ignore symlinked subdirectories.
+    """
+    removed = 0
+    # Match Lake's module facets and their companion files (.hash, .private,
+    # .server, etc.). Preserve unrelated files in the build directory.
+    kinds = {"olean", "ilean", "ir", "trace", "c", "bc", "o", "setup", "timing"}
+    for directory in ("lib/lean", "ir"):
+        base = root / ".lake/build" / directory
+        for folder, subdirs, files in os.walk(base):
+            relative = Path(folder).relative_to(base)
+            if not relative.parts:
+                subdirs[:] = [name for name in subdirs if name == "EconCSLib"]
+            for name in files:
+                stem, _, facet = name.partition(".")
+                if not relative.parts and stem != "EconCSLib":
+                    continue
+                if not stem or facet.partition(".")[0] not in kinds:
+                    continue
+                if not (root / relative / (stem + ".lean")).is_file():
+                    (Path(folder) / name).unlink()
+                    removed += 1
+    return removed
+
+
 def prepare(base: str, root: Path, modules: list[str] | None = None) -> int:
-    """Invalidate changed modules whose compiled outputs have no recorded time."""
+    """Prune deleted modules, then invalidate changed outputs without a receipt."""
     changed = _selected_changed_modules(base, root, modules)
     added = added_files(base, root)
+    orphaned = prune_orphaned_artifacts(root)
+    if orphaned:
+        print(f"Removed {orphaned} cached artifacts without library sources.")
     untimed = [
         path
         for path in changed.values()

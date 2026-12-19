@@ -37,9 +37,9 @@ $$
 
 ## Implementation note
 
-`Lottery 𝕜 O` is a domain-flavored `abbrev` for `stdSimplex 𝕜 O`. The
+`Lottery 𝕜 O` is a domain-flavored `abbrev` for `simplexWeights 𝕜 O`. The
 constructors `Lottery.pure` and `Lottery.mix` are definitional aliases for
-`stdSimplex.pure` and `stdSimplex.mix` from `Core.Simplex`; the canonical
+`stdSimplex.pure` and `stdSimplex.mix` from `EconCSLib.Math.Simplex`; the canonical
 algebra (`Lottery.expectedValue_pure`, `Lottery.expectedValue_mix`,
 `Lottery.expectedValue_mono`, `Lottery.expectedValue_const`) is one-line
 wrappers over `wsum_pure_apply`, `wsum_mix`, `wsum_le_wsum`, `wsum_const`.

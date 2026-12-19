@@ -185,6 +185,17 @@ namespace ControlledObservedGame
 
 variable {N M : Type*} (G : ControlledObservedGame N)
 
+/-- Additional compiler obligations for a history map. A rooted map can still
+collapse a nonterminating loop onto a terminal history. Require terminality
+in both directions independently of the chosen law semantics. -/
+structure PreservesRootAndTerminality {G H : ControlledObservedGame N}
+    (mapHistory : G.base.History → H.base.History) : Prop where
+  /-- Initial executions start at the target's empty history. -/
+  root : mapHistory ⟨G.base.init, Arena.History.nil⟩ = ⟨H.base.init, Arena.History.nil⟩
+  /-- The image is terminal exactly when the source is terminal. -/
+  terminal_iff : ∀ history : G.base.History,
+    G.base.isTerminal history.1 ↔ H.base.isTerminal (mapHistory history).1
+
 /-- Relabel the player carrier along an equivalence while preserving the
 Arena, initial state, histories, public observation, and every indexed
 information/action fiber.
