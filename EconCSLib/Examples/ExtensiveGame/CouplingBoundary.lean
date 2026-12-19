@@ -109,7 +109,7 @@ theorem relation_not_rightUnique :
   exact Bool.noConfusion
     (h false false true rfl rfl)
 
-/-- The exact coupling does not identify the raw PMFs: their mass at `true`
+/-- The coupled finite laws differ: their mass at `true`
 is respectively `1/3` and `1/2`. -/
 theorem sourceLaw_ne_targetLaw :
     sourceLaw ≠ targetLaw := by
@@ -230,22 +230,17 @@ def targetChanceGame :
   observed := chanceObserved
   chanceKernel := fun _ _ => targetLaw
 
-/-- **N-4, strict chance-game integration.** No strict observed chance-game
-isomorphism exists from the nonuniform-kernel game to the fair-kernel game.
-
-At the initial history, every strict isomorphism would supply a Boolean action
-equivalence whose pushforward sends `sourceLaw` to `targetLaw`, contradicting
-`no_equivPushforward`. This exercises the exact `map_chanceKernel` field rather
-than inferring a no-isomorphism result merely from the existence of a
-coupling. -/
-theorem no_strictChanceIso :
-    ¬ Nonempty (sourceChanceGame.Iso targetChanceGame) := by
+/-- The weight obstruction already rules out a distribution-preserving
+isomorphism, independently of atom order or splitting. -/
+theorem no_lawIso :
+    ¬ Nonempty (sourceChanceGame.LawIso targetChanceGame) := by
   rintro ⟨e⟩
-  let actionRelabeling : Bool ≃ Bool :=
-    e.observedIso.historyIso.actionEquiv chanceInitial
-  have hkernel :=
-    e.map_chanceKernel chanceInitial chanceInitial_isChance
-  apply no_equivPushforward actionRelabeling
-  exact hkernel
+  exact no_equivalentPushforward (e.observedIso.historyIso.actionEquiv chanceInitial)
+    (e.map_chanceKernel chanceInitial chanceInitial_isChance)
+
+/-- Every strict chance isomorphism preserves the induced distributions. -/
+theorem no_strictChanceIso :
+    ¬ Nonempty (sourceChanceGame.Iso targetChanceGame) :=
+  fun ⟨e⟩ => no_lawIso ⟨e.toLawIso⟩
 
 end Examples.CouplingBoundary
