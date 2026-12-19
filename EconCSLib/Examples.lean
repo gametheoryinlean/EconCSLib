@@ -26,6 +26,7 @@ public import EconCSLib.Examples.ExtensiveGame.FiniteLawIntegral
 public import EconCSLib.Examples.ExtensiveGame.FiniteMarkovChain
 public import EconCSLib.Examples.ExtensiveGame.FiniteMarkovChainSemantics
 public import EconCSLib.Examples.ExtensiveGame.FinitePureNash
+public import EconCSLib.Examples.ExtensiveGame.FiniteReachableUnfolding
 public import EconCSLib.Examples.ExtensiveGame.HiddenChoice
 public import EconCSLib.Examples.ExtensiveGame.HistoryDiamond
 public import EconCSLib.Examples.ExtensiveGame.LegacyApiMigration
@@ -36,12 +37,17 @@ public import EconCSLib.Examples.ExtensiveGame.PositionalSolver
 public import EconCSLib.Examples.ExtensiveGame.PreservationImportBoundary
 public import EconCSLib.Examples.ExtensiveGame.PrunedConditionalContinuation
 public import EconCSLib.Examples.ExtensiveGame.RandomTermination
+public import EconCSLib.Examples.ExtensiveGame.RecallHierarchy
 public import EconCSLib.Examples.ExtensiveGame.RecallImportBoundary
 public import EconCSLib.Examples.ExtensiveGame.RootScopedKuhn
 public import EconCSLib.Examples.ExtensiveGame.StructuralCoreImportBoundary
+public import EconCSLib.Examples.ExtensiveGame.StructuralTermination
 public import EconCSLib.Examples.ExtensiveGame.SubgameImportBoundary
 public import EconCSLib.Examples.ExtensiveGame.TerminalMoverIgnored
 public import EconCSLib.Examples.ExtensiveGame.TerminalStoppedExecution
+public import EconCSLib.Examples.ExtensiveGame.TwoStepImperfectNoWinner
+public import EconCSLib.Examples.ExtensiveGame.WinningImportBoundary
+public import EconCSLib.Examples.ExtensiveGame.WinningSemantics
 public import EconCSLib.Examples.FiniteLaw
 public import EconCSLib.Examples.FiniteMarkovChain
 public import EconCSLib.Examples.MatchingPennies
