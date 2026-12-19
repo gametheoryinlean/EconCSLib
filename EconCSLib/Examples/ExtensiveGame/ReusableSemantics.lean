@@ -159,9 +159,9 @@ theorem observedMeasureSemantics_payoffIndependent
         (ExtensiveGame.ObservedGame.ofControlledObservedGame G payoffW) :=
   rfl
 
-/-- A payoff-free root presentation is used definitionally by the generic
-continuation adapter. -/
-theorem controlledMeasureSemantics_subgameRoot
+/-- The generic continuation adapter uses exactly the roots declared in
+the payoff-free presentation. Their lawfulness as subgames is separate. -/
+theorem controlledMeasureSemantics_declaredRoot
     {N : Type*} (G : ExtensiveGame.ControlledObservedGame N)
     (roots : G.ContinuationRootPresentation)
     (root : G.base.toArena.HistoryFrom G.base.init) :
@@ -170,9 +170,9 @@ theorem controlledMeasureSemantics_subgameRoot
       roots.IsRoot root :=
   Iff.rfl
 
-/-- The observed-semantics adapter reuses the game's admissible-subgame
-predicate definitionally. -/
-theorem observedMeasureSemantics_subgameRoot
+/-- The observed-semantics adapter retains exactly the designated roots
+of the supplied presentation. -/
+theorem observedMeasureSemantics_declaredRoot
     {N U : Type*} (G : ExtensiveGame.ObservedGame N U)
     (roots : G.RootPresentation)
     (root : G.base.toArena.HistoryFrom G.base.init) :

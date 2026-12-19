@@ -11,9 +11,9 @@ import EconCSLib.GameTheory.ExtensiveGame.Interface.Equilibrium.Analytic
 # Analytic equilibrium import boundary
 
 The analytic equilibrium layer reuses the discrete equilibrium surface and
-adds measurable-kernel path utility and
-continuation semantics, while Restart and Compilation remain independent
-branches.
+adds measurable-kernel path utility and continuation semantics, including
+fresh-clock laws and equilibrium predicates. Restart compatibility and
+concrete compilation require separate imports.
 -/
 
 example := @ExtensiveGame.ObservedChanceGame.finiteKuhn_isNash_iff
@@ -25,6 +25,14 @@ example := @MeasurableHistoryModel.BoundedPathUtility.IsNashOnPresentation
 
 open MeasureTheory
 open ExtensiveGame.ObservedGame
+
+run_cmd do
+  unless (← Lean.getEnv).contains
+      (`ExtensiveGame.ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile ++
+        `freshRestartStatePathMeasure) do
+    throwError "Expected the fresh-clock path measure in the analytic equilibrium facade"
+
+example := @MeasurableHistoryModel.BoundedPathUtility.IsFreshRestartStandardSubgamePerfect
 
 example {G : ExtensiveGame.ObservedGame Unit ℝ}
     {model : MeasurableHistoryModel G}

@@ -14,6 +14,9 @@ Finite-fuel pure, behavioral, mixed, and Kuhn equilibrium semantics remain
 available without the measure-valued execution and path-utility layers.
 -/
 
+example := @ExtensiveGame.ObservedChanceGame.FinitePureNash.check
+example := @ExtensiveGame.ObservedChanceGame.FinitePureNash.find
+example := @ExtensiveGame.ObservedGame.FinitePureProfileLaw.marginal
 example := @ExtensiveGame.ObservedGame.Iso.isPureNashOnRootsAtFuel_iff
 example := @ExtensiveGame.ObservedChanceGame.Iso.isBehavioralNashOnRootsAtFuel_iff
 example := @ExtensiveGame.ObservedChanceGame.finiteKuhn_isNash_iff

@@ -44,6 +44,7 @@ end CompleteInformationMeasurableInstanceBoundary
 run_cmd do
   let env ← Lean.getEnv
   for name in [
+      `ExtensiveGame.ObservedGame.MeasurableHistoryModel.PathUtility,
       `ExtensiveGame.ObservedGame.Iso.isPureNashOnRootsAtFuel_iff,
       `ExtensiveGame.ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile ++
         `IsFreshRestartStateCompatibleAt] do

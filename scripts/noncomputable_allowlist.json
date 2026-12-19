@@ -789,7 +789,7 @@
       "declaration": "Examples.ReusableSemantics.controlledMeasureSemantics",
       "reason": "Mathlib’s real-valued Dirac measure is noncomputable. The constant evaluator places its atom at zero independently of the profile.",
       "bridge_lemmas": [
-        "Examples.ReusableSemantics.controlledMeasureSemantics_subgameRoot",
+        "Examples.ReusableSemantics.controlledMeasureSemantics_declaredRoot",
         "Examples.ReusableSemantics.controlledMeasureSemantics_mass_zero"
       ]
     },
