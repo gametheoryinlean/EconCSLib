@@ -150,6 +150,28 @@ def toControlledIso (e : G.Iso H) :
   map_infoAt := e.map_infoAt
   map_infoActionAt := e.map_infoActionAt
 
+/-- Lift controlled structural data by proving the terminal-payoff square. -/
+def ofControlledIso
+    (structural : G.toControlledObservedGame.Iso H.toControlledObservedGame)
+    (hpayoff : ∀ history : G.base.toArena.HistoryFrom G.base.init,
+      G.base.isTerminal history.1 →
+      H.base.payoff (structural.historyIso.stateEquiv history).1 = G.base.payoff history.1) :
+    G.Iso H where
+  historyIso := structural.historyIso
+  map_init := structural.map_init
+  map_mover := structural.map_mover
+  observationEquiv := structural.observationEquiv
+  map_observe := structural.map_observe
+  publicEquiv := structural.publicEquiv
+  map_publicObserve := structural.map_publicObserve
+  map_publicOf := structural.map_publicOf
+  infoStateEquiv := structural.infoStateEquiv
+  map_infoObserve := structural.map_infoObserve
+  infoActionEquiv := structural.infoActionEquiv
+  map_infoAt := structural.map_infoAt
+  map_infoActionAt := structural.map_infoActionAt
+  map_payoff := hpayoff
+
 /-- Explicit correspondence of two separately supplied continuation-root
 presentations under a strict observed-game isomorphism.
 
@@ -436,39 +458,9 @@ theorem map_actionAt
       htarget htarget_nonterminal
 
 /-- Identity strict structural isomorphism of an observed EFG. -/
-def refl (G : ObservedGame N U) : G.Iso G where
-  historyIso := Arena.Iso.refl G.base.unfold.toArena
-  map_init := rfl
-  map_mover := by
-    intro h
-    rfl
-  map_payoff := by
-    intro h _
-    rfl
-  observationEquiv := fun _ => Equiv.refl _
-  map_observe := by
-    intro i h
-    rfl
-  publicEquiv := Equiv.refl _
-  map_publicObserve := by
-    intro h
-    rfl
-  map_publicOf := by
-    intro i observation
-    rfl
-  infoStateEquiv := fun _ => Equiv.refl _
-  map_infoObserve := by
-    intro i information
-    rfl
-  infoActionEquiv := fun _ _ => Equiv.refl _
-  map_infoAt := by
-    intro h i hsource hsource_nonterminal
-      htarget htarget_nonterminal
-    congr
-  map_infoActionAt := by
-    intro h i hsource hsource_nonterminal
-      htarget htarget_nonterminal action
-    rfl
+def refl (G : ObservedGame N U) : G.Iso G :=
+  ofControlledIso (ControlledObservedGame.Iso.refl G.toControlledObservedGame)
+    (fun _ _ => rfl)
 
 /-- Identity isomorphisms leave local information actions unchanged, including
 the proof-irrelevant mover-index transport. -/
@@ -552,223 +544,17 @@ theorem transInfoAt {K : ObservedGame N U}
         (f.historyIso.stateEquiv
           (e.historyIso.stateEquiv history))
         i htarget htarget_nonterminal :=
-  (congrArg (f.infoStateEquiv i)
-    (e.map_infoAt history i hsource hsource_nonterminal
-      hmiddle hmiddle_nonterminal)).trans
-      (f.map_infoAt
-        (e.historyIso.stateEquiv history)
-        i hmiddle hmiddle_nonterminal
-        htarget htarget_nonterminal)
+  e.toControlledIso.transInfoAt f.toControlledIso history i
+    hsource hsource_nonterminal hmiddle hmiddle_nonterminal htarget htarget_nonterminal
 
 /-- Compose strict structural isomorphisms of observed EFGs. -/
 def trans {K : ObservedGame N U}
     (e : G.Iso H) (f : H.Iso K) :
-    G.Iso K where
-  historyIso := e.historyIso.trans f.historyIso
-  map_init := by
-    calc
-      f.historyIso.stateEquiv
-          (e.historyIso.stateEquiv
-            (Arena.HistoryFrom.nil
-              G.base.toArena G.base.init)) =
-        f.historyIso.stateEquiv
-          (Arena.HistoryFrom.nil
-            H.base.toArena H.base.init) :=
-              congrArg f.historyIso.stateEquiv e.map_init
-      _ = Arena.HistoryFrom.nil
-          K.base.toArena K.base.init :=
-            f.map_init
-  map_mover := by
-    intro history
-    change
-      K.base.mover
-          (f.historyIso.stateEquiv
-            (e.historyIso.stateEquiv history)).1 =
-        G.base.mover history.1
-    rw [f.map_mover, e.map_mover]
-  map_payoff := by
-    intro history hterminal
-    have hmiddleTerminal :
-        H.base.isTerminal
-          (e.historyIso.stateEquiv history).1 :=
-      (e.historyIso.isTerminal_iff history).mp hterminal
-    change
-      K.base.payoff
-          (f.historyIso.stateEquiv
-            (e.historyIso.stateEquiv history)).1 =
-        G.base.payoff history.1
-    rw [f.map_payoff _ hmiddleTerminal,
-      e.map_payoff history hterminal]
-  observationEquiv := fun i =>
-    (e.observationEquiv i).trans
-      (f.observationEquiv i)
-  map_observe := by
-    intro i history
-    change
-      f.observationEquiv i
-          (e.observationEquiv i
-            (G.observe i history)) =
-        K.observe i
-          (f.historyIso.stateEquiv
-            (e.historyIso.stateEquiv history))
-    rw [e.map_observe, f.map_observe]
-  publicEquiv := e.publicEquiv.trans f.publicEquiv
-  map_publicObserve := by
-    intro history
-    change
-      f.publicEquiv
-          (e.publicEquiv
-            (G.publicObserve history)) =
-        K.publicObserve
-          (f.historyIso.stateEquiv
-            (e.historyIso.stateEquiv history))
-    rw [e.map_publicObserve, f.map_publicObserve]
-  map_publicOf := by
-    intro i observation
-    change
-      f.publicEquiv
-          (e.publicEquiv
-            (G.publicOf i observation)) =
-        K.publicOf i
-          (f.observationEquiv i
-            (e.observationEquiv i observation))
-    rw [e.map_publicOf, f.map_publicOf]
-  infoStateEquiv := fun i =>
-    (e.infoStateEquiv i).trans (f.infoStateEquiv i)
-  map_infoObserve := by
-    intro i information
-    change
-      f.observationEquiv i
-          (e.observationEquiv i
-            (G.infoObserve i information)) =
-        K.infoObserve i
-          (f.infoStateEquiv i
-            (e.infoStateEquiv i information))
-    rw [e.map_infoObserve, f.map_infoObserve]
-  infoActionEquiv := fun i information =>
-    (e.infoActionEquiv i information).trans
-      (f.infoActionEquiv i
-        (e.infoStateEquiv i information))
-  map_infoAt := by
-    intro history i hsource hsource_nonterminal
-      htarget htarget_nonterminal
-    let hmiddle :
-        H.base.mover
-            (e.historyIso.stateEquiv history).1 =
-          some i := by
-      rw [e.map_mover history]
-      exact hsource
-    let hmiddle_nonterminal :
-        H.base.toArena.IsDecision
-          (e.historyIso.stateEquiv history).1 :=
-      (e.historyIso.isDecision_iff history).mp hsource_nonterminal
-    exact
-      e.transInfoAt f history i
-        hsource hsource_nonterminal
-        hmiddle hmiddle_nonterminal
-        htarget htarget_nonterminal
-  map_infoActionAt := by
-    intro history i hsource hsource_nonterminal
-      htarget htarget_nonterminal action
-    let middleHistory :=
-      e.historyIso.stateEquiv history
-    let hmiddle :
-        H.base.mover middleHistory.1 = some i := by
-      rw [e.map_mover history]
-      exact hsource
-    let hmiddle_nonterminal :
-        H.base.toArena.IsDecision middleHistory.1 :=
-      (e.historyIso.isDecision_iff history).mp hsource_nonterminal
-    let sourceInformation :=
-      G.infoAt history i hsource hsource_nonterminal
-    let middleInformation :=
-      H.infoAt middleHistory i hmiddle hmiddle_nonterminal
-    have hFirst :
-        e.infoStateEquiv i sourceInformation =
-          middleInformation :=
-      e.map_infoAt history i hsource hsource_nonterminal
-        hmiddle hmiddle_nonterminal
-    have hSecond :
-        f.infoStateEquiv i middleInformation =
-          K.infoAt
-            (f.historyIso.stateEquiv middleHistory)
-            i htarget htarget_nonterminal :=
-      f.map_infoAt middleHistory i hmiddle hmiddle_nonterminal
-        htarget htarget_nonterminal
-    let middleAction :=
-      cast
-        (congrArg (H.InfoAction i) hFirst)
-        (e.infoActionEquiv i sourceInformation action)
-    let targetAction :=
-      cast
-        (congrArg (K.InfoAction i) hSecond)
-        (f.infoActionEquiv i middleInformation
-          middleAction)
-    have hcast :
-        cast
-            (congrArg (K.InfoAction i)
-              (e.transInfoAt f history i
-                hsource hsource_nonterminal
-                hmiddle hmiddle_nonterminal
-                htarget htarget_nonterminal))
-            (f.infoActionEquiv i
-              (e.infoStateEquiv i sourceInformation)
-              (e.infoActionEquiv i sourceInformation action)) =
-          targetAction := by
-      exact
-        Equiv.fiberEquivAt_trans_apply
-          (W := G.InfoAction i)
-          (Z := H.InfoAction i)
-          (V := K.InfoAction i)
-          (e.infoStateEquiv i)
-          (f.infoStateEquiv i)
-          (e.infoActionEquiv i)
-          (f.infoActionEquiv i)
-          sourceInformation middleInformation
-          (K.infoAt
-            (f.historyIso.stateEquiv middleHistory)
-            i htarget htarget_nonterminal)
-          hFirst hSecond action
-    change
-      K.actionEquiv
-          (f.historyIso.stateEquiv middleHistory)
-          i htarget htarget_nonterminal
-          (cast
-            (congrArg (K.InfoAction i)
-              (e.transInfoAt f history i
-                hsource hsource_nonterminal
-                hmiddle hmiddle_nonterminal
-                htarget htarget_nonterminal))
-            (f.infoActionEquiv i
-              (e.infoStateEquiv i sourceInformation)
-              (e.infoActionEquiv i sourceInformation action))) =
-        f.historyIso.actionEquiv middleHistory
-          (e.historyIso.actionEquiv history
-            (G.actionEquiv history i hsource
-              hsource_nonterminal action))
-    rw [hcast]
-    calc
-      K.actionEquiv
-          (f.historyIso.stateEquiv middleHistory)
-          i htarget htarget_nonterminal targetAction =
-        f.historyIso.actionEquiv middleHistory
-          (H.actionEquiv middleHistory i hmiddle
-            hmiddle_nonterminal
-            middleAction) := by
-              exact
-                f.map_infoActionAt
-                  middleHistory i hmiddle hmiddle_nonterminal
-                  htarget htarget_nonterminal
-                  middleAction
-      _ = f.historyIso.actionEquiv middleHistory
-          (e.historyIso.actionEquiv history
-            (G.actionEquiv history i hsource
-              hsource_nonterminal action)) := by
-              exact congrArg
-                (f.historyIso.actionEquiv middleHistory)
-                (e.map_infoActionAt
-                  history i hsource hsource_nonterminal
-                  hmiddle hmiddle_nonterminal action)
+    G.Iso K :=
+  ofControlledIso (e.toControlledIso.trans f.toControlledIso) fun history hterminal =>
+    (f.map_payoff (e.historyIso.stateEquiv history)
+      ((e.historyIso.isTerminal_iff history).mp hterminal)).trans
+        (e.map_payoff history hterminal)
 
 /-- The cast-stable local action equivalence is functorial under composition
 of strict observed-game isomorphisms. -/
@@ -888,77 +674,33 @@ theorem trans_mapProfile {K : ObservedGame N U}
   cases hcomp
   rfl
 
+/-- The structural isomorphism determines the payoff-aware one. -/
+theorem toControlledIso_injective :
+    Function.Injective (toControlledIso (G := G) (H := H)) := by
+  intro e f heq
+  cases e
+  cases f
+  cases heq
+  rfl
+
 /-- Identity is a left unit for strict observed-game isomorphism composition. -/
 @[simp]
 theorem refl_trans (e : G.Iso H) :
-    (refl G).trans e = e := by
-  apply Iso.ext
-  · exact Arena.Iso.refl_trans e.historyIso
-  · funext i
-    apply Equiv.ext
-    intro observation
-    rfl
-  · apply Equiv.ext
-    intro observation
-    rfl
-  · funext i
-    apply Equiv.ext
-    intro information
-    rfl
-  · apply heq_of_eq
-    funext i information
-    apply Equiv.ext
-    intro action
-    rfl
+    (refl G).trans e = e :=
+  toControlledIso_injective (ControlledObservedGame.Iso.refl_trans e.toControlledIso)
 
-/-- Identity is a right unit for strict observed-game isomorphism
-composition. -/
+/-- Identity is a right unit for strict observed-game isomorphism composition. -/
 @[simp]
 theorem trans_refl (e : G.Iso H) :
-    e.trans (refl H) = e := by
-  apply Iso.ext
-  · exact Arena.Iso.trans_refl e.historyIso
-  · funext i
-    apply Equiv.ext
-    intro observation
-    rfl
-  · apply Equiv.ext
-    intro observation
-    rfl
-  · funext i
-    apply Equiv.ext
-    intro information
-    rfl
-  · apply heq_of_eq
-    funext i information
-    apply Equiv.ext
-    intro action
-    rfl
+    e.trans (refl H) = e :=
+  toControlledIso_injective (ControlledObservedGame.Iso.trans_refl e.toControlledIso)
 
 /-- Composition of strict observed-game isomorphisms is associative. -/
 theorem trans_assoc {K L : ObservedGame N U}
     (e : G.Iso H) (f : H.Iso K) (g : K.Iso L) :
-    (e.trans f).trans g = e.trans (f.trans g) := by
-  apply Iso.ext
-  · exact Arena.Iso.trans_assoc
-      e.historyIso f.historyIso g.historyIso
-  · funext i
-    apply Equiv.ext
-    intro observation
-    rfl
-  · apply Equiv.ext
-    intro observation
-    rfl
-  · funext i
-    apply Equiv.ext
-    intro information
-    rfl
-  · apply heq_of_eq
-    funext i information
-    apply Equiv.ext
-    intro action
-    rfl
-
+    (e.trans f).trans g = e.trans (f.trans g) :=
+  toControlledIso_injective (ControlledObservedGame.Iso.trans_assoc
+    e.toControlledIso f.toControlledIso g.toControlledIso)
 
 end Iso
 

@@ -30,8 +30,6 @@ recall, and lawful-subgame transport; payoff compatibility is a separate
 extension certificate.
 
 It extends `Interface.Execution.Finite` and deliberately excludes
-measure-valued infinite paths and the `MeasurableKernelArena` implementation
-stack. Continuation/Nash transfer belongs to `Interface.Equilibrium.Discrete`;
-analytic execution remains available directly through
-`Interface.Execution.Analytic`.
+measure-valued infinite paths. Continuation equilibrium transfer and analytic
+execution require separate imports.
 -/

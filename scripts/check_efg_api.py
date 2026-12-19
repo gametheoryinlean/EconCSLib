@@ -85,14 +85,17 @@ CHAIN_ROOTS = [
     "EconCSLib.Examples.FiniteMarkovChain",
     "EconCSLib.Examples.ExtensiveGame.FiniteMarkovChainSemantics",
 ]
-CHAIN_MODULES = ["EconCSLib." + n for n in REQUIRED if "FiniteMarkovChain" in n]
+CHAIN_REQUIRED = ["EconCSLib." + n for n in REQUIRED if "FiniteMarkovChain" in n]
 
 
 def chain_source() -> str:
     imports = "".join(f"import {module}\n" for module in CHAIN_ROOTS)
-    owners = name_list(CHAIN_MODULES)
+    required = name_list(CHAIN_REQUIRED)
     return imports + DRIVER.read_text(encoding="utf-8") + f"""
-run_cmd EfgAudit.audit {owners} {owners} [`FiniteMarkovChain.Chain.solve] (strict := true)
+run_cmd do
+  let owners := EfgAudit.finiteChainModules (← getEnv)
+  liftIO <| IO.println s!"EFG_CHAIN\\t{{(toJson (owners.map toString)).compress}}"
+  EfgAudit.audit owners {required} [`FiniteMarkovChain.Chain.solve] (strict := true)
 """
 
 
@@ -114,9 +117,7 @@ run_cmd do
     [`Mathlib.MeasureTheory, `EconCSLib.Examples, `EconCSLib.Math.Probability.FiniteMarkovChain.Semantics]
   EfgAudit.checkBoundary `EconCSLib.GameTheory.GameForm.Basic
     [`EconCSLib.GameTheory.StrategicGame]
-  EfgAudit.checkBoundary `EconCSLib.GameTheory.ExtensiveGame.Interface.Execution.Finite
-    [`EconCSLib.GameTheory.ExtensiveGame.Execution.InfiniteTrajectory, `EconCSLib.Examples,
-     `EconCSLib.GameTheory.ExtensiveGame.Simulation, `EconCSLib.OpenProblem]
+  EfgAudit.checkFiniteExecutionBoundary
   EfgAudit.audit {name_list(targets)} {name_list(required)} {name_list(names)}
 """
 
@@ -151,14 +152,25 @@ def snapshot(records: dict) -> str:
     return json.dumps(records, sort_keys=True, ensure_ascii=False, indent=2) + "\n"
 
 
-def run_query(query: str, targets: list[str], names: list[str]) -> dict:
+def run_query(query: str, targets: list[str], names: list[str], *, chain: bool = False) -> dict:
     result = subprocess.run(["lake", "env", "lean", "-DwarningAsError=true", "--stdin"],
                             cwd=ROOT, text=True, input=query,
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     if result.returncode:
         sys.stderr.write(result.stdout)
         raise SystemExit(1)
-    return parse(result.stdout, targets, names)
+    lines = result.stdout.splitlines()
+    if chain:
+        # Check the dynamic owner count too. Every original witness remains mandatory.
+        reports = [json.loads(s.split("\t", 1)[1]) for s in lines if s.startswith("EFG_CHAIN\t")]
+        if len(reports) != 1 or not isinstance(reports[0], list):
+            raise ValueError("missing or malformed strict chain module list")
+        owners = reports[0]
+        if len(set(owners)) != len(owners) or not set(targets).issubset(owners):
+            raise ValueError("incomplete strict chain module list")
+        targets = owners
+        lines = [s for s in lines if not s.startswith("EFG_CHAIN\t")]
+    return parse("\n".join(lines), targets, names)
 
 
 def main() -> int:
@@ -174,8 +186,13 @@ def main() -> int:
     if result.returncode:
         sys.stderr.write(result.stdout)
         return 1
-    run_query(chain_source(), CHAIN_MODULES, ["FiniteMarkovChain.Chain.solve"])
-    actual = snapshot(run_query(source(targets, names), targets, names))
+    solver = "FiniteMarkovChain.Chain.solve"
+    isolated = run_query(chain_source(), CHAIN_REQUIRED, [solver], chain=True)
+    combined = run_query(source(targets, names), targets, names)
+    if isolated[solver] != combined.get(solver):
+        sys.stderr.write(f"{solver} differs between the isolated and combined audits\n")
+        return 1
+    actual = snapshot(combined)
     if args.refresh:
         CONTRACT.write_text(actual, encoding="utf-8")
     elif expected != actual:

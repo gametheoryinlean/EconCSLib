@@ -70,10 +70,16 @@ def source_violations(path: Path, root: Path) -> list[str]:
             # Lean APIs may be opened or fully qualified. A domain namespace can
             # legitimately contain an unrelated option setter or heartbeat field.
             name = value.rsplit(".", 1)[-1] if value.startswith("Lean.") else value
+            # Catch broad imports before building. DeclarationAudit also checks
+            # the resolved imports, regardless of source spelling.
+            if previous == "import" and value == "all":
+                continue
+            broad_import = (previous == "import" and value in {"Mathlib", "«Mathlib»"}
+                            and not text.startswith(".", offset + token.end))
             if (name in FORBIDDEN or value.startswith("linter.")
                     or value in {"axiom", "axioms", "unsafe", "opaque", "partial", "extern"}
                     or OPTION_SETTER.fullmatch(value)
-                    or (previous == "import" and value == "Mathlib")
+                    or broad_import
                     or (previous == "#" and value in DIAGNOSTICS)):
                 line, column = lean.line_col(text, offset + token.start)
                 errors.append(f"{relative}:{line}:{column}: disallowed Lean token {value}")
