@@ -11,6 +11,9 @@ public import EconCSLib.GameTheory.ExtensiveGame.Observed.KuhnConditioning.Poste
 # EconCSLib.GameTheory.ExtensiveGame.Observed.KuhnConditioning.Core
 
 Mixed-profile posterior products and perfect-recall conditioning identities.
+`FiniteKuhnHypotheses.prunedMixedToBehavioralProfileAt` is an executable
+alternative for clients that need the distribution and can discard
+zero-weight branches before recursive play.
 -/
 
 @[expose] public section
@@ -474,6 +477,46 @@ def mixedToBehavioralProfileAt
     (h.finiteDecisionPresentation i).2 information
   h.recallCertificate.behavioralizeMixedProfileFrom
     G current profile offPath
+
+/-- Behavioralize at a fixed root without expanding zero-weight plan branches.
+Prune the fallback too, but only use it when conditioning fails. Distinct
+positive-weight plans choosing the same action remain distinct occurrences. -/
+def prunedMixedToBehavioralProfileAt
+    (h : G.FiniteKuhnHypotheses)
+    (current : G.base.toArena.HistoryFrom G.base.init)
+    (profile : G.MixedProfile)
+    (offPath : G.BehavioralProfile) : G.BehavioralProfile :=
+  fun i info =>
+    letI (k : G.RepresentedInfo i) : DecidableEq (G.InfoAction i k.1) :=
+      (h.finiteDecisionPresentation i).2 k
+    let past := h.recallCertificate.rememberedFrom G current i info
+    match (profile i).prunedPosteriorAfterDecisions G past with
+    | some post => post.map fun plan => plan info
+    | none => (offPath i info).dropZeroWeights
+
+/-- The pruned and ordinary behavioralizations prescribe equivalent laws at
+every represented information state, including off-path decisions. -/
+theorem prunedMixedToBehavioralProfileAt_equivalent
+    (h : G.FiniteKuhnHypotheses)
+    (current : G.base.toArena.HistoryFrom G.base.init)
+    (profile : G.MixedProfile)
+    (offPath : G.BehavioralProfile)
+    (i : N) (info : G.RepresentedInfo i) :
+    (h.prunedMixedToBehavioralProfileAt G current profile offPath i info).Equivalent
+      (h.mixedToBehavioralProfileAt G current profile offPath i info) := by
+  let (k : G.RepresentedInfo i) : DecidableEq (G.InfoAction i k.1) :=
+    (h.finiteDecisionPresentation i).2 k
+  let past := h.recallCertificate.rememberedFrom G current i info
+  have eq := (profile i).prunedPosteriorAfterDecisions_equivalent G past
+  unfold prunedMixedToBehavioralProfileAt mixedToBehavioralProfileAt
+    RecallCertificate.behavioralizeMixedProfileFrom RecallCertificate.behavioralizeMixedFrom
+    MixedStrategy.sequentialConditionalActionLaw
+  dsimp only
+  generalize (profile i).prunedPosteriorAfterDecisions G past = x at eq ⊢
+  generalize (profile i).posteriorAfterDecisions G past = y at eq ⊢
+  cases eq with
+  | none => exact (offPath i info).dropZeroWeights_equivalent
+  | some he => exact he.map fun plan => plan info
 
 /-- At every decision reachable from the selected continuation root,
 root-scoped behavioralization of an independently sampled behavioral table

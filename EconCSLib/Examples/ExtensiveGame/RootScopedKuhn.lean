@@ -400,6 +400,30 @@ def correlatedProfile :
     observed.MixedProfile :=
   fun _ => correlatedStrategy
 
+/-! ### Pruning impossible plan branches
+
+The second action must match the first. The ordinary executor also
+enumerates both mismatches at weight zero. Pruning removes them before
+executing the second step and preserves the payoff distribution. -/
+
+example : (chanceGame.behavioralStoppedPayoffLawFrom
+    (hypotheses.mixedToBehavioralProfileAt observed initialRoot correlatedProfile
+      (fun _ _ => fairCoin)) initialRoot 2).atoms.length = 4 := by decide +kernel
+
+example : (chanceGame.behavioralStoppedPayoffLawFrom
+    (hypotheses.prunedMixedToBehavioralProfileAt observed initialRoot correlatedProfile
+      (fun _ _ => fairCoin)) initialRoot 2).atoms.length = 2 := by decide +kernel
+
+example (offPath : observed.BehavioralProfile) (fuel : ℕ) :
+    (chanceGame.behavioralStoppedPayoffLawFrom
+      (hypotheses.prunedMixedToBehavioralProfileAt observed initialRoot correlatedProfile offPath)
+      initialRoot fuel).Equivalent
+    (chanceGame.behavioralStoppedPayoffLawFrom
+      (hypotheses.mixedToBehavioralProfileAt observed initialRoot correlatedProfile offPath)
+      initialRoot fuel) :=
+  chanceGame.prunedMixedToBehavioral_stoppedPayoffLawFrom hypotheses
+    correlatedProfile offPath initialRoot initialRoot fuel
+
 /-! ### Explicit bounded-law calculations -/
 
 private def payoffOutcome (first second : Bool) :
