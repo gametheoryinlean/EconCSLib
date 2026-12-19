@@ -107,6 +107,24 @@ def strategyEquivalence :
 def utility (law : (Option (Fin 2 → ℕ) → ℚ) → ℚ) (i : Fin 2) : ℚ :=
   law fun outcome => (outcome.elim 0 fun reward => reward i : ℕ)
 
+/-- Matching constant actions give player zero the terminal reward. -/
+def matching : model.BehavioralProfile := fun _ _ => FiniteLaw.pure false
+
+example : utility ((sourceBehavioralGameForm coins model 0).outcome matching) 0 = 0 := by
+  decide +kernel
+
+example : utility ((sourceBehavioralGameForm coins model 1).outcome matching) 0 = 1/2 := by
+  decide +kernel
+
+example : utility ((sourceBehavioralGameForm coins model 2).outcome matching) 0 = 3/4 := by
+  decide +kernel
+
+example : utility ((serializedBehavioralGameForm coins model (fun _ => 0)
+    (fun _ => True) 2).outcome
+    (serializedObservedBehavioralProfile coins model (fun _ => 0) (fun _ => True) matching)) 0 =
+    3/4 := by
+  decide +kernel
+
 /-- At every finite horizon and for every profile, serialization preserves Nash
 at initialization and every source history. Fallbacks are used only in the
 proof of the transfer and need no executable search over arbitrary histories. -/

@@ -234,6 +234,28 @@ def initializedSourceStateLaw
     G.initialHistoryKernel.bind
       (G.historyKernelArena.stateLawFrom sourcePolicy horizon)
 
+/-- A terminal test for serialized macro execution. At every live history the
+initial policy supplies an admissible one-step witness, so there is no need
+to search over the policy type. -/
+def macroTerminalDecision
+    [(world : G.WorldState) → Decidable (G.isTerminal world)]
+    (D : G.DecisionModel)
+    (rootPayoff : Fin (n + 1) → U)
+    (sourceDeclaredRoot : G.HistoryState → Prop)
+    (data : MacroPolicyData G D rootPayoff sourceDeclaredRoot)
+    (target : (macroExecutionKernelArena G D rootPayoff sourceDeclaredRoot).State) :
+    Decidable (IsEmpty ((macroExecutionKernelArena G D rootPayoff
+      sourceDeclaredRoot).Action target)) :=
+  if h : (game G rootPayoff).isTerminal target.1 then
+    isTrue ⟨fun action => action.nonterminal h⟩
+  else
+    isFalse fun empty => empty.false {
+      nonterminal := h
+      policy := initialPolicy G rootPayoff data.micro
+      fuel := 1
+      positive := Nat.zero_lt_one
+      admissible := initialPolicy_chanceConsistent G D rootPayoff data.micro sourceDeclaredRoot }
+
 /-- Serialized endpoint law after its synthetic root chance step and at most
 `horizon` compiled macro executions. -/
 def initializedTargetStateLaw

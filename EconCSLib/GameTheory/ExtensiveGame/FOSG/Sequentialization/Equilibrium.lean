@@ -70,6 +70,55 @@ def serializedBehavioralGameForm
       (1 + horizon * (n + 2))).map
       (serializedStoppedPayoffAtHistory G rootPayoff)).expectRat value
 
+/-- The game-form homomorphism only restricts strategies to represented
+coordinates. Unused tags can prevent injectivity. -/
+def behavioralGameFormHom
+    [(world : G.WorldState) → Decidable (G.isTerminal world)]
+    (D : G.DecisionModel)
+    (rootPayoff : Fin (n + 1) → U)
+    (sourceDeclaredRoot : G.HistoryState → Prop)
+    (data : MacroPolicyData G D rootPayoff sourceDeclaredRoot)
+    (horizon : Nat) :
+    (sourceBehavioralGameForm G D horizon).Hom
+      (serializedBehavioralGameForm G D rootPayoff
+        sourceDeclaredRoot horizon) where
+  strategyMap := serializedObservedBehavioralStrategy G D rootPayoff sourceDeclaredRoot
+  outcomeMap := id
+  map_outcome := by
+    intro profile
+    funext value
+    exact initializedBehavioralMicroPayoffLaw_eq G D rootPayoff
+      sourceDeclaredRoot data profile horizon value
+
+/-- Covering serialized deviations suffices even when restriction forgets
+unused source information and fails to be injective. -/
+theorem behavioralIsNash_iff_of_surjective
+    [(world : G.WorldState) → Decidable (G.isTerminal world)]
+    [DecidableEq (Fin (n + 1))]
+    (D : G.DecisionModel)
+    (rootPayoff : Fin (n + 1) → U)
+    (sourceDeclaredRoot : G.HistoryState → Prop)
+    (data : MacroPolicyData G D rootPayoff sourceDeclaredRoot)
+    (coverage : ∀ i, Function.Surjective
+      (serializedObservedBehavioralStrategy G D rootPayoff sourceDeclaredRoot i))
+    (horizon : Nat)
+    {V : Type*} [Preorder V]
+    (utility :
+      ((Option (Fin (n + 1) → U) → ℚ) → ℚ) →
+        Fin (n + 1) → V)
+    (profile : D.BehavioralProfile) :
+    (sourceBehavioralGameForm G D horizon).IsNash
+        utility profile ↔
+      (serializedBehavioralGameForm G D rootPayoff
+        sourceDeclaredRoot horizon).IsNash
+          utility
+          ((behavioralGameFormHom G D rootPayoff
+            sourceDeclaredRoot data horizon).mapProfile profile) := by
+  apply GameForm.Hom.isNash_iff_of_strategySurjective
+  · intro outcome i
+    rfl
+  · exact coverage
+
 /-- Exact finite-horizon game-form isomorphism between FOSG behavioral play
 and genuine serialized observed-EFG behavioral play. -/
 def behavioralGameFormIso
