@@ -75,10 +75,13 @@ def farkasAugA (A : I → Fin n → 𝕜) (b : I → 𝕜) (c : Fin n → 𝕜) 
   | Sum.inr true, j => Fin.lastCases d (fun j' => -c j') j
 
 /-- Augmented RHS `b_aug : FarkasAugRow I → 𝕜`. -/
-def farkasAugB (_b : I → 𝕜) : FarkasAugRow I → 𝕜
-  | Sum.inl _ => 0
-  | Sum.inr false => 0
-  | Sum.inr true => 1
+def farkasAugB (b : I → 𝕜) : FarkasAugRow I → 𝕜 :=
+  -- Retain the named argument for callers. Its entries occur only in the augmented matrix.
+  let _ := b
+  fun
+    | Sum.inl _ => 0
+    | Sum.inr false => 0
+    | Sum.inr true => 1
 
 /-! ### Simp lemmas for `farkasAugA` and `farkasAugB` -/
 
