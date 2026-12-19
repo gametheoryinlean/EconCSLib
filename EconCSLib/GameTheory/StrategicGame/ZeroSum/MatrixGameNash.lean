@@ -88,7 +88,11 @@ theorem isMixedNashEq_iff_isSaddlePoint
 
 /-- The **value** of a matrix game (`sSup`-based; needs order completeness).
 
-Equal to both maximin and minimax by the minimax theorem
+This definition selects the row maximin. The optimality predicates below
+compare to that benchmark. For a generic field, an arbitrary order need
+not respect arithmetic. Interpret these predicates as two-sided game
+optimality only when the minimax identity holds. Over the reals it is
+equal to both maximin and minimax by the minimax theorem
 ([`MatrixGame.minimax_theorem`]); the maximin = minimax equality is the
 ℝ-bound piece (Loomis). Field-generic existence of a value (without
 `sSup`) is the `IsValue` predicate in `Minimax.lean`. -/
@@ -105,7 +109,7 @@ theorem value_eq_minimax : A.value = A.minimax := A.minimax_theorem
 the row player's guarantee. The subtraction only needs a linear order to
 select the two extrema. When the order respects the field operations,
 `dualityGap_nonneg` bounds it below by zero. -/
-noncomputable def dualityGap {𝕜 : Type} [Field 𝕜] [LinearOrder 𝕜]
+def dualityGap {𝕜 : Type} [Field 𝕜] [LinearOrder 𝕜]
     (A : MatrixGame I J 𝕜) (xx : simplexWeights 𝕜 I) (yy : simplexWeights 𝕜 J) : 𝕜 :=
   A.guaranteeII yy - A.guaranteeI xx
 
@@ -131,7 +135,7 @@ def optimalRowStrategies {𝕜 : Type} [Field 𝕜] [ConditionallyCompleteLinear
   { xx | A.guaranteeI xx = A.value }
 
 /-- The set of **optimal column strategies**: mixed strategies that achieve
-the minimax value. -/
+the row benchmark, equal to the minimax value over the reals. -/
 def optimalColumnStrategies {𝕜 : Type} [Field 𝕜] [ConditionallyCompleteLinearOrder 𝕜]
     (A : MatrixGame I J 𝕜) : Set (simplexWeights 𝕜 J) :=
   { yy | A.guaranteeII yy = A.value }
@@ -147,19 +151,19 @@ def IsEpsilonOptimalColumn {𝕜 : Type} [Field 𝕜] [ConditionallyCompleteLine
   A.guaranteeII yy ≤ A.value + ε
 
 /-- `w` is a **guarantee for player I** when some mixed row strategy achieves
-expected payoff `≥ w` against every pure column. Equivalent to `w ≤ A.maximin`. -/
+expected payoff `≥ w` against every pure column. Over ℝ this is equivalent to `w ≤ A.maximin`. -/
 def IsPlayerIGuarantee {𝕜 : Type} [Field 𝕜] [LinearOrder 𝕜]
     (A : MatrixGame I J 𝕜) (w : 𝕜) : Prop :=
   ∃ xx : simplexWeights 𝕜 I, ∀ j, w ≤ A.Ej xx j
 
 /-- `w` is a **guarantee for player II** when some mixed column strategy caps
-expected payoff `≤ w` against every pure row. Equivalent to `A.minimax ≤ w`. -/
+expected payoff `≤ w` against every pure row. Over ℝ this is equivalent to `A.minimax ≤ w`. -/
 def IsPlayerIIGuarantee {𝕜 : Type} [Field 𝕜] [LinearOrder 𝕜]
     (A : MatrixGame I J 𝕜) (w : 𝕜) : Prop :=
   ∃ yy : simplexWeights 𝕜 J, ∀ i, A.Ei i yy ≤ w
 
 /-- **Support** of a mixed strategy: the indices with positive probability. -/
-noncomputable def support {𝕜 : Type} [Field 𝕜] [LinearOrder 𝕜]
+def support {𝕜 : Type} [Field 𝕜] [LinearOrder 𝕜]
     (xx : simplexWeights 𝕜 I) : Finset I :=
   Finset.univ.filter (fun i => 0 < xx.val i)
 
@@ -501,7 +505,7 @@ See `MatrixGame.toStrategicGame_isZeroSum` for the proof that this game
 satisfies the abstract `StrategicGame.IsZeroSum` predicate, so results stated
 against `IsZeroSum` (e.g. `IsZeroSum.nash_payoff_eq`) can be invoked on
 `A.toStrategicGame` without re-unfolding the definition. -/
-noncomputable def toStrategicGame {𝕜 : Type}
+def toStrategicGame {𝕜 : Type}
     [Field 𝕜]
     (A : MatrixGame I J 𝕜) : StrategicGame (Fin 2) 𝕜 where
   strategy
