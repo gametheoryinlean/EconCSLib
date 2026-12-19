@@ -899,15 +899,6 @@
       ]
     },
     {
-      "declaration": "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile.compiledPolicy",
-      "reason": "Compilation takes the realized measurable action kernel and preserves the fixed chance law.",
-      "bridge_lemmas": [
-        "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile.compiledPolicy_kernel",
-        "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile.compiledPolicy_kernel_of_chance",
-        "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile.effective_compiledPolicy_analyticallyRealizedBy"
-      ]
-    },
-    {
       "declaration": "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile.absoluteEventPathMeasureFromPrefix",
       "reason": "The compiled kernel trajectory is a measure on paths extending the supplied finite joint event prefix at its original time.",
       "bridge_lemmas": [
@@ -920,6 +911,15 @@
       "reason": "The compiled policy assigns a measure to the singleton event prefix built from the supplied complete history.",
       "bridge_lemmas": [
         "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile.canonicalContinuationPrefixMass_init"
+      ]
+    },
+    {
+      "declaration": "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile.compiledPolicy",
+      "reason": "Compilation takes the realized measurable action kernel and preserves the fixed chance law.",
+      "bridge_lemmas": [
+        "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile.compiledPolicy_kernel",
+        "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile.compiledPolicy_kernel_of_chance",
+        "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile.effective_compiledPolicy_analyticallyRealizedBy"
       ]
     },
     {
@@ -995,10 +995,18 @@
       ]
     },
     {
-      "declaration": "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.kernelBehavioralCompletePathLawSemantics",
-      "reason": "The adapter packages the assembled profile's probability measure on complete paths and its finite-coordinate pushforwards.",
+      "declaration": "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.absolutePrefixKernelBehavioralCompletePathLawSemantics",
+      "reason": "The supplied event prefix fixes the initial state and absolute policy clock. The adapter projects the continued trajectory measure to future states and finite coordinates.",
       "bridge_lemmas": [
-        "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.kernelBehavioralCompletePathLawSemantics_realizesExecution"
+        "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.absolutePrefixKernelBehavioralCompletePathLawSemantics_coordinate_one"
+      ]
+    },
+    {
+      "declaration": "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.freshRestartKernelBehavioralCompletePathLawSemantics",
+      "reason": "The assembled policy starts at time zero from the current history. The adapter packages the trajectory measure and its finite-coordinate pushforwards.",
+      "bridge_lemmas": [
+        "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.freshRestartKernelBehavioralCompletePathLawSemantics_realizesExecution",
+        "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.freshRestartKernelBehavioralCompletePathLawSemantics_coordinate_one"
       ]
     },
     {

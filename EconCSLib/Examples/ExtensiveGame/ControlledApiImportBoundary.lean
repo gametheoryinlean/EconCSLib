@@ -51,7 +51,11 @@ example :=
   @ExtensiveGame.ObservedChanceGame.ofDiscreteControlledObservedChanceGame_toControlled_payoff
 
 open ExtensiveGame.ObservedGame.MeasurableKernelPresentation in
-example := @kernelBehavioralCompletePathLawSemantics_realizesExecution
+example := @freshRestartKernelBehavioralCompletePathLawSemantics_realizesExecution
+open ExtensiveGame.ObservedGame.MeasurableKernelPresentation in
+example := @freshRestartKernelBehavioralCompletePathLawSemantics_coordinate_one
+open ExtensiveGame.ObservedGame.MeasurableKernelPresentation in
+example := @absolutePrefixKernelBehavioralCompletePathLawSemantics_coordinate_one
 
 namespace ExtensiveGame.ControlledApiImportBoundary
 

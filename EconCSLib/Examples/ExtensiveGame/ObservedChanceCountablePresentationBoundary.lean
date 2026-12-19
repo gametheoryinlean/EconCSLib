@@ -8,6 +8,7 @@ module
 public import EconCSLib.Examples.ExtensiveGame.ObservedChanceKernelBridgeBoundary
 public import EconCSLib.GameTheory.ExtensiveGame.Simulation.Presentation.Chance.Countable
 public import EconCSLib.GameTheory.ExtensiveGame.Simulation.Presentation.Chance.FiniteExecution
+public import EconCSLib.GameTheory.ExtensiveGame.Simulation.Presentation.Chance.ProfileAssembly
 public import EconCSLib.GameTheory.ExtensiveGame.Simulation.Presentation.Kernel.EffectiveBehavioralProfile
 
 /-!
@@ -24,7 +25,8 @@ The second game has two occurrences of one Boolean decision followed by
 a fair chance move. It tests clock dependence, the chance classifier, and
 rejection of a chance tag at a player decision. Its stationary profile also
 checks the direct and effective finite-prefix bridges against a concrete
-analytic presentation of the same live chance game.
+analytic presentation of the same live chance game, after splitting and
+reassembling the player kernels with a separate reference profile.
 -/
 
 @[expose] public section
@@ -316,6 +318,7 @@ theorem no_original_profile :
 open MeasurableKernelArena
 open scoped FiniteLaw.MeasureNotation
 open ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile
+open ObservedGame.MeasurableKernelPresentation.ProfileAssembly
 
 /-- The executable chance law is the original game's fair coin at every live
 chance history, including the third move. -/
@@ -452,8 +455,47 @@ theorem direct_eq_effective (horizon : ℕ) :
         intro profile time events _ mover
         erw [hreal profile time events, htagChance _ mover]
         rfl }
-  -- The analytic and effective representations agree on the full action support.
-  let represented := analytic.toKernelBehavioralProfile original
+  -- The Boolean statistic separates the one player's decisions from chance.
+  let roles : analytic.toKernelPresentation.InformationRoles :=
+    { playerTagMeasurable := ⊤
+      playerTagDecidableEq := inferInstance
+      playerTagSingleton_measurable := fun _ => MeasurableSpace.measurableSet_top
+      terminalInformationSet := fun _ => ∅
+      terminalInformationDecidable := fun _ _ => isFalse (fun h => h)
+      terminalInformationSet_measurable := fun _ => MeasurableSet.empty
+      playerInformationSet := fun _ => {true}
+      playerInformationDecidable := fun _ player => Bool.decEq player true
+      playerInformationSet_measurable := fun _ => measurableSet_singleton (true : Bool)
+      playerTag := fun _ _ => some ()
+      playerTag_measurable := fun _ => measurable_const
+      terminal_at := fun _ _ h => (h.false false).elim
+      player_at := fun _ _ i _ mover => ⟨fun h => h, htagPlayer _ i mover, rfl⟩
+      chance_at := fun _ _ _ mover => ⟨fun h => h,
+        fun h => Bool.false_ne_true ((htagChance _ mover).symm.trans h)⟩ }
+  -- Only the abstract chance law is taken from the always-false reference player.
+  let reference : observed.BehavioralProfile := fun _ _ => FiniteLaw.pure false
+  let assembly := analytic.profileAssembly roles reference
+  let split := PlayerKernelProfile.ofKernelBehavioralProfile
+    (assembly := assembly) (analytic.toKernelBehavioralProfile original)
+  let represented := assembly.toKernelBehavioralProfile split
+  have hsplit : represented.compiledPolicy = analytic.compiledPolicy original :=
+    analytic.profileAssembly_split_reassembly_compiledPolicy roles reference original
+  -- Compare the effective profile to the reassembled analytic profile.
+  have habstract (time : ℕ) (events : A.EventPrefix time) :
+      represented.policy.abstractKernel time (info.informationAt time events) =
+        μ[coin.atoms] := by
+    let history := latestEventState time events
+    have live : ¬ observed.base.isTerminal history.1 := fun h => h.false false
+    cases mover : observed.base.mover history.1 with
+    | some player =>
+      refine (assembly.abstractKernel_apply_player split time events player live mover).trans ?_
+      change μ[(law original (tag history)).atoms] = μ[coin.atoms]
+      simp [law, original]
+    | none =>
+      refine (assembly.abstractKernel_apply_chance split time events live mover).trans ?_
+      change μ[(law reference (tag history)).atoms] = μ[coin.atoms]
+      rw [htagChance history mover]
+      rfl
   let abstractSpace : ∀ t, MeasurableSpace (directPresentation.realization.AbstractAction t) :=
     fun _ => inferInstanceAs (MeasurableSpace Bool)
   let certificate : KernelArena.EffectiveKernelBehavioralProfile.AnalyticRepresentation
@@ -461,9 +503,8 @@ theorem direct_eq_effective (horizon : ℕ) :
     { abstractActionEquiv := fun _ => MeasurableEquiv.refl Bool
       abstractKernel_eq := by
         intro time events _
-        change μ[(law original (tag (latestEventState time events))).atoms] = μ[coin.atoms].map id
-        rw [Measure.map_id]
-        simp [law, original]
+        refine (habstract time events).trans ?_
+        exact Measure.map_id.symm
       realizationKernel_eq := by
         intro time events _ action _
         change Bool at action
@@ -471,9 +512,11 @@ theorem direct_eq_effective (horizon : ℕ) :
         change Measure.dirac (pack (latestEventState time events) action) =
           μ[((FiniteLaw.pure action).map (pack (latestEventState time events))).atoms]
         rw [FiniteLaw.pure_map, FiniteLaw.measure_pure] }
+  have h := effective_measure_finitePrefixLawFrom_eq_eventPathMeasure_map_frestrictLe
+    (analyticProfile := represented) certificate first.latestState horizon
+  unfold ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile.eventPathMeasure at h
+  rw [hsplit] at h
   exact (MeasurablePresentation.measure_finitePrefixLawFrom_eq_eventPathMeasure_map_frestrictLe
-      terminal analytic original first.latestState horizon).trans
-    (effective_measure_finitePrefixLawFrom_eq_eventPathMeasure_map_frestrictLe
-      (analyticProfile := represented) certificate first.latestState horizon).symm
+      terminal analytic original first.latestState horizon).trans h.symm
 
 end Examples.RepeatedChoice
