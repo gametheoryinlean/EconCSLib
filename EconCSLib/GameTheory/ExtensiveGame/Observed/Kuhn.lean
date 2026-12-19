@@ -25,9 +25,9 @@ root-scoped certificate supplies:
 * exact realization of every unilateral behavioral deviation by a mixed
   deviation.
 
-These fields induce a `LawGameForm.Hom` with semantic deviation completeness,
-and therefore give two-way Nash transfer without claiming strategy
-surjectivity.
+The payoff laws agree as distributions. The certificate gives two-way
+Nash transfer for utilities invariant under `FiniteLaw.Equivalent`. A strict
+`LawGameForm.Hom` would additionally require matching atom lists.
 
 A second, deliberately stronger continuation-wide certificate requires one
 global behavioralization map to satisfy the same equations at every
@@ -814,7 +814,13 @@ The `continuationHom` construction needs literal equality of outcomes for
 its identity outcome map. Here that means equality of the lists of weighted
 atoms, a stronger condition than the observational `FiniteLaw.Equivalent`
 used by `MixedBehavioralRealizationAt`. Restricting to a single root forgets
-this extra structure via `FiniteLaw.Equivalent.of_eq`. -/
+this extra structure via `FiniteLaw.Equivalent.of_eq`.
+
+Even a terminal root can defeat this strict interface. A plan represented by
+two half-weight copies contributes two atoms to mixed execution, while
+behavioral execution stops immediately with one atom. Use the root-scoped
+certificate for the finite Kuhn theorem. List execution keeps duplicate atoms,
+so branching over repeated actions can grow exponentially in the horizon. -/
 structure MixedBehavioralContinuationRealization
     (G : ObservedChanceGame N U)
     [Fintype N] [LinearOrder N]
