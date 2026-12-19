@@ -107,6 +107,10 @@ The links show the actual imports.
 2. Specify what a player can see and how a shared abstract action becomes a
    legal concrete move. Check which information values are represented.
    An unused strategy coordinate can break injectivity of a translation.
+   In a simultaneous-move game, verify that equal permitted observations
+   and personal memory yield equal information. When information recurs at
+   different times, time-indexed kernels can disclose a hidden clock. Require
+   a common player action law across occurrences for a clock-free model.
 3. In `KernelArena.EffectiveKernelBehavioralProfile`, the optional abstract
    law must be `none` on terminal prefixes and `some` on live ones. At a
    fixed time the same information value therefore cannot occur at both.
@@ -172,6 +176,8 @@ claim about infinite play.
 
 | Modules | What to look for |
 |---|---|
+| [FirstTree](../../EconCSLib/Examples/ExtensiveGame/FirstTree.lean) | Compile the opening example and check both choices and the off-path equilibrium proof. |
+| [StochasticCompiler](../../EconCSLib/Examples/ExtensiveGame/StochasticCompiler.lean) | Compare transition fuel with the extra unit needed to read a leaf payoff. |
 | [PositionalSolver](../../EconCSLib/Examples/ExtensiveGame/PositionalSolver.lean) | Read off child indices, check repeated siblings and prove standard SPE. |
 | [HiddenChoice](../../EconCSLib/Examples/ExtensiveGame/HiddenChoice.lean) | Give two indistinguishable decision states a common action type. |
 | [FiniteImperfectCompilation](../../EconCSLib/Examples/ExtensiveGame/FiniteImperfectCompilation.lean) | Compile a compact game and verify recall. |
@@ -230,6 +236,7 @@ claim about infinite play.
 
 | Modules | What to look for |
 |---|---|
+| [InterfaceImportWitnesses](../../EconCSLib/Examples/ExtensiveGame/InterfaceImportWitnesses.lean) | Verify that excluded names exist when their providers are imported. |
 | [RootImportBoundary](../../EconCSLib/Examples/ExtensiveGame/RootImportBoundary.lean), [StructuralCoreImportBoundary](../../EconCSLib/Examples/ExtensiveGame/StructuralCoreImportBoundary.lean), [CoreImportBoundary](../../EconCSLib/Examples/ExtensiveGame/CoreImportBoundary.lean) | Compare the aggregate, the structural core and the broader controlled core. |
 | [LegacyApiMigration](../../EconCSLib/Examples/ExtensiveGame/LegacyApiMigration.lean), [SubgameImportBoundary](../../EconCSLib/Examples/ExtensiveGame/SubgameImportBoundary.lean) | Exercise the state-payoff adapters and deterministic subgames. |
 | [ControlledApiImportBoundary](../../EconCSLib/Examples/ExtensiveGame/ControlledApiImportBoundary.lean), [ControlledMorphismCoreImportBoundary](../../EconCSLib/Examples/ExtensiveGame/ControlledMorphismCoreImportBoundary.lean), [RecallImportBoundary](../../EconCSLib/Examples/ExtensiveGame/RecallImportBoundary.lean) | Check controlled games, structural maps and recall separately. |

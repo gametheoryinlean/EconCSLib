@@ -95,6 +95,18 @@ theorem unevenGame_at_depth :
   rw [expectedPayoffAtFuel_eq_expectedPayoff occurrencePolicy le_rfl]
   exact unevenGame_total_payoff
 
+/-- Execute three compiled transitions. Retaining the occurrence path
+`[2, 0]` gives the negative payoff on the last branch. Losing that path
+would change the expectation to `7 / 2`. -/
+theorem unevenGame_compiled_payoff :
+    ((toExtensiveGame unevenGame).toArena.stochasticHistoryLawFrom
+        (ExtensiveGame.ObservedChanceGame.BehavioralProfile.toHistoryPolicy
+          (toObservedChanceGame unevenGame)
+          (policyToBehavioralProfile unevenGame occurrencePolicy))
+        ⟨unevenGame, Arena.History.nil⟩ 3).expectRat
+          (fun history => (toExtensiveGame unevenGame).payoff history.1 ()) = 5 / 2 := by
+  decide +kernel
+
 end TotalEvaluationRegression
 
 /-- Each occurrence has probability one half under `fairCoinLaw`. -/

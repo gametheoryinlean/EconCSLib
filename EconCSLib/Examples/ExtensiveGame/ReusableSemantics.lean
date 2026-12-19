@@ -122,6 +122,25 @@ noncomputable def observedMeasureSemantics
     G.toControlledObservedGame.ContinuationSemantics :=
   controlledMeasureSemantics G.toControlledObservedGame
 
+/-- The evaluator puts unit mass on zero for every profile and horizon. -/
+theorem controlledMeasureSemantics_mass_zero
+    {N : Type*} (G : ExtensiveGame.ControlledObservedGame N)
+    (horizon : WithTop ℕ) (root : G.base.History)
+    (profile : (controlledMeasureSemantics G).Profile) :
+    let μ : Measure ℝ := (controlledMeasureSemantics G).evaluate horizon root profile
+    μ {0} = 1 := by
+  change Measure.dirac (0 : ℝ) {0} = 1
+  simp
+
+/-- The payoff-aware adapter preserves the same point mass. -/
+theorem observedMeasureSemantics_mass_zero
+    {N U : Type*} (G : ExtensiveGame.ObservedGame N U)
+    (horizon : WithTop ℕ) (root : G.toControlledObservedGame.base.History)
+    (profile : (observedMeasureSemantics G).Profile) :
+    let μ : Measure ℝ := (observedMeasureSemantics G).evaluate horizon root profile
+    μ {0} = 1 :=
+  controlledMeasureSemantics_mass_zero G.toControlledObservedGame horizon root profile
+
 /-- Reattaching state payoffs of unrelated codomain types does not change the
 generic continuation semantics.
 

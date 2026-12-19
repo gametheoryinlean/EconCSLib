@@ -33,11 +33,11 @@ example {G : ExtensiveGame.ObservedGame Unit ℝ}
     [MeasurableKernelPresentation.KernelBehavioralProfile.ConditionalContinuation profile]
     [StandardBorelSpace (ℕ → model.toArena.PathEvent)]
     [Nonempty (ℕ → model.toArena.PathEvent)]
-    (initialHistory root : CompleteHistory G)
-    (hpositive : profile.canonicalContinuationPrefixMass initialHistory root ≠ 0) :
+    (root : CompleteHistory G)
+    (hpositive : profile.canonicalContinuationPrefixMass root ≠ 0) :
     Measure (ℕ → model.toArena.PathEvent) := by
-  fail_if_success exact profile.conditionalContinuationEventPathMeasure initialHistory root
-  exact profile.conditionalContinuationEventPathMeasure initialHistory root hpositive
+  fail_if_success exact profile.conditionalContinuationEventPathMeasure root
+  exact profile.conditionalContinuationEventPathMeasure root hpositive
 
 -- Former names, private helpers and deferred interfaces must stay unpublished.
 run_cmd do

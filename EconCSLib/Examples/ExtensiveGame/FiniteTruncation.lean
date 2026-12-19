@@ -29,8 +29,10 @@ time is required. Tolerance zero remains confined to the budgeted interface.
 Numerical operations use exact rational arithmetic, complete histories, and
 the existing finite executor; the integrals occur only in proofs.
 
-The algorithms require no ambient enumeration or countability. The automatic
-path-legality and integral-correctness theorems use countable discrete complete
+The budgeted algorithm requires no ambient enumeration or countability.
+The unbudgeted wrappers assume countable histories for the existence proof.
+This hypothesis is erased at runtime. The automatic path-legality and
+integral-correctness theorems use countable discrete complete
 histories to make the varying history relation measurable. Their process
 premise is almost-sure terminal reachability, proved in the repeat-or-stop
 regression from its geometric unfinished mass. The pointwise inequality and
@@ -443,15 +445,15 @@ theorem exists_radius_le [Countable (A.HistoryFrom start)]
   exact ⟨horizon, NNRat.cast_le.mp hh.le⟩
 
 /-- Execute exact rational tests at horizons `0, 1, ...` until the first
-acceptable radius. Almost-sure reachability proves termination in `Prop`;
-`Nat.find` performs the search and does not extract a classical witness.
-Countability is proof-only and supplies no runtime encoder. -/
+acceptable radius using the library search. Countability and almost-sure
+reachability supply its erased termination proof. -/
 def leastHorizon [Countable (A.HistoryFrom start)]
     (policy : A.StochasticHistoryPolicy start) (current : A.HistoryFrom start)
     (bound tolerance : ℚ≥0) (hpositive : 0 < tolerance)
     (hreaches : ∀ᵐ path ∂historyPath(A, start, policy, current),
       ∃ time, A.IsTerminal (path time).1) : ℕ :=
-  Nat.find (exists_radius_le policy current bound tolerance hpositive hreaches)
+  policy.leastTruncationHorizon current bound tolerance
+    (exists_radius_le policy current bound tolerance hpositive hreaches)
 
 /-- The executed horizon meets tolerance and every smaller horizon fails. -/
 theorem leastHorizon_spec [Countable (A.HistoryFrom start)]
@@ -462,11 +464,9 @@ theorem leastHorizon_spec [Countable (A.HistoryFrom start)]
     bound * Arena.unfinishedMass policy current
         (leastHorizon policy current bound tolerance hpositive (by exact hreaches)) ≤ tolerance ∧
       ∀ earlier < leastHorizon policy current bound tolerance hpositive (by exact hreaches),
-        tolerance < bound * Arena.unfinishedMass policy current earlier := by
-  unfold leastHorizon
-  exact ⟨Nat.find_spec (exists_radius_le policy current bound tolerance hpositive hreaches),
-    fun _ h => lt_of_not_ge
-      (Nat.find_min (exists_radius_le policy current bound tolerance hpositive hreaches) h)⟩
+        tolerance < bound * Arena.unfinishedMass policy current earlier :=
+  policy.leastTruncationHorizon_spec current bound tolerance
+    (exists_radius_le policy current bound tolerance hpositive hreaches)
 
 /-- Kernel-friendly characterization of the least computed horizon. -/
 theorem leastHorizon_eq_iff [Countable (A.HistoryFrom start)]
@@ -477,7 +477,13 @@ theorem leastHorizon_eq_iff [Countable (A.HistoryFrom start)]
     leastHorizon policy current bound tolerance hpositive (by exact hreaches) = horizon ↔
       bound * Arena.unfinishedMass policy current horizon ≤ tolerance ∧
         ∀ earlier < horizon, tolerance < bound * Arena.unfinishedMass policy current earlier := by
-  simp only [leastHorizon, Nat.find_eq_iff, not_le]
+  have spec := leastHorizon_spec policy current bound tolerance hpositive hreaches
+  constructor
+  · rintro rfl
+    exact spec
+  · rintro ⟨hsmall, hminimal⟩
+    exact Nat.le_antisymm (le_of_not_gt fun h => (spec.2 horizon h).not_ge hsmall)
+      (le_of_not_gt fun h => (hminimal _ h).not_ge spec.1)
 
 /-- Return the least horizon and its existing rational stopped estimate.
 Only finite execution and rational comparison run; analytic assumptions and
@@ -487,8 +493,19 @@ def approximate [Countable (A.HistoryFrom start)]
     (payoff : A.HistoryFrom start → ℚ) (bound tolerance : ℚ≥0) (hpositive : 0 < tolerance)
     (hreaches : ∀ᵐ path ∂historyPath(A, start, policy, current),
       ∃ time, A.IsTerminal (path time).1) : ℕ × ℚ × ℚ≥0 :=
-  let horizon := leastHorizon policy current bound tolerance hpositive (by exact hreaches)
-  (horizon, estimate policy current payoff bound horizon)
+  policy.approximateAtLeastHorizon current payoff bound tolerance
+    (exists_radius_le policy current bound tolerance hpositive hreaches)
+
+/-- The production approximation returns exactly the estimate at the least horizon. -/
+theorem approximate_eq [Countable (A.HistoryFrom start)]
+    (policy : A.StochasticHistoryPolicy start) (current : A.HistoryFrom start)
+    (payoff : A.HistoryFrom start → ℚ) (bound tolerance : ℚ≥0) (hpositive : 0 < tolerance)
+    (hreaches : ∀ᵐ path ∂historyPath(A, start, policy, current),
+      ∃ time, A.IsTerminal (path time).1) :
+    approximate policy current payoff bound tolerance hpositive (by exact hreaches) =
+      let horizon := leastHorizon policy current bound tolerance hpositive (by exact hreaches)
+      (horizon, estimate policy current payoff bound horizon) :=
+  rfl
 
 /-- The old bounded search finds exactly the same least horizon when its
 candidate budget includes it, and returns `none` for every smaller budget. -/
@@ -528,7 +545,7 @@ theorem search_eq_approximate [Countable (A.HistoryFrom start)]
   change (searchHorizon policy current bound tolerance budget).map
     (fun n => (n, estimate policy current payoff bound n)) = _
   rw [searchHorizon_eq_leastHorizon policy current bound tolerance hpositive hreaches]
-  simp only [approximate]
+  simp only [approximate_eq]
   rw [apply_ite (Option.map _)]
   rfl
 
@@ -806,7 +823,7 @@ proof uses exact rational comparisons and the center reduces in the kernel. -/
 theorem approximation_retained :
     approximate fairHistoryPolicy (activeHistory 5) payoff 1 (1 / 8)
       (by norm_num) (ae_reaches 5) = (3, 7 / 8, 1 / 8) := by
-  erw [approximate, least_horizon]
+  erw [approximate_eq, least_horizon]
   decide +kernel
 
 /-- The new correctness entry point certifies the actual eventual integral,
@@ -858,7 +875,7 @@ theorem approximation_terminal :
     constructor
     · decide +kernel
     · exact fun _ h => (Nat.not_lt_zero _ h).elim
-  erw [approximate, h]
+  erw [approximate_eq, h]
   decide +kernel
 
 /-- Negative and zero reward variants preserve the same arena and observed
@@ -893,7 +910,7 @@ the same least horizon; unfinished payoff is still zero. -/
 theorem approximation_negative :
     approximate fairHistoryPolicy (activeHistory 5) (fun _ => -1) 1 (1 / 8)
       (by norm_num) (ae_reaches 5) = (3, -7 / 8, 1 / 8) := by
-  erw [approximate, least_horizon]
+  erw [approximate_eq, least_horizon]
   decide +kernel
 
 /-- The signed result approximates the negative variant's original eventual
@@ -918,7 +935,7 @@ theorem approximation_zero :
       (by norm_num) (ae_reaches 5) = 0 := by
     erw [leastHorizon_eq_iff]
     simp
-  erw [approximate, h]
+  erw [approximate_eq, h]
   decide +kernel
 
 /-- The zero-radius result really certifies the original zero-reward
@@ -976,8 +993,8 @@ theorem approximation_absolute_time :
     · intro earlier hearlier
       interval_cases earlier <;> decide +kernel
   constructor
-  · erw [approximate, htwo]; decide +kernel
-  · erw [approximate, hzero]; decide +kernel
+  · erw [approximate_eq, htwo]; decide +kernel
+  · erw [approximate_eq, hzero]; decide +kernel
 
 /-- Zero tolerance keeps the old API: an active geometric process misses
 every finite budget, while an already terminal history succeeds at zero. -/

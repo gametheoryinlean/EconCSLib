@@ -22,6 +22,11 @@ example := @MeasurableKernelPresentation.KernelBehavioralProfile.IsFreshRestartS
 run_cmd do
   let env ← Lean.getEnv
   for name in [
-      `GameTree.Kuhn_exists_occurrencePureSPE] do
+      `GameTree.Kuhn_exists_occurrencePureSPE,
+      `GameTree.toOccurrenceObservedGame,
+      `StochasticGameTree.toObservedChanceGame,
+      `FiniteImperfectGame.ObservedChanceCompiler.toObservedChanceGame,
+      `ExtensiveGame.FOSG.Sequentialization.observedChanceGame,
+      `ExtensiveGame.FOSG.Sequentialization.weakSerialization] do
     if env.contains name then
       throwError "Unexpected import of {name}"
