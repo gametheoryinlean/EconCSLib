@@ -142,10 +142,20 @@ def signature (name : Name) : CommandElabM Json := do
     | .thmInfo _ => "theorem"
     | .opaqueInfo _ => "opaque"
     | _ => "other"
+  -- Lean can renumber generated universes when unrelated imports change.
+  -- Rename them in binder order. Keep explicit and mixed parameter lists
+  -- unchanged and preserve every universe occurrence in the type.
+  let autoLevels := info.levelParams.all fun u =>
+    let s := u.toString
+    s.startsWith "u_" && (s.drop 2).toString.toNat?.isSome
+  let params := if autoLevels then
+    (List.range info.levelParams.length).map fun i => Name.mkSimple s!"u_{i+1}"
+    else info.levelParams
+  let ty := info.type.instantiateLevelParams info.levelParams (params.map mkLevelParam)
   return Json.mkObj [
     ("owner", toJson (toString env.header.modules[idx]!.module)),
     ("kind", toJson kind), ("attributes", toJson attrs),
-    ("universes", toJson (info.levelParams.map toString)), ("type", toJson (render info.type))]
+    ("universes", toJson (params.map toString)), ("type", toJson (render ty))]
 
 /-- Write one record for each requested name, only after proof checks pass. -/
 def audit (modules required names : List Name) (strict := false) : CommandElabM Unit := do

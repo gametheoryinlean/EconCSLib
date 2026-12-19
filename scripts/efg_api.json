@@ -172,12 +172,12 @@
     ],
     "kind": "theorem",
     "owner": "EconCSLib.GameTheory.ExtensiveGame.Subgame",
-    "type": "(forall {U} : Type.{u_2}, (forall {iota} : Type.{u_3}, (forall G : ((ExtensiveGame.{u_3, u_2, u_4, u_5} #0) #1), (forall s : (Arena.State.{u_4, u_5} ((ControlledGame.toArena.{u_3, u_5, u_4} #1) (((ExtensiveGame.toControlledGame.{u_3, u_2, u_4, u_5} #1) #2) #0))), (((Eq.{succ u_4} (Arena.State.{u_4, u_5} ((ControlledGame.toArena.{u_3, u_5, u_4} #2) (((ExtensiveGame.toControlledGame.{u_3, u_2, u_4, u_5} #2) #3) ((((ExtensiveGame.subgameAt.{u_3, u_2, u_4, u_5} #2) #3) #1) #0))))) ((ControlledGame.init.{u_3, u_5, u_4} #2) (((ExtensiveGame.toControlledGame.{u_3, u_2, u_4, u_5} #2) #3) ((((ExtensiveGame.subgameAt.{u_3, u_2, u_4, u_5} #2) #3) #1) #0)))) #0)))))",
+    "type": "(forall {U} : Type.{u_1}, (forall {iota} : Type.{u_2}, (forall G : ((ExtensiveGame.{u_2, u_1, u_3, u_4} #0) #1), (forall s : (Arena.State.{u_3, u_4} ((ControlledGame.toArena.{u_2, u_4, u_3} #1) (((ExtensiveGame.toControlledGame.{u_2, u_1, u_3, u_4} #1) #2) #0))), (((Eq.{succ u_3} (Arena.State.{u_3, u_4} ((ControlledGame.toArena.{u_2, u_4, u_3} #2) (((ExtensiveGame.toControlledGame.{u_2, u_1, u_3, u_4} #2) #3) ((((ExtensiveGame.subgameAt.{u_2, u_1, u_3, u_4} #2) #3) #1) #0))))) ((ControlledGame.init.{u_2, u_4, u_3} #2) (((ExtensiveGame.toControlledGame.{u_2, u_1, u_3, u_4} #2) #3) ((((ExtensiveGame.subgameAt.{u_2, u_1, u_3, u_4} #2) #3) #1) #0)))) #0)))))",
     "universes": [
+      "u_1",
       "u_2",
       "u_3",
-      "u_4",
-      "u_5"
+      "u_4"
     ]
   },
   "FiniteConditionalContinuation.expectRat": {
@@ -615,10 +615,10 @@
     "attributes": [],
     "kind": "def [semireducible]",
     "owner": "EconCSLib.GameTheory.ExtensiveGame.GameTreePositional",
-    "type": "(forall N : Type.{u_3}, (forall U : Type.{u_4}, Type.{max u_3 u_4}))",
+    "type": "(forall N : Type.{u_1}, (forall U : Type.{u_2}, Type.{max u_1 u_2}))",
     "universes": [
-      "u_3",
-      "u_4"
+      "u_1",
+      "u_2"
     ]
   },
   "GameTree.value": {
@@ -851,10 +851,10 @@
     "attributes": [],
     "kind": "def [semireducible]",
     "owner": "EconCSLib.GameTheory.ExtensiveGame.StochasticGameTree",
-    "type": "(forall N : Type.{u_3}, (forall K : Type.{u_4}, Type.{max u_3 u_4}))",
+    "type": "(forall N : Type.{u_1}, (forall K : Type.{u_2}, Type.{max u_1 u_2}))",
     "universes": [
-      "u_3",
-      "u_4"
+      "u_1",
+      "u_2"
     ]
   },
   "StochasticGameTree.expectedPayoff": {
