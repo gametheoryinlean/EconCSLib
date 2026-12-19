@@ -47,6 +47,20 @@ private def forbiddenDependency (name : Name) : Bool :=
     (stem.startsWith "set" &&
       [`Lean.Options, `Lean.KVMap, `Lean.Option].any (·.isPrefixOf name))
 
+/-- The merged environment may keep a theorem over a same-named axiom
+from another module. Check every original record before using a name-keyed
+axiom cache. Identical copies of generated declarations are harmless. -/
+private def checkModuleData (env : Environment) (modules : List Name) : IO Unit := do
+  for owner in modules do
+    let some idx := env.getModuleIdx? owner | throw <| IO.userError s!"Missing module {owner}"
+    let data := env.header.moduleData[idx.toNat]!
+    for dep in data.imports do
+      if dep.module == `Mathlib then
+        throw <| IO.userError s!"{owner}: direct import of Mathlib"
+    for info in data.constants do
+      unless env.find? info.name == some info do
+        throw <| IO.userError s!"{owner}: conflicting module-local declaration {info.name}"
+
 private def audit (env : Environment) (modules : List Name) : CoreM Unit := do
   let mut total := 0
   let mut checked := 0
@@ -56,8 +70,8 @@ private def audit (env : Environment) (modules : List Name) : CoreM Unit := do
   for (owner, data) in env.header.moduleNames.zip env.header.moduleData do
     unless modules.contains owner do continue
     let isOpen := (`EconCSLib.OpenProblem).isPrefixOf owner
-    for name in data.constNames do
-      let some info := env.find? name | throwError "Missing declaration {name}"
+    for info in data.constants do
+      let name := info.name
       total := total + 1
       let deps := info.getUsedConstantsAsSet
       let direct := deps.contains `sorryAx
@@ -95,8 +109,7 @@ def main (args : List String) : IO Unit := do
   Lean.initSearchPath (← Lean.findSysroot)
   let imports := modules.toArray.map fun module => ({ module } : Lean.Import)
   let env ← Lean.importModules imports {} (level := .private)
+  checkModuleData env modules
   let env ← initializeAxiomCache env
-  for m in modules do
-    unless env.header.moduleNames.contains m do throw <| IO.userError s!"Missing module {m}"
   let _ ← CoreM.toIO (ctx := { fileName := "", fileMap := default })
     (s := { env }) (audit env modules)

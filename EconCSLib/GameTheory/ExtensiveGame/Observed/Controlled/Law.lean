@@ -541,6 +541,11 @@ comparisons need only preserve the supplied starting history. -/
 def PreservesRoot (R : CrossGameCompletePathLawRealization S T) : Prop :=
   R.mapHistory ⟨G.base.init, Arena.History.nil⟩ = ⟨H.base.init, Arena.History.nil⟩
 
+/-- Compiler certificate for complete paths. Terminality is compared pointwise
+on histories, independently of the path measurability assumptions. -/
+abbrev PreservesRootAndTerminality (R : CrossGameCompletePathLawRealization S T) : Prop :=
+  ControlledObservedGame.PreservesRootAndTerminality (G := G) (H := H) R.mapHistory
+
 /-- Rooted execution commutes with the measurable path map. -/
 theorem pathLaw_map_root (R : CrossGameCompletePathLawRealization S T)
     (h : R.PreservesRoot) (profile : S.Profile) :
