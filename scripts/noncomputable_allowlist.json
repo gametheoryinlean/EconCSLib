@@ -219,7 +219,8 @@
       "declaration": "EconCSLib.Examples.ExtensiveGame.ObservedEventKernelBoundary.blindFalsePolicy",
       "reason": "The blind choice is represented by a deterministic kernel concentrated at the false bundle.",
       "bridge_lemmas": [
-        "EconCSLib.Examples.ExtensiveGame.ObservedEventKernelBoundary.blindFalsePolicy_pullback_compiles_exactly"
+        "EconCSLib.Examples.ExtensiveGame.ObservedEventKernelBoundary.blindFalsePolicy_pullback_compiles_exactly",
+        "EconCSLib.Examples.ExtensiveGame.ObservedEventKernelBoundary.blindFalsePolicy_eq_measure"
       ]
     },
     {
@@ -488,7 +489,8 @@
       "declaration": "MeasurableKernelArena.ActionPolicy.actionStepKernel",
       "reason": "Kernel composition binds a stationary policy's action measure to the arena transition.",
       "bridge_lemmas": [
-        "MeasurableKernelArena.ActionPolicy.actionStepKernel_apply"
+        "MeasurableKernelArena.ActionPolicy.actionStepKernel_apply",
+        "KernelArena.Policy.toMeasurable_actionStepKernel_eq_measure"
       ]
     },
     {

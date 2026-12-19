@@ -23,5 +23,5 @@ coordinate-marginal certificates, almost-sure termination predicates, exact
 bounded unfinished mass, and partial terminal search/payoff operations.
 MeasureTheory is intrinsic to the supplied infinite-path surface even though
 every local action law and bounded path marginal is a `FiniteLaw`. Non-atomic
-`MeasurableKernelArena` execution remains in `Interface.Execution.Analytic`.
+`MeasurableKernelArena` execution remains in `Simulation.Kernel.EventPath`.
 -/

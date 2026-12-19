@@ -10,7 +10,7 @@ public import EconCSLib.GameTheory.ExtensiveGame.Simulation.Kernel.EventPath
 /-!
 # Kernel.ObservedEvent — measurable information policies on event histories
 
-`MeasurableKernelEventPath` lets an action kernel inspect a complete finite
+`Simulation.Kernel.EventPath` lets an action kernel inspect a complete finite
 state/action event prefix. This module factors that dependence through a fixed
 measurable information map. Keeping the information map separate from the
 policy is essential: all policies and deviations for one observed model must
@@ -18,8 +18,9 @@ share the same information partition.
 
 An `EventInformation` supplies a measurable information value at every event
 time. An `EventInformation.ActionPolicy` supplies an action kernel indexed
-only by that value. Compilation by measurable comap produces the raw
-`EventHistoryActionPolicy`, so information-set consistency is structural.
+by the absolute time and that value. Compilation by measurable comap produces
+the raw `EventHistoryActionPolicy`. Within each time slice equal information
+forces equal laws. Distinct times may still use different laws.
 
 Information homomorphisms point from a finer information structure to a
 coarser one. Pulling a coarse policy back along such a map preserves the
@@ -39,9 +40,8 @@ exactly.
 * `EventInformation.full`, `statePrefix`, and `latestState` — the complete
   event, complete state-prefix, and current-state information structures.
 
-This is an analytic operational information layer. It does not yet choose a
-player mover, bridge `ObservedGame`, define payoffs, or assert recall or
-equilibrium properties.
+`Simulation.Kernel.RealizedInformation` adds abstract actions for histories
+whose concrete legal action fibers differ.
 -/
 
 @[expose] public section

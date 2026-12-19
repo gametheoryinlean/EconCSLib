@@ -47,6 +47,7 @@ classically; it is not an executable terminal classifier.
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory
+open scoped FiniteLaw.MeasureNotation
 
 universe uS uA
 
@@ -338,6 +339,18 @@ theorem Policy.toMeasurable_stepKernel_apply_nonterminal
     (fun sa => A.next sa.1 sa.2) Measurable.of_discrete
   rw [FiniteLaw.bind_map] at h
   exact h
+
+/-- Before absorption, the action-step kernel of a finite policy has exactly
+the executable one-step law on a live state. -/
+theorem Policy.toMeasurable_actionStepKernel_eq_measure
+    {A : KernelArena} (policy : A.Policy) (state : A.State)
+    (live : ¬ IsEmpty (A.Action state)) :
+    letI : MeasurableSpace A.State := ⊤
+    policy.toMeasurable.actionStepKernel state =
+      μ[(A.stepLaw policy state live).atoms] := by
+  have h := policy.toMeasurable_stepKernel_apply_nonterminal state live
+  exact (MeasurableKernelArena.ActionPolicy.stepKernel_apply_nonterminal
+    policy.toMeasurable A.toMeasurable_measurableSet_terminalSet state live).symm.trans h
 
 /-- The embedded analytic execution absorbs a discrete terminal state with
 exactly the same Dirac law used by the stopped finite-law execution. -/

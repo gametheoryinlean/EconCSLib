@@ -37,9 +37,9 @@ state-Markov constructions.
 * `ActionPolicy.toHistoryActionPolicy_pathMeasure` — a stationary policy's new
   path law is exactly the previously audited path law.
 
-The recorded history currently consists of states. This module does not yet
-construct a joint state/action path or impose observed information-set
-consistency.
+These prefixes record states. `Simulation.Kernel.EventPath` additionally
+records incoming actions, and `Simulation.Kernel.ObservedEvent` factors
+action selection through a measurable statistic at each time.
 -/
 
 @[expose] public section
