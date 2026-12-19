@@ -80,6 +80,11 @@ def discreteArena : KernelArena where
 noncomputable abbrev arena : MeasurableKernelArena :=
   discreteArena.toMeasurable
 
+/-- The transition kernel realizes the executable Boolean transition table. -/
+theorem transition_eq_dirac_nodeNext (state : Node) (action : nodeAction state) :
+    arena.transition ⟨state, action⟩ = @Measure.dirac Node ⊤ (nodeNext state action) :=
+  @FiniteLaw.measure_pure Node ⊤ (nodeNext state action)
+
 /-- Every legal dependent action bundle comes from one of the two Boolean
 decision fibers. -/
 def decodeActionBundle :
@@ -294,6 +299,7 @@ theorem latestEventState_absoluteSecondPrefix :
 
 /-! ### Executable prefix laws for the same policy -/
 
+/-- The root and second state admit Boolean actions. Both outcomes are terminal. -/
 local instance terminalDecision (s : discreteArena.State) :
     Decidable (IsEmpty (discreteArena.Action s)) := by
   cases s
@@ -369,6 +375,20 @@ example :
     endpoints 2 (finitePolicy.absolutePrefixLawFrom 1 finiteSecondPrefix 2) =
       [(.terminalTrue, 1)] ∧
     endpoints 2 (finitePolicy.splicedFreshAbsolutePrefixLawFrom 1 finiteSecondPrefix 2) =
+      [(.terminalFalse, 1)] := by decide +kernel
+
+-- Even at horizon zero, normalization replaces the incoming root action.
+example :
+    (finitePolicy.tailPrefixLawFrom 1 finiteSecondPrefix 0).eventMass
+        (fun history => (history 0).action.isLeft) = 0 ∧
+    (finitePolicy.normalizedTailPrefixLawFrom 1 finiteSecondPrefix 0).eventMass
+        (fun history => (history 0).action.isLeft) = 1 := by decide +kernel
+
+-- Clearing the incoming action after execution preserves the absolute choice.
+example :
+    endpoints 1 (finitePolicy.normalizedTailPrefixLawFrom 1 finiteSecondPrefix 1) =
+      [(.terminalTrue, 1)] ∧
+    endpoints 1 (finitePolicy.freshPrefixLaw .second 1) =
       [(.terminalFalse, 1)] := by decide +kernel
 
 /-- The fresh second-state prefix is canonically rooted at the latest state

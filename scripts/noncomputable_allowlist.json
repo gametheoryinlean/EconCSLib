@@ -351,7 +351,7 @@
       "declaration": "Examples.MeasurableKernelFreshRestartClockBoundary.arena",
       "reason": "The four-state transition table is lifted to weighted Dirac kernels to compare fresh and absolute time.",
       "bridge_lemmas": [
-        "Examples.MeasurableKernelFreshRestartClockBoundary.freshSecondPrefix_rooted_at_absoluteSecondState"
+        "Examples.MeasurableKernelFreshRestartClockBoundary.transition_eq_dirac_nodeNext"
       ]
     },
     {
@@ -380,7 +380,7 @@
       "declaration": "Examples.MeasurableKernelRestartInformationRebaseBoundary.arena",
       "reason": "The single-state rebasing example lifts finite transitions to a measurable kernel.",
       "bridge_lemmas": [
-        "Examples.MeasurableKernelRestartInformationRebaseBoundary.stationaryCompiledPolicy_freshRestartRootedActionKernelCompatible"
+        "Examples.MeasurableKernelRestartInformationRebaseBoundary.transition_eq_dirac_unit"
       ]
     },
     {
