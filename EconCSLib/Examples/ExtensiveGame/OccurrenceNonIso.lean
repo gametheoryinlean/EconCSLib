@@ -482,4 +482,42 @@ theorem endpointOccurrenceRefinement_exists :
         (toOccurrenceObservedGame root)) :=
   ⟨endpointInformationRefinement root⟩
 
+/-! ### Equal siblings
+
+The two positions below have the same parent. The occurrence compiler tracks
+histories of structural actions, so it identifies these siblings. The
+positional strategy can still distinguish the two index paths.
+-/
+
+/-- The two children are literally the same tree. -/
+def twins : GameTree Player ℤ := .Node 1 repeated [repeated]
+
+/-- Choose the first or second copy by its list index. -/
+def twinAction (i : Fin 2) : (toExtensiveGame twins).Action twins :=
+  ⟨[repeated, repeated].get i, List.get_mem _ _⟩
+
+example : twinAction 0 = twinAction 1 := rfl
+
+/-- Following either copy produces a single typed history. -/
+def twinHistory (i : Fin 2) : (toExtensiveGame twins).toArena.HistoryFrom twins :=
+  ⟨_, Arena.History.nil.snoc (twinAction i)⟩
+
+example : twinHistory 0 = twinHistory 1 := rfl
+
+-- Every occurrence profile observes one decision coordinate after either move.
+example (σ : (toOccurrenceObservedGame twins).PureProfile) :
+    σ.actionAt (toOccurrenceObservedGame twins) (twinHistory 0) 0 rfl repeated_decision =
+      σ.actionAt (toOccurrenceObservedGame twins) (twinHistory 1) 0 rfl repeated_decision := rfl
+
+/-- Select the last child only after the second copy of the repeated subtree. -/
+def splitTwins : PositionalStrategy Player ℤ :=
+  fun path _ _ tail => if path = [1] then Fin.last tail.length else 0
+
+example : subtreeAt twins [0] = some repeated ∧ subtreeAt twins [1] = some repeated :=
+  ⟨rfl, rfl⟩
+
+example : positionalOutcome splitTwins [0] repeated 0 = 0 ∧
+    positionalOutcome splitTwins [1] repeated 0 = 1 := by
+  simp [repeated, positionalOutcome_Node, splitTwins, leafPayoff, alternativePayoff]
+
 end Examples.OccurrenceNonIso

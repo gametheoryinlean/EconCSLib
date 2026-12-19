@@ -5,6 +5,7 @@ Authors: EconCSLib contributors
 -/
 module
 
+public import EconCSLib.GameTheory.GameForm.Basic
 public import EconCSLib.GameTheory.ExtensiveGame.Observed.Morphism.Operational
 
 /-!

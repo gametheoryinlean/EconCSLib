@@ -38,6 +38,7 @@ public import EconCSLib.Examples.ExtensiveGame.PrunedConditionalContinuation
 public import EconCSLib.Examples.ExtensiveGame.RandomTermination
 public import EconCSLib.Examples.ExtensiveGame.RecallImportBoundary
 public import EconCSLib.Examples.ExtensiveGame.RootScopedKuhn
+public import EconCSLib.Examples.ExtensiveGame.StochasticCompiler
 public import EconCSLib.Examples.ExtensiveGame.StructuralCoreImportBoundary
 public import EconCSLib.Examples.ExtensiveGame.SubgameImportBoundary
 public import EconCSLib.Examples.ExtensiveGame.TerminalMoverIgnored
