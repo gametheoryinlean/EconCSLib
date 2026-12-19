@@ -506,11 +506,13 @@ noncomputable def measurableHistoryModel :
     intro historyAction
     rw [Kernel.deterministic_apply]
   terminalSet_measurable := terminalSet_measurable
-  singleton_measurable := singleton_measurable
 
 /-- The arena represented by the Borel history model. -/
 noncomputable abbrev AnalyticArena :=
   measurableHistoryModel.toArena
+
+local instance : MeasurableSingletonClass AnalyticArena.State where
+  measurableSet_singleton := singleton_measurable
 
 /-- Complete histories are genuinely uncountable. -/
 theorem history_not_countable :

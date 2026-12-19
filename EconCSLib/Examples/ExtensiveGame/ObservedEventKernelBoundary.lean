@@ -30,6 +30,7 @@ or equilibrium.
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory
+open scoped FiniteLaw.MeasureNotation
 
 namespace EconCSLib.Examples.ExtensiveGame.ObservedEventKernelBoundary
 
@@ -107,6 +108,14 @@ noncomputable def blindFalsePolicy :
       eventArena.measurableSet_actionFiber _
     apply (ae_dirac_iff hfiber).2
     simp [hstate]
+
+/-- The blind kernel interprets the exact finite action law concentrated
+at the false bundle, at every clock value. -/
+theorem blindFalsePolicy_eq_measure (time : ℕ) (info : blindInformation.Information time) :
+    blindFalsePolicy.kernel time info =
+      μ[(FiniteLaw.pure (⟨(), false⟩ : eventArena.ActionBundle)).atoms] := by
+  rw [FiniteLaw.measure_pure]
+  exact Kernel.deterministic_apply measurable_const info
 
 /-- Pulling the concrete blind policy back to full information does not alter
 its compiled raw event policy. -/

@@ -36,7 +36,7 @@ class LeanAuditTests(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         cls.addClassCleanup(folder.cleanup)
         root = Path(folder.name)
-        env = dict(os.environ, LEAN_PATH=str(root))
+        cls.env = dict(os.environ, LEAN_PATH=str(root))
 
         # Compile real oleans under the repository's pinned toolchain. Neither
         # the library sources nor the Lake cache is changed by these tests.
@@ -64,13 +64,19 @@ theorem untagged (x : Nat) : publicFn x = x := rfl
             "FixtureB": """import FixtureA
 def movedFn (x : Nat) := x
 """,
+            "Witness": "theorem auditProbe : True := True.intro\n",
+            "External": "theorem auditProbe : True := True.intro\n",
+            "HiddenAxiom": "axiom auditProbe : True\n",
+            "ChangedProof": "theorem auditProbe : True := id True.intro\n",
+            "Client": "import Witness\ndef clientValue : Nat := 7\n",
+            "Facade": "import Client\n",
         }
         for module, source in fixtures.items():
             path = root / f"{module}.lean"
             path.write_text(source, encoding="utf-8")
             result = subprocess.run(
                 ["lean", "-R", str(root), "-o", str(path.with_suffix(".olean")), str(path)],
-                cwd=audit.ROOT, env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+                cwd=audit.ROOT, env=cls.env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
             if result.returncode:
                 raise AssertionError(result.stdout)
 
@@ -94,7 +100,7 @@ run_cmd do
     let sig ← EfgAudit.signature name
     liftIO <| IO.println s!"RECORD\\t{name}\\t{sig.compress}"
 """
-        result = subprocess.run(["lean", "--stdin"], input=query, cwd=audit.ROOT, env=env,
+        result = subprocess.run(["lean", "--stdin"], input=query, cwd=audit.ROOT, env=cls.env,
                                 text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         cls.log = result.stdout
         if not result.returncode:
@@ -111,10 +117,10 @@ run_cmd do
                 "FixtureB imports FixtureA", "Noncomputable finite-law declaration: badData",
                 "Unsafe or partial declaration: badUnsafe",
                 "Forbidden axiom dependency: indirectAxiom uses badAxiom",
-                "Unsafe or partial declaration: badPartial",
+                "Unsafe or partial declaration: badPartial._unsafe_rec",
                 "Missing API declaration deletedFn"):
             with self.subTest(diagnostic=diagnostic):
-                self.assertIn(diagnostic, self.log)
+                self.assertIn(diagnostic, [s.split("error: ", 1)[-1] for s in self.log.splitlines()])
         self.assertEqual(self.log.count("error:"), 7, self.log)
 
     def test_contract_differences(self):
@@ -134,3 +140,43 @@ run_cmd do
         self.assertIn("instance 220", records["instT"]["attributes"])
         self.assertTrue(records["tagged"]["attributes"])
         self.assertFalse(records["untagged"]["attributes"])
+
+    def run_audit(self, imports, body, diagnostic=None):
+        source = "".join(f"import {m}\n" for m in imports) + audit.DRIVER.read_text() + body
+        result = subprocess.run(["lean", "--stdin"], input=source, cwd=audit.ROOT, env=self.env,
+                                text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        if diagnostic is None:
+            self.assertEqual(result.returncode, 0, result.stdout)
+            self.assertIn("EFG_OK\t", result.stdout)
+        else:
+            self.assertNotEqual(result.returncode, 0, result.stdout)
+            errors = [line.split("error: ", 1)[-1] for line in result.stdout.splitlines()
+                      if "error:" in line]
+            self.assertEqual(errors, [diagnostic], result.stdout)
+
+    def test_transitive_boundary_and_full_replay(self):
+        self.run_audit(["Facade"], """
+run_cmd do
+  EfgAudit.checkBoundary `Facade [] [`Witness]
+  EfgAudit.audit [`Facade, `Client, `Witness] [`Client, `Witness] [`clientValue] (strict := true)
+""")
+        self.run_audit(["Facade"], "\nrun_cmd EfgAudit.checkBoundary `Facade [`Witness]\n",
+                       "Facade imports Witness")
+        self.run_audit(["Facade", "External"],
+                       "\nrun_cmd EfgAudit.checkBoundary `Facade [] [`External]\n",
+                       "Facade no longer imports External")
+
+    def test_module_local_duplicates(self):
+        for module, error in [
+                ("HiddenAxiom", "Axiom declaration: HiddenAxiom defines auditProbe"),
+                ("ChangedProof", "Conflicting module-local declaration: auditProbe")]:
+            with self.subTest(module=module):
+                self.run_audit(["Witness", module],
+                               f"\nrun_cmd EfgAudit.audit [`Witness, `{module}] [] []\n", error)
+
+    def test_replay_collisions(self):
+        query = "\nrun_cmd EfgAudit.audit [`Witness] [`Witness] [`auditProbe]"
+        self.run_audit(["Witness", "External"], query + "\n")
+        self.run_audit(["Witness", "External"], query + " (strict := true)\n",
+                       "Replay base already contains auditProbe")
+        self.run_audit(["Client"], query + "\n", "Replay base already imports Witness")

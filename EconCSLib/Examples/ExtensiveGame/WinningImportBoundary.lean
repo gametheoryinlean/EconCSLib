@@ -30,6 +30,9 @@ open ExtensiveGame.ControlledObservedGame in
 example := @WellFoundedTwoPlayerHypotheses.isTwoPlayerDetermined
 example := @Arena.WinningConditionFrom.PrefixDecision
 example := @ExtensiveGame.ObservedGame.HasPathwiseWinningStrategy
+example := @ExtensiveGame.ObservedGame.hasPathwiseWinningStrategy_iff_toControlled
+example := @ExtensiveGame.ObservedGame.hasSomePathwiseWinningStrategy_iff_toControlled
+example := @ExtensiveGame.ObservedGame.isTwoPlayerDetermined_iff_toControlled
 example := @ExtensiveGame.ObservedGame.HasPureProfileExtension
 example := @ExtensiveGame.ObservedGame.HasStrategicWinningStrategy
 example := @ExtensiveGame.ObservedGame.EveryCompatiblePlayRealizableByPureProfile
@@ -106,9 +109,7 @@ theorem terminalHypotheses :
 /-- Decide termination immediately, return player zero and enumerate no actions. -/
 def terminalData :
     terminalGame.BackwardInductionData terminalWinningCondition where
-  terminalDecidable := fun state => by
-    cases state
-    exact isTrue terminal_isTerminal
+  terminalDecidable _ := isTrue terminal_isTerminal
   terminalWinner := fun _ _ => 0
   terminalWinner_mem := by
     intro _ _
@@ -140,9 +141,9 @@ run_cmd do
       `ExtensiveGame.ObservedGame.not_both_haveWinningStrategy] do
     if env.contains reserved then
       throwError "Unexpected public name {reserved}"
-  -- These declarations exist under broader imports, checked by InterfaceImportWitnesses.
+  -- PreservationImportBoundary and RandomTermination exercise the broader imports.
   for name in [
       `Arena.pathLaw,
-      `MeasurableKernelArena] do
+      `ExtensiveGame.ControlledObservedGame.CompletePathLawSemantics] do
     if env.contains name then
       throwError "Unexpected import of {name}"

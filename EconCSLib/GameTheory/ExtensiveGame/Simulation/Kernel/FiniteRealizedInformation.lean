@@ -25,11 +25,12 @@ callers provide two local representation conditions:
 
 * the analytic abstract kernel is the pushforward, along a measurable
   equivalence of abstract action carriers, of the finite abstract law;
-* the analytic realization kernel at each represented abstract action is the
-  weighted-Dirac interpretation of the corresponding finite concrete law.
+* at each positive atom of this abstract law, the analytic realization kernel
+  is the weighted-Dirac interpretation of the finite concrete law. Off-support
+  actions, including mismatched tags, may have zero realization kernels.
 
 From these local conditions, `FiniteLaw.measure_map` and
-`FiniteLaw.measure_bind` derive equality of the compiled kernels. This file
+`FiniteLaw.measure_bind_of_positive` derive equality of the compiled kernels. This file
 introduces only correspondence theorems, with no new analytic data owner.
 
 ## Main results
@@ -50,10 +51,7 @@ namespace KernelArena
 
 universe uI uC uD
 
-local notation "μ[" atoms "]" =>
-  List.foldr (fun (atom : _ × ℚ≥0) rest =>
-    ((Prod.snd atom : ℚ≥0) : ENNReal) •
-      Measure.dirac (Prod.fst atom) + rest) 0 atoms
+open scoped FiniteLaw.MeasureNotation
 
 local macro "μᵇ[" arena:term "|" atoms:term "]" : term =>
   `(List.foldr (fun (atom : _ × ℚ≥0) rest =>
@@ -109,6 +107,8 @@ theorem realizedKernel_eq_measure_realizedBundleLaw
         (history : A.toMeasurable.EventPrefix time)
         (hactive : ¬ IsEmpty (A.Action (EventPrefix.ofAnalytic history).latestState))
         (abstractAction : realization.AbstractAction time),
+        (policy.abstractLawAt time (EventPrefix.ofAnalytic history) hactive).HasPositiveAtom
+            abstractAction →
         analyticRealization.kernel time
             (history, abstractActionEquiv time abstractAction) =
           μᵇ[A|((realization.realizationLaw time
@@ -145,28 +145,13 @@ theorem realizedKernel_eq_measure_realizedBundleLaw
         FiniteLaw A.ActionBundle :=
     fun abstractAction =>
       concreteLaw ((abstractActionEquiv time).symm abstractAction)
-  have hrealization (abstractAction :
-      analyticRealization.AbstractAction time) :
-      analyticRealization.kernel time (history, abstractAction) =
-        μᵇ[A|(analyticConcreteLaw abstractAction).atoms] := by
-    have h := realizationKernel_eq time history hfiniteNonterminal
-      ((abstractActionEquiv time).symm abstractAction)
-    simpa only [MeasurableEquiv.apply_symm_apply,
-      analyticConcreteLaw, concreteLaw, finiteHistory] using! h
-  have hrealizationFunction :
-      (fun abstractAction : analyticRealization.AbstractAction time =>
-        analyticRealization.kernel time (history, abstractAction)) =
-      (fun abstractAction =>
-        μᵇ[A|(analyticConcreteLaw abstractAction).atoms]) := by
-    funext abstractAction
-    exact hrealization abstractAction
-  have hconcreteMeasurable :
-      Measurable fun abstractAction :
-          analyticRealization.AbstractAction time =>
-        μᵇ[A|(analyticConcreteLaw abstractAction).atoms] := by
-    rw [← hrealizationFunction]
-    exact
-      (Kernel.sectR (analyticRealization.kernel time) history).measurable
+  have hrealization (action : analyticRealization.AbstractAction time)
+      (hpos : (abstractLaw.map (abstractActionEquiv time)).HasPositiveAtom action) :
+      analyticRealization.kernel time (history, action) =
+        μᵇ[A|(analyticConcreteLaw action).atoms] := by
+    obtain ⟨source, hs, rfl⟩ := (FiniteLaw.hasPositiveAtom_map_iff _ _ _).mp hpos
+    simpa only [MeasurableEquiv.symm_apply_apply, analyticConcreteLaw, concreteLaw,
+      finiteHistory] using! realizationKernel_eq time history hfiniteNonterminal source hs
   have hfiniteComposition :
       (abstractLaw.map (abstractActionEquiv time)).bind
           analyticConcreteLaw =
@@ -184,9 +169,9 @@ theorem realizedKernel_eq_measure_realizedBundleLaw
   rw [habstract]
   rw [FiniteLaw.measure_map abstractLaw (abstractActionEquiv time)
     (abstractActionEquiv time).measurable]
-  rw [hrealizationFunction]
-  refine Eq.trans (FiniteLaw.measure_bind (abstractLaw.map (abstractActionEquiv time))
-    analyticConcreteLaw hconcreteMeasurable) ?_
+  refine Eq.trans (FiniteLaw.measure_bind_of_positive (abstractLaw.map (abstractActionEquiv time))
+    analyticConcreteLaw (fun action => analyticRealization.kernel time (history, action))
+    (Kernel.sectR (analyticRealization.kernel time) history).measurable hrealization) ?_
   rw [hfiniteComposition, policy.realizedBundleLaw_eq_bind_map]
   rfl
 
@@ -229,6 +214,8 @@ theorem toEventHistoryPolicy_analyticallyRealizedBy
         (history : A.toMeasurable.EventPrefix time)
         (hactive : ¬ IsEmpty (A.Action (EventPrefix.ofAnalytic history).latestState))
         (abstractAction : realization.AbstractAction time),
+        (policy.abstractLawAt time (EventPrefix.ofAnalytic history) hactive).HasPositiveAtom
+            abstractAction →
         analyticRealization.kernel time
             (history, abstractActionEquiv time abstractAction) =
           μᵇ[A|((realization.realizationLaw time

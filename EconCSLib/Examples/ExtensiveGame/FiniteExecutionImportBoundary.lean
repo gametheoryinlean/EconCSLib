@@ -36,7 +36,7 @@ run_cmd do
 
 @[expose] public section
 
-namespace TerminalRealization
+namespace Examples.ExtensiveGame.FiniteExecutionImportBoundary.TerminalRealization
 
 /-- The single action at false leads to a terminal state at true. -/
 abbrev arena : KernelArena where
@@ -104,4 +104,4 @@ example : profile.finiteActionLaw? 0 (.initial true) = none := by
 example : (profile.finiteActionLaw? 0 (.initial false)).isSome = true := by
   decide +kernel
 
-end TerminalRealization
+end Examples.ExtensiveGame.FiniteExecutionImportBoundary.TerminalRealization

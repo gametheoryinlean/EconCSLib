@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import EconCSLib.GameTheory.ExtensiveGame.Execution.Discrete.ContinuationTruncation
-public import Mathlib.Algebra.Order.Ring.Abs
+public import EconCSLib.Math.Probability.FiniteLaw.Bounds
 
 /-!
 # Comparing stopped payoffs across continuation horizons
@@ -49,37 +49,6 @@ structure StateContinuationPayoff.TerminalAgreement
   stable : ∀ k (h : A.StatePrefix (start + k)),
     IsEmpty (A.Action h.latest) → payoff (k + 1) (h.snoc h.latest) = payoff k h
 
-private theorem abs_expect_le {α : Type*} (law : FiniteLaw α)
-    {value : α → ℚ} {b : ℚ} (h : ∀ x, |value x| ≤ b) :
-    |law.expectRat value| ≤ b := by
-  conv_rhs => rw [← FiniteLaw.expectRat_const law b]
-  unfold FiniteLaw.expectRat
-  induction law.atoms with
-  | nil => simp
-  | cons a l ih =>
-    simp only [List.map_cons, List.sum_cons]
-    refine (abs_add_le _ _).trans (add_le_add ?_ ih)
-    rw [abs_mul, abs_of_nonneg (NNRat.cast_nonneg _)]
-    exact mul_le_mul_of_nonneg_left (h _) (NNRat.cast_nonneg _)
-
-private theorem stopped_error {α : Type*} (law : FiniteLaw α)
-    (terminal : α → Prop) [DecidablePred terminal] (payoff value : α → ℚ)
-    (bound : ℚ≥0) (h : ∀ x, |value x| ≤ (bound : ℚ))
-    (agree : ∀ x, terminal x → value x = payoff x) :
-    |law.expectRat value - law.expectRat (fun x => if terminal x then payoff x else 0)| ≤
-      (bound : ℚ) * (law.eventMass (fun x => decide (¬ terminal x)) : ℚ) := by
-  unfold FiniteLaw.expectRat FiniteLaw.eventMass
-  induction law.atoms with
-  | nil => simp
-  | cons a l ih =>
-    simp only [List.map_cons, List.sum_cons, NNRat.cast_add, mul_add, add_sub_add_comm]
-    refine (abs_add_le _ _).trans (add_le_add ?_ ih)
-    by_cases ht : terminal a.1
-    · simp [ht, agree _ ht]
-    · simp only [ht, ↓reduceIte, not_false_eq_true, decide_true, mul_zero, sub_zero]
-      rw [abs_mul, abs_of_nonneg (NNRat.cast_nonneg _), mul_comm (bound : ℚ)]
-      exact mul_le_mul_of_nonneg_left (h _) (NNRat.cast_nonneg _)
-
 variable [(s : A.State) → Decidable (IsEmpty (A.Action s))]
 variable {bound : ℚ≥0} {first later : ℕ}
 
@@ -102,13 +71,16 @@ private theorem abs_expected_sub_center
   | base =>
     rw [truncationRadiusFrom, NNRat.cast_mul]
     unfold stoppedCenterFrom stoppedExpectedValueFrom expectedPrefixValueFrom unfinishedMassFrom
-    exact stopped_error (policy.prefixLawFrom start initial first)
-      (fun h => IsEmpty (A.Action h.latestState)) (payoff first) value bound bounded agree
+    apply FiniteLaw.abs_expectRat_sub_le
+    intro h
+    by_cases ht : IsEmpty (A.Action h.latestState)
+    · simp [ht, agree h ht]
+    · simpa [ht] using bounded h
   | succ k _ ih =>
     rw [prefixLawFrom_succ, FiniteLaw.expectRat_bind]
     refine ih _ ?_ ?_
     · intro h
-      exact abs_expect_le _ bounded
+      exact FiniteLaw.abs_expectRat_le _ value bound bounded
     · intro h ht
       rw [stoppedStepLaw_of_terminal _ _ _ ht, FiniteLaw.expectRat_map, FiniteLaw.expectRat_pure]
       exact (agree _ (by simpa using ht)).trans (cert.stable k h ht)

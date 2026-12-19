@@ -496,8 +496,8 @@ theorem behavioralMacroContinuationSimulation_targetRootTotal
     htarget
   exact ⟨source, hrelated⟩
 
-/-- Behavioral strategy compilation is surjective because the serializer
-reuses the source decision information and abstract action types exactly. -/
+/-- The supplied equivalence witnesses surjectivity of behavioral compilation.
+Sharing abstract action types alone need not provide extensions on unused tags. -/
 theorem behavioralMacroContinuationSimulation_strategySurjective
     [(world : G.WorldState) →
       Decidable (G.isTerminal world)]
@@ -596,6 +596,46 @@ def IsSerializedBehavioralMacroNashOnDeclaredRoots
     ).IsNashOnRoots
       (fun _ => utility) profile
 
+/-- Surjective restriction of strategies suffices at all declared macro roots.
+The reverse map does not have to recover unused coordinates. -/
+theorem behavioralMacroNashOnDeclaredRoots_iff_of_surjective
+    [(world : G.WorldState) →
+      Decidable (G.isTerminal world)]
+    [DecidableEq (Fin (n + 1))]
+    {V : Type uV} [Preorder V]
+    (D : G.DecisionModel)
+    (rootPayoff : Fin (n + 1) → U)
+    (sourceDeclaredRoot : G.HistoryState → Prop)
+    (data : MacroPolicyData G D rootPayoff sourceDeclaredRoot)
+    (coverage : ∀ i, Function.Surjective
+      (serializedObservedBehavioralStrategy G D rootPayoff sourceDeclaredRoot i))
+    (utility :
+      ((Option (Fin (n + 1) → U) → ℚ) → ℚ) →
+        Fin (n + 1) → V)
+    (profile : D.BehavioralProfile)
+    (horizon : ℕ) :
+    IsSourceBehavioralMacroNashOnDeclaredRoots
+        G D sourceDeclaredRoot utility
+        profile horizon ↔
+      IsSerializedBehavioralMacroNashOnDeclaredRoots
+        G D rootPayoff sourceDeclaredRoot
+        utility
+        (serializedObservedBehavioralProfile
+          G D rootPayoff sourceDeclaredRoot
+          profile)
+        horizon := by
+  exact
+    (behavioralMacroContinuationSimulation
+      G D rootPayoff sourceDeclaredRoot data horizon).isNashOnRoots_iff_of_total
+        (behavioralMacroContinuationSimulation_utilityCompatible
+          G D rootPayoff sourceDeclaredRoot data horizon utility)
+        coverage
+        (behavioralMacroContinuationSimulation_sourceRootTotal
+          G D rootPayoff sourceDeclaredRoot data horizon)
+        (behavioralMacroContinuationSimulation_targetRootTotal
+          G D rootPayoff sourceDeclaredRoot data horizon)
+        profile
+
 /-- Finite-horizon behavioral Nash on declared macro roots transfers in both
 directions through the weak serializer. -/
 theorem behavioralMacroNashOnDeclaredRoots_iff
@@ -624,18 +664,11 @@ theorem behavioralMacroNashOnDeclaredRoots_iff
           G D rootPayoff sourceDeclaredRoot
           profile)
         horizon := by
-  exact
-    (behavioralMacroContinuationSimulation
-      G D rootPayoff sourceDeclaredRoot data horizon).isNashOnRoots_iff_of_total
-        (behavioralMacroContinuationSimulation_utilityCompatible
-          G D rootPayoff sourceDeclaredRoot data horizon utility)
-        (behavioralMacroContinuationSimulation_strategySurjective
-          G D rootPayoff sourceDeclaredRoot data certificate horizon)
-        (behavioralMacroContinuationSimulation_sourceRootTotal
-          G D rootPayoff sourceDeclaredRoot data horizon)
-        (behavioralMacroContinuationSimulation_targetRootTotal
-          G D rootPayoff sourceDeclaredRoot data horizon)
-        profile
+  exact behavioralMacroNashOnDeclaredRoots_iff_of_surjective G D rootPayoff
+    sourceDeclaredRoot data
+    (behavioralMacroContinuationSimulation_strategySurjective
+      G D rootPayoff sourceDeclaredRoot data certificate horizon)
+    utility profile horizon
 
 /-- Nash after random initialization and at each declared source macro root. -/
 def IsSourceBehavioralMacroNashOnDeclaredContinuations

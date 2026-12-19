@@ -143,22 +143,37 @@ private theorem measure_bind_add {β : Type uβ} [MeasurableSpace β]
   simp [Measure.bind_apply, hevent, hmeasurable.aemeasurable,
     MeasureTheory.lintegral_add_measure]
 
+/-- Bind a measurable continuation that represents the finite continuation
+at every positive atom. Its values elsewhere need not be probability laws. -/
+theorem measure_bind_of_positive {β : Type uβ} [MeasurableSpace β]
+    (law : FiniteLaw α) (next : α → FiniteLaw β) (kernel : α → Measure β)
+    (hmeasurable : Measurable kernel)
+    (hagree : ∀ x, law.HasPositiveAtom x → kernel x = μ[(next x).atoms]) :
+    μ[law.atoms].bind kernel = μ[(law.bind next).atoms] := by
+  rw [bind_atoms]
+  unfold HasPositiveAtom at hagree
+  generalize law.atoms = atoms at hagree ⊢
+  induction atoms with
+  | nil => simp
+  | cons atom atoms ih =>
+      rcases atom with ⟨outcome, weight⟩
+      have htail := ih fun x ⟨w, hmem, hw⟩ => hagree x ⟨w, List.mem_cons_of_mem _ hmem, hw⟩
+      simp only [List.foldr_cons, List.flatMap_cons]
+      rw [measure_bind_add _ _ _ hmeasurable,
+        Measure.bind_smul _ _ hmeasurable.aemeasurable, Measure.dirac_bind hmeasurable,
+        htail, measure_append, measure_map_mul]
+      by_cases h : weight = 0
+      · simp [h, ← ENNReal.coe_nnratCast]
+      · rw [hagree outcome ⟨weight, List.mem_cons_self, h⟩]
+
 /-- Measure bind commutes with executable finite-law bind whenever the
 interpreted continuation family is measurable. -/
 theorem measure_bind {β : Type uβ} [MeasurableSpace β]
     (law : FiniteLaw α) (next : α → FiniteLaw β)
     (hmeasurable : Measurable fun x => μ[(next x).atoms]) :
     μ[law.atoms].bind (fun x => μ[(next x).atoms]) =
-      μ[(law.bind next).atoms] := by
-  rw [bind_atoms]
-  induction law.atoms with
-  | nil => simp
-  | cons atom atoms ih =>
-      rcases atom with ⟨outcome, weight⟩
-      simp only [List.foldr_cons, List.flatMap_cons]
-      rw [measure_bind_add _ _ _ hmeasurable,
-        Measure.bind_smul _ _ hmeasurable.aemeasurable, Measure.dirac_bind hmeasurable,
-        ih, measure_append, measure_map_mul]
+      μ[(law.bind next).atoms] :=
+  law.measure_bind_of_positive next _ hmeasurable fun _ _ => rfl
 
 /-- Semantically equivalent sparse finite laws induce equal measures. -/
 theorem measure_eq_of_equivalent {left right : FiniteLaw α}
