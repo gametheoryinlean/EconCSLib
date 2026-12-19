@@ -139,3 +139,21 @@ Use `CrossGameBoundedCompleteHistoryDistributionRealization` to transport
 distributions. Exact realizations convert via `toDistribution`. For one
 same-game cutoff use `SameDistributionAt`. The exact-law interfaces also
 constrain the atom list, so splitting or reordering a positive atom can invalidate them.
+
+## Clocks in controlled path semantics
+
+Import `Observed.Controlled.Compat.AnalyticLaw` and choose the clock explicitly.
+For the former `kernelBehavioralCompletePathLawSemantics` behavior use
+`freshRestartKernelBehavioralCompletePathLawSemantics`. The first decision
+uses time zero at every supplied history, even after previous moves.
+
+For continuation payoffs use `absolutePrefixKernelBehavioralCompletePathLawSemantics`
+with the actual absolute time and a joint event prefix ending at each current
+history. The first decision uses the kernel at that time and prefix. Paths
+are reported from offset zero. The two `_coordinate_one` theorems expose the
+first transition law for each choice of clock.
+
+To restrict a unilateral deviation to an original behavioral strategy,
+use `IsUnilateralDeviation.representsPlayerActions`. Supply the original
+representation, agreement of the other players' strategies and a single
+replacement strategy matching the deviator's law at every occurrence.
