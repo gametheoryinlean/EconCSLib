@@ -70,10 +70,11 @@ structure ActionRealization
     (information : A.EventInformation) where
   /-- Common abstract action carrier at each absolute event time. -/
   AbstractAction : ℕ → Type uC
-  /-- Exact finite concrete-action law at a prefix and abstract action. -/
+  /-- Exact finite concrete-action law at a nonterminal prefix and abstract action. -/
   realizationLaw :
     (time : ℕ) →
       (history : A.EventPrefix time) →
+      ¬ IsEmpty (A.Action history.latestState) →
       AbstractAction time →
       FiniteLaw (A.Action history.latestState)
 
@@ -138,7 +139,7 @@ def realizedActionLaw
     (hnonterminal : ¬ IsEmpty (A.Action history.latestState)) :
     FiniteLaw (A.Action history.latestState) :=
   (policy.abstractLawAt time history hnonterminal).bind
-    (realization.realizationLaw time history)
+    (realization.realizationLaw time history hnonterminal)
 
 /-- Bundle the structurally legal concrete action with its current state.
 
@@ -179,7 +180,7 @@ theorem realizedActionLaw_atoms
     (policy.realizedActionLaw time history hnonterminal).atoms =
       (policy.abstractLawAt time history hnonterminal).atoms.flatMap
         (fun abstractAtom =>
-          (realization.realizationLaw time history abstractAtom.1).atoms.map
+          (realization.realizationLaw time history hnonterminal abstractAtom.1).atoms.map
             fun concreteAtom =>
               (concreteAtom.1, abstractAtom.2 * concreteAtom.2)) :=
   rfl
@@ -193,7 +194,7 @@ theorem realizedBundleLaw_eq_bind_map
     policy.realizedBundleLaw time history hnonterminal =
       (policy.abstractLawAt time history hnonterminal).bind
         (fun abstractAction =>
-          (realization.realizationLaw time history abstractAction).map
+          (realization.realizationLaw time history hnonterminal abstractAction).map
             fun action => ⟨history.latestState, action⟩) := by
   rw [realizedBundleLaw, realizedActionLaw, FiniteLaw.map_bind]
 

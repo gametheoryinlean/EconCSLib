@@ -29,8 +29,8 @@ law.  No path law or expected value is supplied as an input to the algorithm.
 Finite support at each input does not imply measurable dependence on a
 general information carrier.  Consequently, the local weighted-Dirac
 representation certificates and the exact bridge to the analytic
-`KernelBehavioralProfile.compiledPolicy` live in
-`Simulation.Presentation.Kernel.EffectiveBehavioralProfile`.
+`KernelBehavioralProfile.compiledPolicy` require a separate
+analytic interpretation.
 
 ## Main definitions
 
@@ -38,7 +38,7 @@ representation certificates and the exact bridge to the analytic
   data, including chance and terminal queries;
 * `KernelArena.EffectiveKernelBehavioralProfile` — finite abstract strategy
   laws with exact realized-chance compatibility;
-* `toRealizedActionPolicy` and `compiledPolicy` — the A06 finite realization
+* `toRealizedActionPolicy` and `compiledPolicy` — the finite realization
   compiler and its raw action-recording policy;
 * `finitePrefixLawFrom` and `effectivePathLawFrom` — exact bounded and
   coherent finite-horizon execution.
@@ -78,7 +78,7 @@ structure EffectiveKernelPresentation (A : KernelArena) where
 `abstractLaw?` is killed at represented terminal information and normalized
 at every represented nonterminal information value.  At a chance prefix its
 finite abstract law, after the fixed history-dependent realization, must be
-exactly the presentation's concrete chance law.  No equality of abstract
+equivalent to the presentation's concrete chance law.  No equality of abstract
 chance laws is imposed: distinct abstract laws may have the same concrete
 realization, matching the analytic interface. -/
 structure EffectiveKernelBehavioralProfile
@@ -103,18 +103,18 @@ structure EffectiveKernelBehavioralProfile
       ¬ IsEmpty (A.Action history.latestState) →
         (abstractLaw? time
           (presentation.information.informationAt time history)).isSome
-  /-- Realization of the selected abstract law equals the fixed concrete
+  /-- Realization of the selected abstract law is equivalent to the fixed concrete
   chance law at every represented nonterminal chance prefix. -/
-  chance_eq :
+  chance_equivalent :
     ∀ (time : ℕ)
       (history : A.EventPrefix time)
       (hnonterminal : ¬ IsEmpty (A.Action history.latestState)),
       presentation.isChance time history = true →
-        ((abstractLaw? time
+        (((abstractLaw? time
             (presentation.information.informationAt time history)).get
               (nonterminal_isSome time history hnonterminal)).bind
-            (presentation.realization.realizationLaw time history) =
-          presentation.chanceLaw time history hnonterminal
+            (presentation.realization.realizationLaw time history hnonterminal)).Equivalent
+          (presentation.chanceLaw time history hnonterminal)
 
 namespace EffectiveKernelBehavioralProfile
 
@@ -144,7 +144,7 @@ theorem some_abstractLawAt
   exact Option.some_get _
 
 /-- Assemble the profile's finite abstract laws and the presentation's fixed
-realization into the reusable A06 finite realized-action policy. -/
+realization into the reusable finite realized-action policy. -/
 def toRealizedActionPolicy :
     EventInformation.RealizedActionPolicy presentation.realization where
   abstractLaw? := profile.abstractLaw?
@@ -172,18 +172,18 @@ theorem compiledPolicy_apply
     (hnonterminal : ¬ IsEmpty (A.Action history.latestState)) :
     profile.compiledPolicy time history hnonterminal =
       (profile.abstractLawAt time history hnonterminal).bind
-        (presentation.realization.realizationLaw time history) :=
+        (presentation.realization.realizationLaw time history hnonterminal) :=
   rfl
 
-/-- At a chance prefix the compiled concrete action algorithm is exactly the
+/-- At a chance prefix the compiled concrete action algorithm is equivalent to the
 presentation's fixed chance law. -/
 theorem compiledPolicy_of_chance
     (time : ℕ) (history : A.EventPrefix time)
     (hnonterminal : ¬ IsEmpty (A.Action history.latestState))
     (hchance : presentation.isChance time history = true) :
-    profile.compiledPolicy time history hnonterminal =
-      presentation.chanceLaw time history hnonterminal := by
-  exact profile.chance_eq time history hnonterminal hchance
+    (profile.compiledPolicy time history hnonterminal).Equivalent
+      (presentation.chanceLaw time history hnonterminal) := by
+  exact profile.chance_equivalent time history hnonterminal hchance
 
 /-- Terminal-aware query for the compiled concrete action-bundle law. -/
 def finiteActionLaw?

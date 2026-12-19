@@ -10,11 +10,7 @@ import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 /-!
 # Executable finite prefixes and supplied infinite path laws
 
-This module separates two semantic responsibilities that were previously
-combined by an Ionescu--Tulcea construction hidden inside a noncomputable
-definition.
-
-* `pathMarginal`, `noneMass`, and `stoppedPayoffLaw` are executable finite
+* `pathMarginal`, `unfinishedMass`, and `stoppedPayoffLaw` are executable finite
   computations backed by `FiniteLaw` and exact rational weights.
 * `pathLaw`, `pathProbabilityMeasure`, and `terminalPayoffLaw` only project
   caller-supplied probability measures. Their legality and finite-marginal
@@ -34,11 +30,18 @@ namespace Arena
 
 variable {A : Arena} {start : A.State}
 
-local macro "finiteLawMeasure(" law:term ")" : term =>
+namespace MarginalNotation
+
+/-- Weighted Dirac interpretation of a finite marginal. -/
+scoped macro "finiteLawMeasure(" law:term ")" : term =>
   `(($law).atoms.foldr
       (fun atom rest =>
         (atom.2 : ENNReal) • Measure.dirac atom.1 + rest)
       0)
+
+end MarginalNotation
+
+open scoped MarginalNotation
 
 private theorem finiteLawMeasure_pure
     {X : Type*} [MeasurableSpace X] (outcome : X) :
@@ -344,17 +347,6 @@ def terminalPayoff
 def unfinishedAt (time : ℕ) :
     Set (ℕ → A.HistoryFrom start) :=
   {path | ¬ A.IsTerminal (path time).1}
-
-/-- Exact executable mass of histories still nonterminal at a bounded event
-time. This compatibility spelling unfolds through `pathMarginal`; pure finite
-truncation code uses `Arena.unfinishedMass`. -/
-def noneMass
-    [(state : A.State) → Decidable (A.IsTerminal state)]
-    (policy : A.StochasticHistoryPolicy start)
-    (current : A.HistoryFrom start)
-    (time : ℕ) : ℚ≥0 :=
-  (pathMarginal policy current time).eventMass
-    (fun history => decide (¬ A.IsTerminal history.1))
 
 /-- The unfinished-path cylinder is measurable whenever singleton histories
 are measurable. -/

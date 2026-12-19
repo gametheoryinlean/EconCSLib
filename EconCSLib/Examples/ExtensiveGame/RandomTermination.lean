@@ -335,30 +335,30 @@ theorem balanced_path_marginal_one :
       fairCoin.map rootExtension :=
   balanced_one_step_law
 
-theorem balanced_noneMass_zero :
-    Arena.noneMass balancedPolicy initial 0 = 1 := by
-  rw [Arena.noneMass, Arena.pathMarginal_zero]
+theorem balanced_unfinishedMass_zero :
+    Arena.unfinishedMass balancedPolicy initial 0 = 1 := by
+  rw [Arena.unfinishedMass, Arena.stochasticHistoryLawFrom]
   simp [FiniteLaw.eventMass, FiniteLaw.pure, initial_not_terminal]
 
-theorem balanced_noneMass_one :
-    Arena.noneMass balancedPolicy initial 1 = (1 / 2 : ℚ≥0) := by
-  rw [Arena.noneMass, Arena.pathMarginal, balanced_one_step_law]
+theorem balanced_unfinishedMass_one :
+    Arena.unfinishedMass balancedPolicy initial 1 = (1 / 2 : ℚ≥0) := by
+  rw [Arena.unfinishedMass, balanced_one_step_law]
   norm_num [FiniteLaw.eventMass, FiniteLaw.map, fairCoin, rootExtension,
     delayed_not_terminal, win_terminal]
 
-theorem balanced_noneMass_two :
-    Arena.noneMass balancedPolicy initial 2 = 0 := by
-  rw [Arena.noneMass, Arena.pathMarginal, balanced_two_step_law]
+theorem balanced_unfinishedMass_two :
+    Arena.unfinishedMass balancedPolicy initial 2 = 0 := by
+  rw [Arena.unfinishedMass, balanced_two_step_law]
   norm_num [FiniteLaw.eventMass, FiniteLaw.map, fairCoin, finalExtension,
     small_terminal, win_terminal]
 
-theorem balanced_noneMass_strictly_changes :
-    Arena.noneMass balancedPolicy initial 1 <
-      Arena.noneMass balancedPolicy initial 0 ∧
-    Arena.noneMass balancedPolicy initial 2 <
-      Arena.noneMass balancedPolicy initial 1 := by
-  rw [balanced_noneMass_zero, balanced_noneMass_one,
-    balanced_noneMass_two]
+theorem balanced_unfinishedMass_strictly_changes :
+    Arena.unfinishedMass balancedPolicy initial 1 <
+      Arena.unfinishedMass balancedPolicy initial 0 ∧
+    Arena.unfinishedMass balancedPolicy initial 2 <
+      Arena.unfinishedMass balancedPolicy initial 1 := by
+  rw [balanced_unfinishedMass_zero, balanced_unfinishedMass_one,
+    balanced_unfinishedMass_two]
   norm_num
 
 /-- One concrete lazy path used to exercise bounded terminal search. -/

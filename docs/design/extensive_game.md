@@ -336,8 +336,8 @@ successful bounded search and supply the convergence hypothesis when
 requesting an unbounded search.
 
 Use `FiniteLaw.expect` to interpret rational weights in the payoff carrier.
-`FiniteLaw.Equivalent.expect` allows a frontend to split or reorder atoms.
-This applies to re-encoding a law on the same child indices. Distinct child
+`FiniteLaw.Equivalent.expect` allows a frontend to split or reorder atoms for a fixed observable.
+A policy inspecting a child’s atom list must separately respect this equivalence. Distinct child
 occurrences can affect a path-dependent policy even if their subtrees agree.
 
 A conditional continuation keeps the entire prefix. An impossible observation

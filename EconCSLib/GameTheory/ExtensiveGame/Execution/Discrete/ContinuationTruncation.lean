@@ -30,7 +30,7 @@ analytic simulation layer.
 
 ## Analytic boundary
 
-`Simulation.Equilibrium.FinitePayoff` already identifies a fixed-horizon
+A downstream measure-theoretic bridge can identify a fixed-horizon
 executable stopped expectation with the matching analytic partial trajectory
 when an `AnalyticallyRealizedBy` certificate is supplied.  A theorem about an
 observed game's original absolute-prefix continuation utility additionally

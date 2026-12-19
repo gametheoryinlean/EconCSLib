@@ -39,7 +39,9 @@ variable [(state : A.State) → Decidable (A.IsTerminal state)]
 
 /-- Rational stopped-payoff center and nonnegative rational error radius.
 Unfinished histories contribute zero to the center and their exact mass times
-`bound` to the radius. -/
+`bound` to the radius. The caller must justify this bound on absolute terminal
+payoffs. The search theorem checks the radius against the tolerance and
+does not by itself bound the error against an infinite execution. -/
 def truncationEstimate (policy : A.StochasticHistoryPolicy start)
     (current : A.HistoryFrom start) (payoff : A.HistoryFrom start → ℚ)
     (bound : ℚ≥0) (horizon : ℕ) : ℚ × ℚ≥0 :=
