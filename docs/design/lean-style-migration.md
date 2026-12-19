@@ -4,6 +4,17 @@ All library files use the Lean module system.
 
 ## Updating downstream code
 
+This migration targets Lean and Mathlib v4.36.0. If a downstream project
+needs the previous names, keep its existing EconCSLib revision pinned
+until the imports, names and explicit arguments below have been updated
+together. The renames are breaking changes. The library does not install a
+second set of aliases for the previous spellings.
+
+Several modules, including `StrategicGame.ESS` and `Math.FixedPoint.Brouwer`,
+used to import all of Mathlib. Import the Mathlib modules your code needs
+directly. In a Lean module, use `public import` for dependencies exposed
+through your public declarations.
+
 Change `import EconCSLib.Math.FixedPoint.Brouwer_product` to
 `import EconCSLib.Math.FixedPoint.BrouwerProduct`. The root import is unchanged.
 
@@ -49,10 +60,35 @@ and `match_1` names whose presence depends on proof elaboration.
 `History.toReachable` and `hpkg_aux` are now theorems. The name and
 type of `toReachable` are unchanged.
 
+### Reduction across module boundaries
+
+The bodies of `bestGood`, `roundRobinAux` and `envyCycleAllocation` in
+`SocialChoice.FairDivision.Indivisible` and the open-problem definition
+`CertificationOutput.atoms` are hidden from importing modules. A proof
+that previously unfolded them may need an exported equation or a proof of
+the relevant property in the defining module.
+
+Other definitions retain definitional reduction by exposing some
+implementation details. `StrategicGame.nashMapAux` was a private helper.
+`StochasticGameTree.ofGameTree.ofGameTreeList` implements structural recursion
+over siblings. WordRAM exposes its initialization and instruction helpers
+under `WordRAM.Internal` and `WordRAM.Interaction.Internal`. Prefer
+`StrategicGame.nashMap`, `StochasticGameTree.ofGameTree`, `MachineState.initial`
+and the respective `step` functions in client code. The
+[import tests](../../tests/StyleApiNames.lean) check successful and faulting
+instructions by definitional equality.
+
 ### Finite probability coordinates
 
 Replace the old function-valued `stdSimplex` with `simplexWeights R I` for
-finite `I`. For a coordinate vector `p`, the executable pushforward
+finite `I`. The constructors `stdSimplex.pure` and `stdSimplex.mix` retain their
+namespace and produce elements of `simplexWeights`. For a coordinate vector
+`p`, function application `p i` and `p.val i` agree by `rfl`. The simplifier
+has rules for both spellings of the point mass and mixture coordinates.
+Each rule keeps its input spelling. For mixed goals, finish with `rfl` or
+use `change` to align the two sides before rewriting.
+
+The executable pushforward
 `simplexWeights.map f p` sums fibers using decidable equality on the target.
 `simplexWeights.map_val` identifies it with Mathlib's `FunOnFinite.linearMap`.
 Use `simplexWeights.equiv` to pass to `Convexity.StdSimplex`. The conversion
@@ -96,7 +132,6 @@ names keep the same auction environment and support conditions.
 | `StrategicGame.evaluate_at_mixed` | `StrategicGame.evaluateAtMixed` |
 | `StrategicGame.mixed_g` | `StrategicGame.mixedG` |
 | `StrategicGame.g_function` | `StrategicGame.gFunction` |
-| `StrategicGame.nash_map_aux` | `StrategicGame.nashMapAux` |
 | `StrategicGame.nash_map` | `StrategicGame.nashMap` |
 
 ### [MatrixGame](../../EconCSLib/GameTheory/StrategicGame/ZeroSum/MatrixGame.lean)
@@ -105,6 +140,11 @@ names keep the same auction environment and support conditions.
 | --- | --- |
 | `MatrixGame.guarantee_I` | `MatrixGame.guaranteeI` |
 | `MatrixGame.guarantee_II` | `MatrixGame.guaranteeII` |
+
+`MatrixGame.dualityGap` is defined in
+[MatrixGameNash](../../EconCSLib/GameTheory/StrategicGame/ZeroSum/MatrixGameNash.lean).
+It can form the raw difference with a linear order on a field.
+`MatrixGame.dualityGap_nonneg` additionally assumes `[IsStrictOrderedRing 𝕜]`.
 
 ### [Brouwer](../../EconCSLib/Math/FixedPoint/Brouwer.lean)
 

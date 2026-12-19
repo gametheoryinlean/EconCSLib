@@ -50,7 +50,7 @@ jobs:
         run: |
           lake build EconCSLib.Examples.Online.SingleItemAuction \
             EconCSLib.GameTheory.ExtensiveGame.BehaviorStrategy \
-            EconCSLib.OpenProblem.New.Complexity.WordRAM.Search EconCSLib.OpenProblem.Util.Answer
+            EconCSLib.OpenProblem.New.Complexity.WordRAM.Interaction EconCSLib.OpenProblem.Util.Answer
           lake env lean -DwarningAsError=true tests/StyleApiClients.lean
           lake env lean -DwarningAsError=true tests/StyleApiNames.lean
           lake env lean -DwarningAsError=true tests/OpenAnswerClients.lean
