@@ -456,8 +456,9 @@ variable
   {presentation : G.MeasurableKernelPresentation model}
   (assembly : presentation.ProfileAssembly)
 
-/-- Nash optimality among constructive deviations whose resulting path
-utilities are integrable.
+/-- Nash optimality against deviations for which the deviating player's own
+path utility is integrable. The other players need only have integrable
+utility under the baseline profile.
 
 For an unbounded utility the integrability requirement restricts the comparison
 set. In particular, a deviation with infinite positive expectation cannot
@@ -474,19 +475,17 @@ def IsNashAmongIntegrableDeviations
     Prop :=
   ∀ (who : N)
     (strategy : assembly.PlayerStrategy who)
-    (hdeviated :
-      evaluation.IntegrableAt
-        (assembly.toKernelBehavioralProfile
+    (_hdeviated :
+      Integrable (evaluation.utility who)
+        ((assembly.toKernelBehavioralProfile
           (PlayerKernelProfile.deviate
             (assembly := assembly)
-            profile who strategy))
-        initialHistory),
-    evaluation.expectedUtility
-        (assembly.toKernelBehavioralProfile
-          (PlayerKernelProfile.deviate
-            (assembly := assembly)
-            profile who strategy))
-        initialHistory hdeviated who ≤
+            profile who strategy)).statePathMeasure initialHistory)),
+    (∫ path, evaluation.utility who path
+      ∂(assembly.toKernelBehavioralProfile
+        (PlayerKernelProfile.deviate
+          (assembly := assembly)
+          profile who strategy)).statePathMeasure initialHistory) ≤
       evaluation.expectedUtility
         (assembly.toKernelBehavioralProfile profile)
         initialHistory hprofile who

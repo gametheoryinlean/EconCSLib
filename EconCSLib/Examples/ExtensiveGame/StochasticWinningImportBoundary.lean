@@ -29,8 +29,8 @@ variable {A : Arena} {start : A.State}
   [MeasurableSpace (A.HistoryFrom start)]
 
 /-- The arbitrary-measure predicate is intentionally vacuous under the zero
-measure; this is why the probability-certified predicate has a separate
-name and typeclass premise. -/
+measure. The probability-certified predicate instead bundles normalization
+with the supplied measure. -/
 example (W : A.WinningConditionFrom current N) (i : N) :
     W.AEWinningUnder
       (0 : Measure (ℕ → A.HistoryFrom start)) i := by

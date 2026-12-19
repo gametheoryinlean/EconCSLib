@@ -673,7 +673,6 @@ stationary infinite state-path law after forgetting recorded actions. -/
 theorem toLatestStateInformationActionPolicy_statePathMeasure
     (policy : A.ActionPolicy)
     (hterminal : MeasurableSet A.terminalSet)
-    [PathExecution policy hterminal]
     (initialState : A.State) :
     (EventInformation.ActionPolicy.toEventHistoryActionPolicy
       policy.toLatestStateInformationActionPolicy).statePathMeasure

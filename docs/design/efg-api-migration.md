@@ -38,6 +38,23 @@ All module suffixes in the table are relative to
   additional obligation. The historical `BehaviorStrategy` module remains
   available for the positive-reach and payoff-transfer theorems.
 
+### Stationary measurable policies
+
+Import `Simulation.Kernel.StatePath` for the stationary path executor.
+Remove the `ActionPolicy.EndpointExecution` and `ActionPolicy.PathExecution`
+arguments. Given a policy, a measurable terminal set and an initial state,
+`policy.pathMeasure hterminal initialState` constructs the trajectory law.
+Use `prefixMeasure` for joint observations and `coordinateMeasure` for one
+time. Both unfold to pushforwards of the trajectory law. The theorem
+`coordinateMeasure_eq_endpointMeasure` relates that coordinate to the
+finite endpoint kernel.
+
+For executable prefixes, import `Simulation.Kernel.DiscreteBridge` and
+use `Arena.pathLaw_eq_of_executable_jointPrefixes` with a discrete measurable
+space on complete histories. The identity pushforward in its conclusion
+transports the canonical history law to that space. If full equality is
+already available, unfold `Arena.pathLaw` directly.
+
 ## Tree and information interfaces
 
 A `GameTree.Strategy` is structural: it sees a mover and the list of

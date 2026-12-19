@@ -118,6 +118,17 @@ run_cmd do
   EfgAudit.checkBoundary `EconCSLib.GameTheory.GameForm.Basic
     [`EconCSLib.GameTheory.StrategicGame]
   EfgAudit.checkFiniteExecutionBoundary
+  EfgAudit.checkBoundary `EconCSLib.GameTheory.ExtensiveGame.Interface.Execution.Infinite
+    [`EconCSLib.GameTheory.ExtensiveGame.Simulation, `EconCSLib.Examples, `EconCSLib.OpenProblem]
+    [`EconCSLib.GameTheory.ExtensiveGame.Interface.Execution.Finite,
+     `EconCSLib.GameTheory.ExtensiveGame.Execution.InfiniteTrajectory,
+     `EconCSLib.GameTheory.ExtensiveGame.Observed.Controlled.Law.DiscretePath,
+     `EconCSLib.GameTheory.ExtensiveGame.Observed.InfiniteExecution]
+  EfgAudit.checkBoundary `EconCSLib.GameTheory.ExtensiveGame.Interface.Winning.Stochastic
+    [`EconCSLib.GameTheory.ExtensiveGame.Simulation, `EconCSLib.Examples, `EconCSLib.OpenProblem]
+    [`EconCSLib.GameTheory.ExtensiveGame.Interface.Execution.Infinite,
+     `EconCSLib.GameTheory.ExtensiveGame.Interface.Winning,
+     `EconCSLib.GameTheory.ExtensiveGame.Winning.Chance]
   EfgAudit.audit {name_list(targets)} {name_list(required)} {name_list(names)}
 """
 

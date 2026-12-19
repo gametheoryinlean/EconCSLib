@@ -111,12 +111,7 @@ theorem firstDecision_player_branch :
 /-- The bridge gives exact equality of the two-step analytic endpoint measure
 and the original stopped-history finite-law measure in the concrete
 regression. -/
-theorem analytic_two_step_endpoint_exact
-    (execution : MeasurableKernelArena.ActionPolicy.EndpointExecution
-      (_root_.ExtensiveGame.ObservedChanceGame.BehavioralProfile.toHistoryKernelPolicy
-        game profile).toMeasurable
-      (game.observed.base.toArena.historyKernelArena
-        game.observed.base.init).toMeasurable_measurableSet_terminalSet) :
+theorem analytic_two_step_endpoint_exact :
     (_root_.ExtensiveGame.ObservedChanceGame.BehavioralProfile.toHistoryKernelPolicy
       game profile).toMeasurable.endpointMeasure
         (game.observed.base.toArena.historyKernelArena

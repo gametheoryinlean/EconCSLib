@@ -419,11 +419,10 @@ when routed through the more general history-dependent policy interface. -/
 theorem toHistoryActionPolicy_pathMeasure
     (policy : A.ActionPolicy)
     (hterminal : MeasurableSet A.terminalSet)
-    [PathExecution policy hterminal]
     (initialState : A.State) :
     policy.toHistoryActionPolicy.pathMeasure hterminal initialState =
       policy.pathMeasure hterminal initialState := by
-  rw [HistoryActionPolicy.pathMeasure, ActionPolicy.pathMeasure, PathExecution.path_eq]
+  rw [HistoryActionPolicy.pathMeasure, ActionPolicy.pathMeasure]
   congr 1
 
 /-- The more general executor also preserves every stationary
@@ -431,15 +430,13 @@ one-coordinate marginal exactly. -/
 theorem toHistoryActionPolicy_coordinateMeasure
     (policy : A.ActionPolicy)
     (hterminal : MeasurableSet A.terminalSet)
-    [PathExecution policy hterminal]
     (initialState : A.State) (time : ℕ) :
     policy.toHistoryActionPolicy.coordinateMeasure
         hterminal initialState time =
       policy.coordinateMeasure hterminal initialState time := by
   rw [HistoryActionPolicy.coordinateMeasure,
-    ActionPolicy.coordinateMeasure, PathExecution.coordinate_eq,
+    ActionPolicy.coordinateMeasure,
     policy.toHistoryActionPolicy_pathMeasure]
-  rfl
 
 end ActionPolicy
 
