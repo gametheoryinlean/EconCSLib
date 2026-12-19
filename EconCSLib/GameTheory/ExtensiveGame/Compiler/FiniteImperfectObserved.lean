@@ -21,9 +21,9 @@ state together with an explicit abstract action type for each label and a
 concrete-action equivalence at every represented node. The compiler completes
 that decision-information presentation:
 
-* player states carrying `some k` share a player-indexed labeled information
+* live player states carrying `some k` share a player-indexed labeled information
   state;
-* player states carrying `none` receive a coordinate per compact state.
+* live player states carrying `none` receive a coordinate per compact state.
   Two histories that reconverge at one unlabeled state share this coordinate.
   Perfect recall still requires a separate proof. Use distinct states when
   the source language distinguishes the two occurrences;
@@ -31,7 +31,7 @@ that decision-information presentation:
   its explicit equivalence to each represented concrete state;
 * the acting player's current observation is this completed decision
   information in this particular compiler;
-  nonacting-player observations and the public observation are deliberately
+  terminal observations, nonacting-player observations and the public observation are deliberately
   trivial because the compact model stores no such data.
 
 Both the finite presentation and the resulting `ObservedGame.PureStrategy`
@@ -214,10 +214,13 @@ theorem ofInfoWellFormed
 
 variable [DecidableEq N]
 
+variable [(state : G.toExtensiveGame.State) → Decidable (G.toExtensiveGame.isTerminal state)]
+
 /-- Acting-player observation in the compiled EFG.
 
 The compact presentation contains no observations of nonacting players, so
-those histories receive `none`. -/
+those histories receive `none`. Terminal histories receive `none` even when
+the stored mover names a player. -/
 def observe
     (_C : G.ObservedCompiler)
     (i : N)
@@ -225,10 +228,20 @@ def observe
       G.toExtensiveGame.toArena.HistoryFrom
         G.toExtensiveGame.init) :
     Option (G.DecisionInfo i) :=
-  if hmover : G.mover history.1 = some i then
+  if G.toExtensiveGame.isTerminal history.1 then none
+  else if hmover : G.mover history.1 = some i then
     some (G.decisionInfoAt history.1 i hmover)
   else
     none
+
+/-- A stale terminal mover never exposes a singleton observation. -/
+@[simp]
+theorem observe_of_terminal
+    (C : G.ObservedCompiler) (i : N)
+    (history : G.toExtensiveGame.toArena.HistoryFrom G.toExtensiveGame.init)
+    (ht : G.toExtensiveGame.isTerminal history.1) :
+    C.observe i history = none := by
+  simp [observe, ht]
 
 /-- Compile a finite imperfect presentation into the canonical observed-EFG
 layer.
@@ -256,9 +269,11 @@ def toObservedGame
   infoAt := fun history i hmover _hnonterminal =>
     G.decisionInfoAt history.1 i hmover
   infoAt_observe := by
-    intro history i hmover _hnonterminal
+    intro history i hmover hdecision
     change G.mover history.1 = some i at hmover
-    simp [observe, hmover]
+    have hlive : ¬ G.toExtensiveGame.isTerminal history.1 := fun ht =>
+      (G.toExtensiveGame.toArena.isTerminal_iff_not_isDecision _).mp ht hdecision
+    simp [observe, hlive, hmover]
   InfoAction := fun _ information =>
     information.Action G
   actionEquiv := fun history i hmover _hnonterminal =>
@@ -301,6 +316,8 @@ def initialRoot
     G.ObservedChanceCompiler where
   toObservedCompiler := ObservedCompiler.ofInfoWellFormed hinfo
   chanceLaw := chanceLaw
+
+variable [(state : G.toExtensiveGame.State) → Decidable (G.toExtensiveGame.isTerminal state)]
 
 /-- Compile compact information and the separately supplied normalized chance
 laws to the canonical observed chance-game layer. -/

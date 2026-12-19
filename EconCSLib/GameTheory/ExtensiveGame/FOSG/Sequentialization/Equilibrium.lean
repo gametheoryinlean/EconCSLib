@@ -13,9 +13,12 @@ public import EconCSLib.GameTheory.ExtensiveGame.FOSG.Sequentialization.Witness
 This module transfers finite-horizon behavioral Nash at randomized initialization.
 For caller-declared macro roots see `FOSGContinuation`. The serializer uses
 `Fin (n + 1)` players and a common universe for worlds and actions. Its
-initial game-form isomorphism requires terminal decisions, fallback policies
-and a behavioral strategy equivalence. Representation of every raw coordinate
-suffices for the last condition. A ghost coordinate may prevent injectivity.
+execution needs terminal decisions and fallback policies.
+`behavioralGameFormHom` restricts strategies to represented decisions.
+`behavioralIsNash_iff_of_surjective` transfers Nash when every serialized
+strategy extends to the source. An unused coordinate may prevent injectivity.
+When all coordinates are represented, the restriction is an equivalence
+and `behavioralGameFormIso` packages the stronger result.
 -/
 
 @[expose] public section

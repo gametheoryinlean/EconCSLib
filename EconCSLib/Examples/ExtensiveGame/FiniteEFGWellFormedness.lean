@@ -7,6 +7,7 @@ module
 
 public import EconCSLib.GameTheory.ExtensiveGame.Interface.Core
 public import EconCSLib.GameTheory.ExtensiveGame.Observed.WellFormed
+public import EconCSLib.GameTheory.ExtensiveGame.Observed.SPE
 
 /-!
 # Finite-EFG well-formedness regressions
@@ -25,6 +26,19 @@ coordinate.
 @[expose] public section
 
 namespace FiniteEFGWellFormedness
+
+-- A compiler can reuse source fuel definitionally at each mapped subgame root.
+example {N U : Type*} {G H : ExtensiveGame.ObservedGame N U}
+    [(s : G.base.State) → Decidable (G.base.isTerminal s)]
+    [(t : H.base.State) → Decidable (H.base.isTerminal t)]
+    (e : G.Iso H)
+    (hG : G.base.NoChanceOnHistories) (hH : H.base.NoChanceOnHistories)
+    (system : G.SubgameSystem)
+    (plans : ∀ source, system.IsRoot source → G.PureTerminationPlanAt hG source)
+    (target : H.base.toArena.HistoryFrom H.base.init)
+    (h : (e.mapSubgameSystem system).IsRoot target) (profile : H.PureProfile) :
+    (e.mapPureTerminationPlanOn hG hH system plans target h).fuel profile =
+      (plans (e.historyIso.stateEquiv.symm target) h).fuel (e.unmapProfile profile) := rfl
 
 /-- A single state with no available action. -/
 def terminalArena : Arena where

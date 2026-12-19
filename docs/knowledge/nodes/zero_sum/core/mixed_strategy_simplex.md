@@ -39,7 +39,7 @@ $$
   \Delta(S)=\{x \in \mathbb{R}^S : x_s \ge 0 \text{ for all } s,\ 
   \sum_{s \in S} x_s = 1\}.
 $$
-The Lean library uses Mathlib's `stdSimplex ℝ S` for this set, with
+The Lean library uses `simplexWeights ℝ S` for this set, with
 `stdSimplex.pure i` for the Dirac point mass at $i$ and `wsum x f` (a
 definitional abbreviation for the dot product `x ⬝ᵥ f`) for the weighted
 sum of a function $f \colon S \to \mathbb{R}$.

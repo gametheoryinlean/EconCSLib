@@ -19,8 +19,10 @@ strategy restriction, even though player one moves after player zero.
 Adding a redundant Boolean tag that is always false at decisions destroys
 injectivity of restriction. We exhibit two distinct strategies with the same
 compiled image. Thus the padded model admits no compatible strategy equivalence.
-For the original model we transfer Nash at initialization and all macro roots.
-The proof uses classical choice for auxiliary fallback actions.
+Both models transfer Nash at initialization and all macro roots. In
+`padded_macroNash_iff`, the incumbent profile supplies choices on unused
+tags. Classical choice supplies fallback actions only inside the proofs.
+`matching_macro_reward` works for any supplied fallback data.
 -/
 
 @[expose] public section
@@ -107,6 +109,9 @@ def strategyEquivalence :
 def utility (law : (Option (Fin 2 → ℕ) → ℚ) → ℚ) (i : Fin 2) : ℚ :=
   law fun outcome => (outcome.elim 0 fun reward => reward i : ℕ)
 
+example : model.RespectsMemory (M := fun _ => Unit) (fun _ _ => ()) :=
+  fun _ _ _ _ _ h _ => h
+
 /-- Matching constant actions give player zero the terminal reward. -/
 def matching : model.BehavioralProfile := fun _ _ => FiniteLaw.pure false
 
@@ -125,6 +130,27 @@ example : utility ((serializedBehavioralGameForm coins model (fun _ => 0)
     3/4 := by
   decide +kernel
 
+/-- The compiled macro controller also gives player zero reward `3/4` after
+two rounds, independently of the auxiliary fallback choices. -/
+theorem matching_macro_reward
+    (data : MacroPolicyData coins model (fun _ => 0) (fun _ => True)) :
+    ((initializedTargetStateLaw coins model (fun _ => 0) (fun _ => True)
+      data (model.behavioralHistoryPolicy matching) 2).map
+        (serializedStoppedPayoffAtHistory coins (fun _ => 0))).expectRat
+          (fun outcome => (outcome.elim 0 fun reward => reward 0 : ℕ)) = 3 / 4 := by
+  have eq := initializedPayoffLaw_eq coins model (fun _ => 0) (fun _ => True)
+    data (model.behavioralHistoryPolicy matching) 2
+  rw [← FiniteLaw.equivalent_iff_expectRat.mp eq]
+  decide +kernel
+
+private theorem hasMacroData (D : coins.DecisionModel) :
+    Nonempty (MacroPolicyData coins D (fun _ => 0) (fun _ => True)) := by
+  classical
+  exact ⟨{ micro :=
+            { policy := fun _ h => Classical.choice (not_isEmpty_iff.mp h)
+              historyDecidableEq := Classical.typeDecidableEq _ }
+           fallback := fun _ h => FiniteLaw.pure (Classical.choice (not_isEmpty_iff.mp h)) }⟩
+
 /-- At every finite horizon and for every profile, serialization preserves Nash
 at initialization and every source history. Fallbacks are used only in the
 proof of the transfer and need no executable search over arbitrary histories. -/
@@ -135,12 +161,7 @@ theorem macroNash_iff (profile : model.BehavioralProfile) (horizon : ℕ) :
         coins model (fun _ => 0) (fun _ => True) utility
         (serializedObservedBehavioralProfile coins model
           (fun _ => 0) (fun _ => True) profile) horizon := by
-  classical
-  let data : MacroPolicyData coins model (fun _ => 0) (fun _ => True) :=
-    { micro :=
-        { policy := fun _ h => Classical.choice (not_isEmpty_iff.mp h)
-          historyDecidableEq := Classical.typeDecidableEq _ }
-      fallback := fun _ h => FiniteLaw.pure (Classical.choice (not_isEmpty_iff.mp h)) }
+  obtain ⟨data⟩ := hasMacroData model
   exact behavioralMacroNashOnDeclaredContinuations_iff coins model _ _ data
     strategyEquivalence utility profile horizon
 
@@ -190,5 +211,18 @@ theorem padded_no_equivalence :
   funext info
   rw [certificate.strategyEquiv_apply, certificate.strategyEquiv_apply]
   exact congrFun h info
+
+/-- Padded strategies can differ on the unused tag. Restriction still
+covers every deviation needed for Nash transfer at every macro root. -/
+theorem padded_macroNash_iff (profile : padded.BehavioralProfile) (horizon : ℕ) :
+    IsSourceBehavioralMacroNashOnDeclaredContinuations
+        coins padded (fun _ => True) utility profile horizon ↔
+      IsSerializedBehavioralMacroNashOnDeclaredContinuations
+        coins padded (fun _ => 0) (fun _ => True) utility
+        (serializedObservedBehavioralProfile coins padded
+          (fun _ => 0) (fun _ => True) profile) horizon := by
+  obtain ⟨data⟩ := hasMacroData padded
+  exact behavioralMacroNashOnDeclaredContinuations_iff_of_profile
+    coins padded _ _ data utility profile horizon
 
 end Examples.SimultaneousBits

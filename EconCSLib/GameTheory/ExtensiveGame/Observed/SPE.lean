@@ -27,7 +27,10 @@ G.PureTerminatingAt hNoChance current
 `PureTerminatingOnRoots` quantifies that condition over every
 presentation-designated continuation root, while `PureTerminatingOn`
 restricts it to an explicit lawful subgame system. Both relative-system and
-standard SPE use `PureTerminatingOn`; standard SPE additionally requires a
+standard SPE take executable families of `PureTerminationPlanAt`, supplying
+fuel for each root and profile. The corresponding propositions alone do not
+compute these witnesses. `Iso.mapPureTerminationPlanOn` transports the family
+to the image system. Standard SPE additionally requires a
 `CompleteSubgameSystem`, certifying that every structurally lawful root is
 selected independently of designated-root metadata. The bound may depend on
 the root and profile.
@@ -248,6 +251,48 @@ def mapCompleteSubgameSystem
     (e : G.Iso H) (system : G.CompleteSubgameSystem) :
     H.CompleteSubgameSystem :=
   e.toControlledIso.mapCompleteSubgameSystem system
+
+/-- Transport executable termination evidence by evaluating the source fuel
+function at the inverse history and inverse profile. -/
+def mapPureTerminationPlanAt
+    [(s : G.base.State) → Decidable (G.base.isTerminal s)]
+    [(t : H.base.State) → Decidable (H.base.isTerminal t)]
+    (e : G.Iso H)
+    (hNoChanceG : G.base.NoChanceOnHistories)
+    (hNoChanceH : H.base.NoChanceOnHistories)
+    (target : H.base.toArena.HistoryFrom H.base.init)
+    (plan : G.PureTerminationPlanAt hNoChanceG (e.historyIso.stateEquiv.symm target)) :
+    H.PureTerminationPlanAt hNoChanceH target where
+  fuel profile := plan.fuel (e.unmapProfile profile)
+  terminal := by
+    intro profile
+    let source := e.historyIso.stateEquiv.symm target
+    let pre := e.unmapProfile profile
+    have mapped :=
+      (e.isTerminal_iff
+        (G.stoppedHistoryFrom pre hNoChanceG source (plan.fuel pre))).mp
+        (plan.terminal pre)
+    rw [e.map_stoppedHistoryFrom pre hNoChanceG hNoChanceH source (plan.fuel pre)] at mapped
+    have hprofile : e.mapProfile pre = profile := e.mapProfile_unmapProfile profile
+    have hroot : e.historyIso.stateEquiv source = target :=
+      e.historyIso.stateEquiv.apply_symm_apply target
+    rw [hprofile, hroot] at mapped
+    exact mapped
+
+/-- Transport the entire family of executable termination plans used by
+relative-system subgame-perfect equilibrium. -/
+def mapPureTerminationPlanOn
+    [(s : G.base.State) → Decidable (G.base.isTerminal s)]
+    [(t : H.base.State) → Decidable (H.base.isTerminal t)]
+    (e : G.Iso H)
+    (hNoChanceG : G.base.NoChanceOnHistories)
+    (hNoChanceH : H.base.NoChanceOnHistories)
+    (system : G.SubgameSystem)
+    (plans : ∀ source, system.IsRoot source → G.PureTerminationPlanAt hNoChanceG source)
+    (target : H.base.toArena.HistoryFrom H.base.init)
+    (h : (e.mapSubgameSystem system).IsRoot target) :
+    H.PureTerminationPlanAt hNoChanceH target :=
+  e.mapPureTerminationPlanAt hNoChanceG hNoChanceH target (plans _ h)
 
 /-- Eventual pure termination at corresponding histories is invariant under a
 strict observed-EFG isomorphism. -/

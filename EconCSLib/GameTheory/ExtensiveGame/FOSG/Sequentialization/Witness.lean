@@ -11,6 +11,15 @@ public import EconCSLib.GameTheory.ExtensiveGame.FOSG.Sequentialization.Trajecto
 # EconCSLib.GameTheory.ExtensiveGame.FOSG.Sequentialization.Witness
 
 Initialization laws and the complete weak-serialization witness.
+
+`initializedTargetStateLaw` performs the synthetic chance step and then
+executes the serialized controller for a bounded number of macro steps.
+`macroTerminalDecision` derives its terminal test from the world terminal
+test and the supplied micro policy. The caller need not decide emptiness
+of a space of policies. `initializedStateLawCoupling` couples that result to
+`initializedSourceStateLaw`. The behavioral comparison
+`initializedBehavioralTargetMicroStateLaw_eq` identifies the distribution
+obtained by executing the corresponding individual moves.
 -/
 
 @[expose] public section
@@ -264,18 +273,12 @@ def initializedTargetStateLaw
     (rootPayoff : Fin (n + 1) → U)
     (sourceDeclaredRoot : G.HistoryState → Prop)
     (data : MacroPolicyData G D rootPayoff sourceDeclaredRoot)
-    [(target :
-        (macroExecutionKernelArena G D rootPayoff
-          sourceDeclaredRoot).State) →
-      Decidable
-        (IsEmpty
-          ((macroExecutionKernelArena G D rootPayoff
-            sourceDeclaredRoot).Action target))]
     (sourcePolicy : G.historyKernelArena.Policy)
     (horizon : Nat) :
     FiniteLaw
       ((game G rootPayoff).toArena.HistoryFrom
         (game G rootPayoff).init) :=
+  letI := macroTerminalDecision G D rootPayoff sourceDeclaredRoot data
   ((game G rootPayoff).toArena.stochasticHistoryLawFrom
       (initialPolicy G rootPayoff data.micro)
       (Arena.HistoryFrom.nil
@@ -318,19 +321,13 @@ theorem initializedBehavioralTargetMicroStateLaw_eq
     (rootPayoff : Fin (n + 1) → U)
     (sourceDeclaredRoot : G.HistoryState → Prop)
     (data : MacroPolicyData G D rootPayoff sourceDeclaredRoot)
-    [(target :
-        (macroExecutionKernelArena G D rootPayoff
-          sourceDeclaredRoot).State) →
-      Decidable
-        (IsEmpty
-          ((macroExecutionKernelArena G D rootPayoff
-            sourceDeclaredRoot).Action target))]
     (profile : D.BehavioralProfile)
     (horizon : Nat) :
     (initializedBehavioralTargetMicroStateLaw G D rootPayoff
         sourceDeclaredRoot profile horizon).Equivalent
       (initializedTargetStateLaw G D rootPayoff sourceDeclaredRoot
         data (D.behavioralHistoryPolicy profile) horizon) := by
+  let := macroTerminalDecision G D rootPayoff sourceDeclaredRoot data
   rw [initializedBehavioralTargetMicroStateLaw]
   rw [Arena.stochasticHistoryLawFrom_add]
   rw [behavioralInitialExecutionLaw G D rootPayoff
@@ -353,19 +350,13 @@ theorem initializedStateLawCoupling
     (rootPayoff : Fin (n + 1) → U)
     (sourceDeclaredRoot : G.HistoryState → Prop)
     (data : MacroPolicyData G D rootPayoff sourceDeclaredRoot)
-    [(target :
-        (macroExecutionKernelArena G D rootPayoff
-          sourceDeclaredRoot).State) →
-      Decidable
-        (IsEmpty
-          ((macroExecutionKernelArena G D rootPayoff
-            sourceDeclaredRoot).Action target))]
     (sourcePolicy : G.historyKernelArena.Policy)
     (horizon : Nat) :
     Nonempty (FiniteLaw.RelCoupling (Rel G)
       (initializedSourceStateLaw G sourcePolicy horizon)
       (initializedTargetStateLaw G D rootPayoff sourceDeclaredRoot
         data sourcePolicy horizon)) := by
+  let := macroTerminalDecision G D rootPayoff sourceDeclaredRoot data
   unfold initializedSourceStateLaw
   exact ⟨
     (initialBoundaryCoupling G rootPayoff data.micro).bind
@@ -381,13 +372,6 @@ theorem initializedPayoffLaw_eq
     (rootPayoff : Fin (n + 1) → U)
     (sourceDeclaredRoot : G.HistoryState → Prop)
     (data : MacroPolicyData G D rootPayoff sourceDeclaredRoot)
-    [(target :
-        (macroExecutionKernelArena G D rootPayoff
-          sourceDeclaredRoot).State) →
-      Decidable
-        (IsEmpty
-          ((macroExecutionKernelArena G D rootPayoff
-            sourceDeclaredRoot).Action target))]
     (sourcePolicy : G.historyKernelArena.Policy)
     (horizon : Nat) :
     ((initializedSourceStateLaw G sourcePolicy horizon).map
@@ -415,13 +399,6 @@ theorem initializedUtilityLaw_eq
     (rootPayoff : Fin (n + 1) → U)
     (sourceDeclaredRoot : G.HistoryState → Prop)
     (data : MacroPolicyData G D rootPayoff sourceDeclaredRoot)
-    [(target :
-        (macroExecutionKernelArena G D rootPayoff
-          sourceDeclaredRoot).State) →
-      Decidable
-        (IsEmpty
-          ((macroExecutionKernelArena G D rootPayoff
-            sourceDeclaredRoot).Action target))]
     (sourcePolicy : G.historyKernelArena.Policy)
     (horizon : Nat)
     {V : Type*}
@@ -452,13 +429,6 @@ theorem initializedBehavioralUtilityLaw_eq
     (rootPayoff : Fin (n + 1) → U)
     (sourceDeclaredRoot : G.HistoryState → Prop)
     (data : MacroPolicyData G D rootPayoff sourceDeclaredRoot)
-    [(target :
-        (macroExecutionKernelArena G D rootPayoff
-          sourceDeclaredRoot).State) →
-      Decidable
-        (IsEmpty
-          ((macroExecutionKernelArena G D rootPayoff
-            sourceDeclaredRoot).Action target))]
     (profile : D.BehavioralProfile)
     (horizon : Nat)
     {V : Type*}
@@ -493,7 +463,6 @@ theorem initializedBehavioralMicroPayoffLaw_eq
       ((initializedBehavioralTargetMicroStateLaw G D rootPayoff
         sourceDeclaredRoot profile horizon).map
           (serializedStoppedPayoffAtHistory G rootPayoff)) := by
-  classical
   exact
     (initializedPayoffLaw_eq G D rootPayoff sourceDeclaredRoot
       data (D.behavioralHistoryPolicy profile) horizon).trans
@@ -523,7 +492,6 @@ theorem initializedBehavioralMicroUtilityLaw_eq
             utility
               (serializedStoppedPayoffAtHistory
                 G rootPayoff history))) := by
-  classical
   exact
     (initializedBehavioralUtilityLaw_eq G D rootPayoff
       sourceDeclaredRoot data profile horizon utility).trans

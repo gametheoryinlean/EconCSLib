@@ -20,6 +20,6 @@ contracts deliberately retain different strengths. In particular, a coupling
 is not an equality, an isomorphism, or bidirectional deviation coverage.
 
 The measure-valued path-law vocabulary makes this facade broader than
-`Interface.Relations.Discrete`; it does not import the non-atomic analytic
+`Relations.Discrete.Morphism`; it does not import the non-atomic analytic
 executor, equilibrium, restart, or compiler implementations.
 -/
