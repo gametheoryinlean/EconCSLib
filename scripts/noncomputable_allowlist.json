@@ -763,6 +763,27 @@
       ]
     },
     {
+      "declaration": "Examples.ReusableSemantics.controlledMeasureSemantics",
+      "reason": "A controlled continuation returns the Dirac measure at zero and retains the supplied subgame roots.",
+      "bridge_lemmas": [
+        "Examples.ReusableSemantics.controlledMeasureSemantics_subgameRoot"
+      ]
+    },
+    {
+      "declaration": "Examples.ReusableSemantics.finiteAndDistinguishedTopSemantics",
+      "reason": "The Boolean strategy determines a real Dirac mass at zero or one, with the same atom test at every horizon.",
+      "bridge_lemmas": [
+        "Examples.ReusableSemantics.outcome_mass_one"
+      ]
+    },
+    {
+      "declaration": "Examples.ReusableSemantics.observedMeasureSemantics",
+      "reason": "Reattaching state payoffs leaves the controlled measure-valued evaluator unchanged.",
+      "bridge_lemmas": [
+        "Examples.ReusableSemantics.observedMeasureSemantics_payoffIndependent"
+      ]
+    },
+    {
       "declaration": "ExtensiveGame.ObservedChanceGame.AnalyticHistoryArena",
       "reason": "The lifted history arena carries an analytic transition kernel whose finite marginal agrees with discrete execution.",
       "bridge_lemmas": [
