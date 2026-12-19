@@ -72,3 +72,10 @@ example [TotalPreorder U] : ∃ σ, GameTree.IsSubgamePerfectOn σ g :=
   GameTree.Kuhn_exists_SPE_on g
 
 end Trees
+
+-- Preserve named arguments even when a vector supplies only the index and scalar types.
+example (rhs : Bool → ℚ) : EconCSLib.LinearAlgebra.farkasAugB (b := rhs) (.inr true) = 1 :=
+  rfl
+
+example (A : MatrixGame Bool Bool ℚ) (x y : simplexWeights ℚ Bool) :
+    0 ≤ A.dualityGap x y := A.dualityGap_nonneg x y
