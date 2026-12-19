@@ -35,19 +35,19 @@ clock in these predicates.
 ## Comparing the two clocks
 
 * `KernelBehavioralProfile.continuationStatePathMeasure` continues the full
-  prefix at its absolute time. `BoundedPathUtility.IsNashOnPresentation`
+  prefix at its absolute time. `BoundedPathUtility.IsTailNashOnPresentation`
   tests Nash optimality at every root selected by the root presentation.
 * `KernelBehavioralProfile.freshRestartStatePathMeasure` starts the executor
   at the supplied history with event time zero.
-  `BoundedPathUtility.IsNashOnFreshRestarts` tests a predicate on roots.
-  `BoundedPathUtility.IsNashOnFreshRestartPresentation` uses the predicate
+  `BoundedPathUtility.IsTailNashOnFreshRestarts` tests a predicate on roots.
+  `BoundedPathUtility.IsTailNashOnFreshRestartPresentation` uses the predicate
   supplied by a root presentation.
 * `ProfileAssembly.EventuallyTerminatesUnderContinuationDeviationsAt` and
   `ProfileAssembly.EventuallyTerminatesUnderFreshRestartDeviationsAt`
   require almost-sure termination for both the baseline and all admitted
   unilateral deviations under their respective clocks.
 * `BoundedTerminalPayoffExtension.IsNashAtFreshRestart` and
-  `BoundedTerminalPayoffExtension.IsNashOnFreshRestartPresentation`
+  `BoundedTerminalPayoffExtension.IsTailNashOnFreshRestartPresentation`
   compare expected eventual terminal payoffs under those guarantees.
 
 The fresh-restart qualifier matters. Presentations may use time-dependent
@@ -576,9 +576,9 @@ theorem isNashAtContinuation_of_expectedUtility_eq_bound
         root who :=
           (hoptimal who).symm
 
-/-- Constructive Nash optimality under absolute-prefix continuation at every
-root selected by `roots`. -/
-def IsNashOnContinuations
+/-- Nash optimality for the rolling tail objective under absolute-prefix
+continuation at every root selected by `roots`. -/
+def IsTailNashOnContinuations
     {presentation : G.MeasurableKernelPresentation model}
     (assembly : presentation.ProfileAssembly)
     (roots : CompleteHistory G → Prop)
@@ -590,30 +590,30 @@ def IsNashOnContinuations
 
 /-- Testing a larger root predicate implies absolute-prefix continuation Nash
 optimality on every smaller root predicate. -/
-theorem IsNashOnContinuations.mono
+theorem IsTailNashOnContinuations.mono
     {presentation : G.MeasurableKernelPresentation model}
     {assembly : presentation.ProfileAssembly}
     {sourceRoots targetRoots : CompleteHistory G → Prop}
     {profile : assembly.PlayerKernelProfile}
     (hnash :
-      evaluation.IsNashOnContinuations
+      evaluation.IsTailNashOnContinuations
         assembly sourceRoots profile)
     (hroots :
       ∀ root, targetRoots root → sourceRoots root) :
-    evaluation.IsNashOnContinuations
+    evaluation.IsTailNashOnContinuations
       assembly targetRoots profile := by
   intro root hroot
   exact hnash root (hroots root hroot)
 
-/-- Measurable-kernel Nash optimality on an explicit root presentation under
-canonical absolute-prefix continuation semantics. -/
-def IsNashOnPresentation
+/-- Nash optimality for the rolling tail objective at the designated roots.
+Use `IsSubgamePerfectOn` to restore the original objective at lawful roots. -/
+def IsTailNashOnPresentation
     {presentation : G.MeasurableKernelPresentation model}
     (assembly : presentation.ProfileAssembly)
     (roots : G.RootPresentation)
     (profile : assembly.PlayerKernelProfile) :
     Prop :=
-  evaluation.IsNashOnContinuations
+  evaluation.IsTailNashOnContinuations
     assembly roots.IsRoot profile
 
 /-- Measurable-kernel subgame perfection under absolute-prefix continuation
@@ -627,6 +627,20 @@ def IsSubgamePerfectOn
     Prop :=
   ∀ root, system.IsRoot root →
     (evaluation.originalObjectiveAt root).IsNashAtContinuation assembly root profile
+
+/-- Tail Nash and subgame perfection agree when restoring the recorded
+prefix leaves the objective unchanged at all selected roots. -/
+theorem isSubgamePerfectOn_iff_isTailNashOnContinuations
+    {presentation : G.MeasurableKernelPresentation model}
+    (assembly : presentation.ProfileAssembly)
+    (system : G.SubgameSystem)
+    (profile : assembly.PlayerKernelProfile)
+    (hinvariant : ∀ root, system.IsRoot root → evaluation.originalObjectiveAt root = evaluation) :
+    evaluation.IsSubgamePerfectOn assembly system profile ↔
+      evaluation.IsTailNashOnContinuations assembly system.IsRoot profile := by
+  unfold IsSubgamePerfectOn IsTailNashOnContinuations
+  refine forall_congr' fun root => forall_congr' fun hroot => ?_
+  rw [hinvariant root hroot]
 
 /-- Standard measurable-kernel SPE under absolute-prefix continuation
 semantics on every structurally lawful subgame root.
@@ -647,12 +661,12 @@ def IsStandardSubgamePerfect
 
 /-- Absolute-prefix designated-root Nash is exactly constructive continuation
 Nash optimality at every presentation-designated root. -/
-theorem isNashOnPresentation_iff
+theorem isTailNashOnPresentation_iff
     {presentation : G.MeasurableKernelPresentation model}
     (assembly : presentation.ProfileAssembly)
     (roots : G.RootPresentation)
     (profile : assembly.PlayerKernelProfile) :
-    evaluation.IsNashOnPresentation assembly roots profile ↔
+    evaluation.IsTailNashOnPresentation assembly roots profile ↔
       ∀ root, roots.IsRoot root →
         evaluation.IsNashAtContinuation
           assembly root profile :=
@@ -660,12 +674,12 @@ theorem isNashOnPresentation_iff
 
 /-- Absolute-prefix Nash on all presentation-designated continuations implies
 continuation Nash optimality at the initial empty history. -/
-theorem IsNashOnPresentation.isNashAtContinuation_init
+theorem IsTailNashOnPresentation.isNashAtContinuation_init
     {presentation : G.MeasurableKernelPresentation model}
     {assembly : presentation.ProfileAssembly}
     {roots : G.RootPresentation}
     {profile : assembly.PlayerKernelProfile}
-    (hspe : evaluation.IsNashOnPresentation assembly roots profile) :
+    (hspe : evaluation.IsTailNashOnPresentation assembly roots profile) :
     evaluation.IsNashAtContinuation assembly
       (Arena.HistoryFrom.nil G.base.toArena G.base.init)
       profile :=
@@ -713,7 +727,7 @@ theorem expectedUtility_le_bound
     _ = (evaluation.bound : ℝ) := by simp
 
 /-- Constructive Nash optimality at every restart root selected by `roots`. -/
-def IsNashOnFreshRestarts
+def IsTailNashOnFreshRestarts
     {presentation : G.MeasurableKernelPresentation model}
     (assembly : presentation.ProfileAssembly)
     (roots : CompleteHistory G → Prop)
@@ -724,15 +738,15 @@ def IsNashOnFreshRestarts
 
 /-- Restricting the tested root predicate preserves continuation-wise Nash
 optimality. -/
-theorem IsNashOnFreshRestarts.mono
+theorem IsTailNashOnFreshRestarts.mono
     {presentation : G.MeasurableKernelPresentation model}
     {assembly : presentation.ProfileAssembly}
     {sourceRoots targetRoots : CompleteHistory G → Prop}
     {profile : assembly.PlayerKernelProfile}
     (hnash :
-      evaluation.IsNashOnFreshRestarts assembly sourceRoots profile)
+      evaluation.IsTailNashOnFreshRestarts assembly sourceRoots profile)
     (hroots : ∀ root, targetRoots root → sourceRoots root) :
-    evaluation.IsNashOnFreshRestarts
+    evaluation.IsTailNashOnFreshRestarts
       assembly targetRoots profile := by
   intro root hroot
   exact hnash root (hroots root hroot)
@@ -743,13 +757,13 @@ constructive fresh-clock restart semantics.
 One jointly measurable complete profile must be Nash after restarting at
 every designated root exposed by the observed game. Deviations use the
 existing measurable single-player replacement kernels. -/
-def IsNashOnFreshRestartPresentation
+def IsTailNashOnFreshRestartPresentation
     {presentation : G.MeasurableKernelPresentation model}
     (assembly : presentation.ProfileAssembly)
     (roots : G.RootPresentation)
     (profile : assembly.PlayerKernelProfile) :
     Prop :=
-  evaluation.IsNashOnFreshRestarts
+  evaluation.IsTailNashOnFreshRestarts
     assembly roots.IsRoot profile
 
 /-- Restart the strategy clock at each lawful root. The objective still
@@ -776,25 +790,25 @@ def IsFreshRestartStandardSubgamePerfect
 
 /-- Fresh-restart designated-root Nash is exactly rootwise constructive Nash
 optimality at the observed game's designated roots. -/
-theorem isNashOnFreshRestartPresentation_iff
+theorem isTailNashOnFreshRestartPresentation_iff
     {presentation : G.MeasurableKernelPresentation model}
     (assembly : presentation.ProfileAssembly)
     (roots : G.RootPresentation)
     (profile : assembly.PlayerKernelProfile) :
-    evaluation.IsNashOnFreshRestartPresentation assembly roots profile ↔
+    evaluation.IsTailNashOnFreshRestartPresentation assembly roots profile ↔
       ∀ root, roots.IsRoot root →
         evaluation.IsNashAt assembly root profile :=
   Iff.rfl
 
 /-- Fresh-restart Nash on all presentation-designated roots implies Nash
 optimality at the initial empty history. -/
-theorem IsNashOnFreshRestartPresentation.isNashAt_init
+theorem IsTailNashOnFreshRestartPresentation.isNashAt_init
     {presentation : G.MeasurableKernelPresentation model}
     {assembly : presentation.ProfileAssembly}
     {roots : G.RootPresentation}
     {profile : assembly.PlayerKernelProfile}
     (hspe :
-      evaluation.IsNashOnFreshRestartPresentation assembly roots profile) :
+      evaluation.IsTailNashOnFreshRestartPresentation assembly roots profile) :
     evaluation.IsNashAt assembly
       (Arena.HistoryFrom.nil G.base.toArena G.base.init)
       profile :=

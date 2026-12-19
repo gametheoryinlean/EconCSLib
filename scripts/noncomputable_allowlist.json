@@ -793,6 +793,13 @@
       ]
     },
     {
+      "declaration": "ExtensiveGame.ObservedGame.MeasurableHistoryModel.BoundedPathUtility.conditionalContinuationExpectedUtility",
+      "reason": "The bounded utility is integrated against the conditional state-path measure at a positive canonical prefix.",
+      "bridge_lemmas": [
+        "ExtensiveGame.ObservedGame.MeasurableHistoryModel.BoundedPathUtility.conditionalContinuationExpectedUtility_eq_continuation"
+      ]
+    },
+    {
       "declaration": "ExtensiveGame.ObservedGame.MeasurableHistoryModel.BoundedPathUtility.continuationExpectedUtility",
       "reason": "The continued expectation integrates a bounded path observable against the law from the canonical history prefix.",
       "bridge_lemmas": [
@@ -856,6 +863,27 @@
       "bridge_lemmas": [
         "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile.absoluteEventPathMeasureFromPrefix_map_frestrictLe",
         "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile.absoluteEventPathMeasureFromPrefix_initial"
+      ]
+    },
+    {
+      "declaration": "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile.canonicalContinuationPrefixMass",
+      "reason": "The compiled policy assigns a measure to the singleton event prefix built from the supplied complete history.",
+      "bridge_lemmas": [
+        "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile.canonicalContinuationPrefixMass_init"
+      ]
+    },
+    {
+      "declaration": "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile.conditionalContinuationEventPathMeasure",
+      "reason": "The regular conditional tail kernel evaluates a measure on shifted event paths at the supplied positive prefix.",
+      "bridge_lemmas": [
+        "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile.conditionalContinuationEventPathMeasure_eq_continuation"
+      ]
+    },
+    {
+      "declaration": "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile.conditionalContinuationStatePathMeasure",
+      "reason": "The state-path law projects the conditional event-path measure by forgetting recorded actions.",
+      "bridge_lemmas": [
+        "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile.conditionalContinuationStatePathMeasure_eq_continuation"
       ]
     },
     {

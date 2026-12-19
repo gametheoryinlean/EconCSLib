@@ -1228,8 +1228,8 @@ theorem baseline_not_isNashAtContinuation_second :
   norm_num at himprovement
 
 /-- Root Nash can fail the rolling coordinate-one test at a designated root. -/
-theorem baseline_not_isNashOnAllContinuations :
-    ¬ evaluation.IsNashOnPresentation
+theorem baseline_not_isTailNashOnAllContinuations :
+    ¬ evaluation.IsTailNashOnPresentation
         assembly observedRoots baselineProfile := by
   intro hspe
   exact
