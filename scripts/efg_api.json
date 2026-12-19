@@ -166,6 +166,147 @@
     "type": "(forall observable : (EffectiveProbability.SimpleObservable.{0} EffectiveProbability.UniformUnitInterval.EventCode), Rat)",
     "universes": []
   },
+  "ExtensiveGame.FOSG.Sequentialization.weakSerialization": {
+    "attributes": [],
+    "kind": "def [semireducible]",
+    "owner": "EconCSLib.GameTheory.ExtensiveGame.FOSG.Sequentialization.Equilibrium",
+    "type": "(forall {n} : Nat, (forall {U} : Type.{uU}, (forall G : ((ExtensiveGame.FOSG.{0, uU, uSA, uSA, uO, uP} (Fin ((((((HAdd.hAdd.{0, 0, 0} Nat) Nat) Nat) ((instHAdd.{0} Nat) instAddNat)) #1) (((OfNat.ofNat.{0} Nat) 1) (instOfNatNat 1))))) #0), (forall [inst] : (forall world : (((ExtensiveGame.FOSG.WorldState.{0, uU, uSA, uSA, uO, uP} (Fin ((((((HAdd.hAdd.{0, 0, 0} Nat) Nat) Nat) ((instHAdd.{0} Nat) instAddNat)) #2) (((OfNat.ofNat.{0} Nat) 1) (instOfNatNat 1))))) #1) #0), (Decidable ((((ExtensiveGame.FOSG.isTerminal.{0, uU, uSA, uSA, uO, uP} (Fin ((((((HAdd.hAdd.{0, 0, 0} Nat) Nat) Nat) ((instHAdd.{0} Nat) instAddNat)) #3) (((OfNat.ofNat.{0} Nat) 1) (instOfNatNat 1))))) #2) #1) #0))), (forall D : (((ExtensiveGame.FOSG.DecisionModel.{0, uU, u_1, uSA, uSA, uSA, uO, uP} (Fin ((((((HAdd.hAdd.{0, 0, 0} Nat) Nat) Nat) ((instHAdd.{0} Nat) instAddNat)) #3) (((OfNat.ofNat.{0} Nat) 1) (instOfNatNat 1))))) #2) #1), (forall rootPayoff : (forall a : (Fin ((((((HAdd.hAdd.{0, 0, 0} Nat) Nat) Nat) ((instHAdd.{0} Nat) instAddNat)) #4) (((OfNat.ofNat.{0} Nat) 1) (instOfNatNat 1)))), #4), (forall fallback : (((((ExtensiveGame.FOSG.Sequentialization.FallbackHistoryPolicy.{uU, uSA, uO, uP} #5) #4) #3) #2) #0), (forall sourceDeclaredRoot : (forall a : (((ExtensiveGame.FOSG.HistoryState.{0, uU, uSA, uSA, uO, uP} (Fin ((((((HAdd.hAdd.{0, 0, 0} Nat) Nat) Nat) ((instHAdd.{0} Nat) instAddNat)) #6) (((OfNat.ofNat.{0} Nat) 1) (instOfNatNat 1))))) #5) #4), Prop), (((((ExtensiveGame.FOSG.WeakSerialization.{0, uU, uSA, uSA, uO, uP, uSA, uSA, uO, u_1, uP} (Fin ((((((HAdd.hAdd.{0, 0, 0} Nat) Nat) Nat) ((instHAdd.{0} Nat) instAddNat)) #7) (((OfNat.ofNat.{0} Nat) 1) (instOfNatNat 1))))) #6) #5) (((((((ExtensiveGame.FOSG.Sequentialization.observedChanceGame.{uU, uSA, uO, uP, u_1} #7) #6) #5) #4) #3) #2) #0)) (((((((ExtensiveGame.FOSG.Sequentialization.instObservedDecidableIsTerminal.{uU, uSA, uO, uP, u_1} #7) #6) #5) #4) #3) #2) #0))))))))))",
+    "universes": [
+      "uU",
+      "uSA",
+      "uO",
+      "uP",
+      "u_1"
+    ]
+  },
+  "ExtensiveGame.ObservedChanceGame.FinitePureNash.check": {
+    "attributes": [],
+    "kind": "def [semireducible]",
+    "owner": "EconCSLib.GameTheory.ExtensiveGame.Observed.FinitePureNash",
+    "type": "(forall {N} : Type.{u_1}, (forall G : ((ExtensiveGame.ObservedChanceGame.{u_1, 0, u_2, u_3, u_4, u_5, u_6} #0) Rat), (forall [inst] : (forall state : (Arena.State.{u_3, u_2} ((ControlledGame.toArena.{u_1, u_2, u_3} #1) (((ExtensiveGame.toControlledGame.{u_1, 0, u_3, u_2} #1) Rat) (((ExtensiveGame.ObservedGame.base.{u_1, 0, u_2, u_3, u_4, u_5, u_6} #1) Rat) (((ExtensiveGame.ObservedChanceGame.observed.{u_1, 0, u_2, u_3, u_4, u_5, u_6} #1) Rat) #0))))), (Decidable ((((ExtensiveGame.isTerminal.{u_1, 0, u_3, u_2} #2) Rat) (((ExtensiveGame.ObservedGame.base.{u_1, 0, u_2, u_3, u_4, u_5, u_6} #2) Rat) (((ExtensiveGame.ObservedChanceGame.observed.{u_1, 0, u_2, u_3, u_4, u_5, u_6} #2) Rat) #1))) #0))), (forall [inst] : (Fintype.{u_1} #2), (forall [inst] : (DecidableEq.{succ u_1} #3), (forall [inst] : (forall player : #4, (Fintype.{u_5} ((((ExtensiveGame.ObservedGame.RepresentedInfo.{u_1, 0, u_2, u_3, u_4, u_5, u_6} #5) Rat) (((ExtensiveGame.ObservedChanceGame.observed.{u_1, 0, u_2, u_3, u_4, u_5, u_6} #5) Rat) #4)) #0))), (forall [inst] : (forall player : #5, (DecidableEq.{succ u_5} ((((ExtensiveGame.ObservedGame.RepresentedInfo.{u_1, 0, u_2, u_3, u_4, u_5, u_6} #6) Rat) (((ExtensiveGame.ObservedChanceGame.observed.{u_1, 0, u_2, u_3, u_4, u_5, u_6} #6) Rat) #5)) #0))), (forall [inst] : (forall player : #6, (forall information : ((((ExtensiveGame.ObservedGame.RepresentedInfo.{u_1, 0, u_2, u_3, u_4, u_5, u_6} #7) Rat) (((ExtensiveGame.ObservedChanceGame.observed.{u_1, 0, u_2, u_3, u_4, u_5, u_6} #7) Rat) #6)) #0), (Fintype.{u_2} (((((ExtensiveGame.ObservedGame.InfoAction.{u_1, 0, u_2, u_3, u_4, u_5, u_6} #8) Rat) (((ExtensiveGame.ObservedChanceGame.observed.{u_1, 0, u_2, u_3, u_4, u_5, u_6} #8) Rat) #7)) #1) (((Subtype.val.{succ u_5} (((ExtensiveGame.ControlledDecisionGame.InfoState.{u_1, u_2, u_3, u_5} #8) ((ExtensiveGame.ControlledObservedGame.toControlledDecisionGame.{u_1, u_2, u_3, u_4, u_5, u_6} #8) (((ExtensiveGame.ObservedGame.toControlledObservedGame.{u_1, 0, u_2, u_3, u_4, u_5, u_6} #8) Rat) (((ExtensiveGame.ObservedChanceGame.observed.{u_1, 0, u_2, u_3, u_4, u_5, u_6} #8) Rat) #7)))) #1)) (fun information : (((ExtensiveGame.ControlledDecisionGame.InfoState.{u_1, u_2, u_3, u_5} #8) ((ExtensiveGame.ControlledObservedGame.toControlledDecisionGame.{u_1, u_2, u_3, u_4, u_5, u_6} #8) (((ExtensiveGame.ObservedGame.toControlledObservedGame.{u_1, 0, u_2, u_3, u_4, u_5, u_6} #8) Rat) (((ExtensiveGame.ObservedChanceGame.observed.{u_1, 0, u_2, u_3, u_4, u_5, u_6} #8) Rat) #7)))) #1) => (Nonempty.{max (succ u_3) (succ u_2)} ((((ExtensiveGame.ControlledDecisionGame.DecisionInfoWitness.{u_1, u_2, u_3, u_5} #9) ((ExtensiveGame.ControlledObservedGame.toControlledDecisionGame.{u_1, u_2, u_3, u_4, u_5, u_6} #9) (((ExtensiveGame.ObservedGame.toControlledObservedGame.{u_1, 0, u_2, u_3, u_4, u_5, u_6} #9) Rat) (((ExtensiveGame.ObservedChanceGame.observed.{u_1, 0, u_2, u_3, u_4, u_5, u_6} #9) Rat) #8)))) #2) #0)))) #0))))), (forall current : ((ControlledGame.History.{u_1, u_2, u_3} #7) (((ExtensiveGame.toControlledGame.{u_1, 0, u_3, u_2} #7) Rat) (((ExtensiveGame.ObservedGame.base.{u_1, 0, u_2, u_3, u_4, u_5, u_6} #7) Rat) (((ExtensiveGame.ObservedChanceGame.observed.{u_1, 0, u_2, u_3, u_4, u_5, u_6} #7) Rat) #6)))), (forall horizon : Nat, (forall profile : (((ExtensiveGame.ObservedGame.PureProfile.{u_1, 0, u_2, u_3, u_4, u_5, u_6} #9) Rat) (((ExtensiveGame.ObservedChanceGame.observed.{u_1, 0, u_2, u_3, u_4, u_5, u_6} #9) Rat) #8)), Bool)))))))))))",
+    "universes": [
+      "u_1",
+      "u_2",
+      "u_3",
+      "u_4",
+      "u_5",
+      "u_6"
+    ]
+  },
+  "ExtensiveGame.ObservedChanceGame.FinitePureNash.find": {
+    "attributes": [],
+    "kind": "def [semireducible]",
+    "owner": "EconCSLib.GameTheory.ExtensiveGame.Observed.FinitePureNash",
+    "type": "(forall {N} : Type.{u_1}, (forall G : ((ExtensiveGame.ObservedChanceGame.{u_1, 0, u_2, u_3, u_4, u_5, u_6} #0) Rat), (forall [inst] : (forall state : (Arena.State.{u_3, u_2} ((ControlledGame.toArena.{u_1, u_2, u_3} #1) (((ExtensiveGame.toControlledGame.{u_1, 0, u_3, u_2} #1) Rat) (((ExtensiveGame.ObservedGame.base.{u_1, 0, u_2, u_3, u_4, u_5, u_6} #1) Rat) (((ExtensiveGame.ObservedChanceGame.observed.{u_1, 0, u_2, u_3, u_4, u_5, u_6} #1) Rat) #0))))), (Decidable ((((ExtensiveGame.isTerminal.{u_1, 0, u_3, u_2} #2) Rat) (((ExtensiveGame.ObservedGame.base.{u_1, 0, u_2, u_3, u_4, u_5, u_6} #2) Rat) (((ExtensiveGame.ObservedChanceGame.observed.{u_1, 0, u_2, u_3, u_4, u_5, u_6} #2) Rat) #1))) #0))), (forall [inst] : (Fintype.{u_1} #2), (forall [inst] : (DecidableEq.{succ u_1} #3), (forall [inst] : (forall player : #4, (Fintype.{u_5} ((((ExtensiveGame.ObservedGame.RepresentedInfo.{u_1, 0, u_2, u_3, u_4, u_5, u_6} #5) Rat) (((ExtensiveGame.ObservedChanceGame.observed.{u_1, 0, u_2, u_3, u_4, u_5, u_6} #5) Rat) #4)) #0))), (forall [inst] : (forall player : #5, (DecidableEq.{succ u_5} ((((ExtensiveGame.ObservedGame.RepresentedInfo.{u_1, 0, u_2, u_3, u_4, u_5, u_6} #6) Rat) (((ExtensiveGame.ObservedChanceGame.observed.{u_1, 0, u_2, u_3, u_4, u_5, u_6} #6) Rat) #5)) #0))), (forall [inst] : (forall player : #6, (forall information : ((((ExtensiveGame.ObservedGame.RepresentedInfo.{u_1, 0, u_2, u_3, u_4, u_5, u_6} #7) Rat) (((ExtensiveGame.ObservedChanceGame.observed.{u_1, 0, u_2, u_3, u_4, u_5, u_6} #7) Rat) #6)) #0), (Fintype.{u_2} (((((ExtensiveGame.ObservedGame.InfoAction.{u_1, 0, u_2, u_3, u_4, u_5, u_6} #8) Rat) (((ExtensiveGame.ObservedChanceGame.observed.{u_1, 0, u_2, u_3, u_4, u_5, u_6} #8) Rat) #7)) #1) (((Subtype.val.{succ u_5} (((ExtensiveGame.ControlledDecisionGame.InfoState.{u_1, u_2, u_3, u_5} #8) ((ExtensiveGame.ControlledObservedGame.toControlledDecisionGame.{u_1, u_2, u_3, u_4, u_5, u_6} #8) (((ExtensiveGame.ObservedGame.toControlledObservedGame.{u_1, 0, u_2, u_3, u_4, u_5, u_6} #8) Rat) (((ExtensiveGame.ObservedChanceGame.observed.{u_1, 0, u_2, u_3, u_4, u_5, u_6} #8) Rat) #7)))) #1)) (fun information : (((ExtensiveGame.ControlledDecisionGame.InfoState.{u_1, u_2, u_3, u_5} #8) ((ExtensiveGame.ControlledObservedGame.toControlledDecisionGame.{u_1, u_2, u_3, u_4, u_5, u_6} #8) (((ExtensiveGame.ObservedGame.toControlledObservedGame.{u_1, 0, u_2, u_3, u_4, u_5, u_6} #8) Rat) (((ExtensiveGame.ObservedChanceGame.observed.{u_1, 0, u_2, u_3, u_4, u_5, u_6} #8) Rat) #7)))) #1) => (Nonempty.{max (succ u_3) (succ u_2)} ((((ExtensiveGame.ControlledDecisionGame.DecisionInfoWitness.{u_1, u_2, u_3, u_5} #9) ((ExtensiveGame.ControlledObservedGame.toControlledDecisionGame.{u_1, u_2, u_3, u_4, u_5, u_6} #9) (((ExtensiveGame.ObservedGame.toControlledObservedGame.{u_1, 0, u_2, u_3, u_4, u_5, u_6} #9) Rat) (((ExtensiveGame.ObservedChanceGame.observed.{u_1, 0, u_2, u_3, u_4, u_5, u_6} #9) Rat) #8)))) #2) #0)))) #0))))), (forall [inst] : (FinEnum.{max (max (succ u_1) (succ u_5)) (succ u_2)} (((ExtensiveGame.ObservedGame.PureProfile.{u_1, 0, u_2, u_3, u_4, u_5, u_6} #7) Rat) (((ExtensiveGame.ObservedChanceGame.observed.{u_1, 0, u_2, u_3, u_4, u_5, u_6} #7) Rat) #6))), (forall current : ((ControlledGame.History.{u_1, u_2, u_3} #8) (((ExtensiveGame.toControlledGame.{u_1, 0, u_3, u_2} #8) Rat) (((ExtensiveGame.ObservedGame.base.{u_1, 0, u_2, u_3, u_4, u_5, u_6} #8) Rat) (((ExtensiveGame.ObservedChanceGame.observed.{u_1, 0, u_2, u_3, u_4, u_5, u_6} #8) Rat) #7)))), (forall horizon : Nat, (Option.{max (max u_1 u_5) u_2} (((ExtensiveGame.ObservedGame.PureProfile.{u_1, 0, u_2, u_3, u_4, u_5, u_6} #10) Rat) (((ExtensiveGame.ObservedChanceGame.observed.{u_1, 0, u_2, u_3, u_4, u_5, u_6} #10) Rat) #9))))))))))))))",
+    "universes": [
+      "u_1",
+      "u_2",
+      "u_3",
+      "u_4",
+      "u_5",
+      "u_6"
+    ]
+  },
+  "ExtensiveGame.ObservedGame.MeasurableHistoryModel.BoundedPathUtility.IsSubgamePerfectOn": {
+    "attributes": [],
+    "kind": "def [semireducible]",
+    "owner": "EconCSLib.GameTheory.ExtensiveGame.Simulation.Continuation.Observed",
+    "type": "(forall {N} : Type.{uN}, (forall {G} : ((ExtensiveGame.ObservedGame.{uN, 0, u_1, u_2, u_3, u_4, u_5} #0) Real), (forall {model} : (((ExtensiveGame.ObservedGame.MeasurableHistoryModel.{uN, 0, u_1, u_2, u_3, u_4, u_5} #1) Real) #0), (forall evaluation : ((((ExtensiveGame.ObservedGame.MeasurableHistoryModel.BoundedPathUtility.{uN, 0, u_1, u_2, u_3, u_4, u_5} #2) Real) #1) #0), (forall {presentation} : ((((ExtensiveGame.ObservedGame.MeasurableKernelPresentation.{uN, 0, u_6, u_7, u_1, u_2, u_3, u_4, u_5} #3) Real) #2) #1), (forall assembly : (((((ExtensiveGame.ObservedGame.MeasurableKernelPresentation.ProfileAssembly.{uN, 0, u_1, u_2, u_3, u_4, u_5, u_6, u_7} #4) Real) #3) #2) #0), (forall system : (((ExtensiveGame.ObservedGame.SubgameSystem.{uN, 0, u_1, u_2, u_3, u_4, u_5} #5) Real) #4), (forall profile : ((((((ExtensiveGame.ObservedGame.MeasurableKernelPresentation.ProfileAssembly.PlayerKernelProfile.{uN, 0, u_1, u_2, u_3, u_4, u_5, u_6, u_7} #6) Real) #5) #4) #2) #1), Prop))))))))",
+    "universes": [
+      "uN",
+      "u_1",
+      "u_2",
+      "u_3",
+      "u_4",
+      "u_5",
+      "u_6",
+      "u_7"
+    ]
+  },
+  "ExtensiveGame.ObservedGame.MeasurableHistoryModel.BoundedPathUtility.IsTailNashOnPresentation": {
+    "attributes": [],
+    "kind": "def [semireducible]",
+    "owner": "EconCSLib.GameTheory.ExtensiveGame.Simulation.Continuation.Observed",
+    "type": "(forall {N} : Type.{uN}, (forall {G} : ((ExtensiveGame.ObservedGame.{uN, 0, u_1, u_2, u_3, u_4, u_5} #0) Real), (forall {model} : (((ExtensiveGame.ObservedGame.MeasurableHistoryModel.{uN, 0, u_1, u_2, u_3, u_4, u_5} #1) Real) #0), (forall evaluation : ((((ExtensiveGame.ObservedGame.MeasurableHistoryModel.BoundedPathUtility.{uN, 0, u_1, u_2, u_3, u_4, u_5} #2) Real) #1) #0), (forall {presentation} : ((((ExtensiveGame.ObservedGame.MeasurableKernelPresentation.{uN, 0, u_6, u_7, u_1, u_2, u_3, u_4, u_5} #3) Real) #2) #1), (forall assembly : (((((ExtensiveGame.ObservedGame.MeasurableKernelPresentation.ProfileAssembly.{uN, 0, u_1, u_2, u_3, u_4, u_5, u_6, u_7} #4) Real) #3) #2) #0), (forall roots : (((ExtensiveGame.ObservedGame.RootPresentation.{uN, 0, u_1, u_2, u_3, u_4, u_5} #5) Real) #4), (forall profile : ((((((ExtensiveGame.ObservedGame.MeasurableKernelPresentation.ProfileAssembly.PlayerKernelProfile.{uN, 0, u_1, u_2, u_3, u_4, u_5, u_6, u_7} #6) Real) #5) #4) #2) #1), Prop))))))))",
+    "universes": [
+      "uN",
+      "u_1",
+      "u_2",
+      "u_3",
+      "u_4",
+      "u_5",
+      "u_6",
+      "u_7"
+    ]
+  },
+  "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile.RepresentsPlayerActions": {
+    "attributes": [],
+    "kind": "def [semireducible]",
+    "owner": "EconCSLib.GameTheory.ExtensiveGame.Simulation.Presentation.Kernel.Core",
+    "type": "(forall {N} : Type.{uN}, (forall {U} : Type.{uU}, (forall {G} : ((ExtensiveGame.ObservedGame.{uN, uU, u_1, u_2, u_3, u_4, u_5} #1) #0), (forall {model} : (((ExtensiveGame.ObservedGame.MeasurableHistoryModel.{uN, uU, u_1, u_2, u_3, u_4, u_5} #2) #1) #0), (forall {presentation} : ((((ExtensiveGame.ObservedGame.MeasurableKernelPresentation.{uN, uU, u_6, u_7, u_1, u_2, u_3, u_4, u_5} #3) #2) #1) #0), (forall profile : (((((ExtensiveGame.ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile.{uN, uU, u_1, u_2, u_3, u_4, u_5, u_6, u_7} #4) #3) #2) #1) #0), (forall original : (((ExtensiveGame.ObservedGame.BehavioralProfile.{uN, uU, u_1, u_2, u_3, u_4, u_5} #5) #4) #3), Prop)))))))",
+    "universes": [
+      "uN",
+      "uU",
+      "u_1",
+      "u_2",
+      "u_3",
+      "u_4",
+      "u_5",
+      "u_6",
+      "u_7"
+    ]
+  },
+  "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile.conditionalContinuationEventPathMeasure": {
+    "attributes": [
+      "noncomputable"
+    ],
+    "kind": "def [semireducible]",
+    "owner": "EconCSLib.GameTheory.ExtensiveGame.Simulation.Continuation.ObservedConditioning",
+    "type": "(forall {N} : Type.{uN}, (forall {G} : ((ExtensiveGame.ObservedGame.{uN, 0, u_1, u_2, u_3, u_4, u_5} #0) Real), (forall {model} : (((ExtensiveGame.ObservedGame.MeasurableHistoryModel.{uN, 0, u_1, u_2, u_3, u_4, u_5} #1) Real) #0), (forall {presentation} : ((((ExtensiveGame.ObservedGame.MeasurableKernelPresentation.{uN, 0, u_6, u_7, u_1, u_2, u_3, u_4, u_5} #2) Real) #1) #0), (forall [inst] : ((StandardBorelSpace.{max u_2 u_1} (forall a : Nat, (MeasurableKernelArena.PathEvent.{max u_2 u_1, u_1} ((((ExtensiveGame.ObservedGame.MeasurableHistoryModel.toArena.{uN, 0, u_1, u_2, u_3, u_4, u_5} #4) Real) #3) #2)))) (((MeasurableSpace.pi.{0, max u_2 u_1} Nat) (fun a : Nat => (MeasurableKernelArena.PathEvent.{max u_2 u_1, u_1} ((((ExtensiveGame.ObservedGame.MeasurableHistoryModel.toArena.{uN, 0, u_1, u_2, u_3, u_4, u_5} #4) Real) #3) #2)))) (fun a : Nat => ((((Prod.instMeasurableSpace.{max u_2 u_1, max u_2 u_1} (MeasurableKernelArena.State.{max u_2 u_1, u_1} ((((ExtensiveGame.ObservedGame.MeasurableHistoryModel.toArena.{uN, 0, u_1, u_2, u_3, u_4, u_5} #4) Real) #3) #2))) ((Sum.{0, max u_2 u_1} Unit) (MeasurableKernelArena.ActionBundle.{max u_2 u_1, u_1} ((((ExtensiveGame.ObservedGame.MeasurableHistoryModel.toArena.{uN, 0, u_1, u_2, u_3, u_4, u_5} #4) Real) #3) #2)))) (MeasurableKernelArena.instMeasurableSpaceState.{max u_2 u_1, u_1} ((((ExtensiveGame.ObservedGame.MeasurableHistoryModel.toArena.{uN, 0, u_1, u_2, u_3, u_4, u_5} #4) Real) #3) #2))) ((((Sum.instMeasurableSpace.{0, max u_2 u_1} Unit) (MeasurableKernelArena.ActionBundle.{max u_2 u_1, u_1} ((((ExtensiveGame.ObservedGame.MeasurableHistoryModel.toArena.{uN, 0, u_1, u_2, u_3, u_4, u_5} #4) Real) #3) #2))) PUnit.instMeasurableSpace.{0}) (MeasurableKernelArena.instMeasurableSpaceActionBundle.{max u_2 u_1, u_1} ((((ExtensiveGame.ObservedGame.MeasurableHistoryModel.toArena.{uN, 0, u_1, u_2, u_3, u_4, u_5} #4) Real) #3) #2))))))), (forall [inst] : (Nonempty.{max (succ u_2) (succ u_1)} (forall a : Nat, (MeasurableKernelArena.PathEvent.{max u_2 u_1, u_1} ((((ExtensiveGame.ObservedGame.MeasurableHistoryModel.toArena.{uN, 0, u_1, u_2, u_3, u_4, u_5} #5) Real) #4) #3)))), (forall profile : (((((ExtensiveGame.ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile.{uN, 0, u_1, u_2, u_3, u_4, u_5, u_6, u_7} #5) Real) #4) #3) #2), (forall root : (((ExtensiveGame.ObservedGame.CompleteHistory.{uN, 0, u_1, u_2, u_3, u_4, u_5} #6) Real) #5), (forall _hpositive : (((Ne.{1} ENNReal) ((((((ExtensiveGame.ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile.canonicalContinuationPrefixMass.{uN, u_1, u_2, u_3, u_4, u_5, u_6, u_7} #7) #6) #5) #4) #1) #0)) (((OfNat.ofNat.{0} ENNReal) 0) ((Zero.toOfNat0.{0} ENNReal) ENNReal.instZero))), ((MeasureTheory.Measure.{max u_2 u_1} (forall a : Nat, (MeasurableKernelArena.PathEvent.{max u_2 u_1, u_1} ((((ExtensiveGame.ObservedGame.MeasurableHistoryModel.toArena.{uN, 0, u_1, u_2, u_3, u_4, u_5} #9) Real) #8) #7)))) (((MeasurableSpace.pi.{0, max u_2 u_1} Nat) (fun a : Nat => (MeasurableKernelArena.PathEvent.{max u_2 u_1, u_1} ((((ExtensiveGame.ObservedGame.MeasurableHistoryModel.toArena.{uN, 0, u_1, u_2, u_3, u_4, u_5} #9) Real) #8) #7)))) (fun a : Nat => ((((Prod.instMeasurableSpace.{max u_2 u_1, max u_2 u_1} (MeasurableKernelArena.State.{max u_2 u_1, u_1} ((((ExtensiveGame.ObservedGame.MeasurableHistoryModel.toArena.{uN, 0, u_1, u_2, u_3, u_4, u_5} #9) Real) #8) #7))) ((Sum.{0, max u_2 u_1} Unit) (MeasurableKernelArena.ActionBundle.{max u_2 u_1, u_1} ((((ExtensiveGame.ObservedGame.MeasurableHistoryModel.toArena.{uN, 0, u_1, u_2, u_3, u_4, u_5} #9) Real) #8) #7)))) (MeasurableKernelArena.instMeasurableSpaceState.{max u_2 u_1, u_1} ((((ExtensiveGame.ObservedGame.MeasurableHistoryModel.toArena.{uN, 0, u_1, u_2, u_3, u_4, u_5} #9) Real) #8) #7))) ((((Sum.instMeasurableSpace.{0, max u_2 u_1} Unit) (MeasurableKernelArena.ActionBundle.{max u_2 u_1, u_1} ((((ExtensiveGame.ObservedGame.MeasurableHistoryModel.toArena.{uN, 0, u_1, u_2, u_3, u_4, u_5} #9) Real) #8) #7))) PUnit.instMeasurableSpace.{0}) (MeasurableKernelArena.instMeasurableSpaceActionBundle.{max u_2 u_1, u_1} ((((ExtensiveGame.ObservedGame.MeasurableHistoryModel.toArena.{uN, 0, u_1, u_2, u_3, u_4, u_5} #9) Real) #8) #7))))))))))))))))",
+    "universes": [
+      "uN",
+      "u_1",
+      "u_2",
+      "u_3",
+      "u_4",
+      "u_5",
+      "u_6",
+      "u_7"
+    ]
+  },
+  "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.ProfileAssembly.FreshRestartDeviationCompatibleAt": {
+    "attributes": [],
+    "kind": "def [semireducible]",
+    "owner": "EconCSLib.GameTheory.ExtensiveGame.Simulation.Restart.Assembly",
+    "type": "(forall {N} : Type.{uN}, (forall {G} : ((ExtensiveGame.ObservedGame.{uN, 0, u_1, u_2, u_3, u_4, u_5} #0) Real), (forall {model} : (((ExtensiveGame.ObservedGame.MeasurableHistoryModel.{uN, 0, u_1, u_2, u_3, u_4, u_5} #1) Real) #0), (forall {presentation} : ((((ExtensiveGame.ObservedGame.MeasurableKernelPresentation.{uN, 0, u_6, u_7, u_1, u_2, u_3, u_4, u_5} #2) Real) #1) #0), (forall assembly : (((((ExtensiveGame.ObservedGame.MeasurableKernelPresentation.ProfileAssembly.{uN, 0, u_1, u_2, u_3, u_4, u_5, u_6, u_7} #3) Real) #2) #1) #0), (forall root : (((ExtensiveGame.ObservedGame.CompleteHistory.{uN, 0, u_1, u_2, u_3, u_4, u_5} #4) Real) #3), (forall profile : ((((((ExtensiveGame.ObservedGame.MeasurableKernelPresentation.ProfileAssembly.PlayerKernelProfile.{uN, 0, u_1, u_2, u_3, u_4, u_5, u_6, u_7} #5) Real) #4) #3) #2) #1), Prop)))))))",
+    "universes": [
+      "uN",
+      "u_1",
+      "u_2",
+      "u_3",
+      "u_4",
+      "u_5",
+      "u_6",
+      "u_7"
+    ]
+  },
+  "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.ProfileAssembly.IsNashAmongIntegrableDeviations": {
+    "attributes": [],
+    "kind": "def [semireducible]",
+    "owner": "EconCSLib.GameTheory.ExtensiveGame.Simulation.Equilibrium.Outcome",
+    "type": "(forall {N} : Type.{uN}, (forall {U} : Type.{uU}, (forall {G} : ((ExtensiveGame.ObservedGame.{uN, uU, u_1, u_2, u_3, u_4, u_5} #1) #0), (forall {model} : (((ExtensiveGame.ObservedGame.MeasurableHistoryModel.{uN, uU, u_1, u_2, u_3, u_4, u_5} #2) #1) #0), (forall {presentation} : ((((ExtensiveGame.ObservedGame.MeasurableKernelPresentation.{uN, uU, u_6, u_7, u_1, u_2, u_3, u_4, u_5} #3) #2) #1) #0), (forall assembly : (((((ExtensiveGame.ObservedGame.MeasurableKernelPresentation.ProfileAssembly.{uN, uU, u_1, u_2, u_3, u_4, u_5, u_6, u_7} #4) #3) #2) #1) #0), (forall evaluation : ((((ExtensiveGame.ObservedGame.MeasurableHistoryModel.PathUtility.{uN, uU, u_1, u_2, u_3, u_4, u_5} #5) #4) #3) #2), (forall initialHistory : (((ExtensiveGame.ObservedGame.CompleteHistory.{uN, uU, u_1, u_2, u_3, u_4, u_5} #6) #5) #4), (forall profile : ((((((ExtensiveGame.ObservedGame.MeasurableKernelPresentation.ProfileAssembly.PlayerKernelProfile.{uN, uU, u_1, u_2, u_3, u_4, u_5, u_6, u_7} #7) #6) #5) #4) #3) #2), (forall hprofile : ((((((((ExtensiveGame.ObservedGame.MeasurableHistoryModel.PathUtility.IntegrableAt.{uN, uU, u_1, u_2, u_3, u_4, u_5, u_6, u_7} #8) #7) #6) #5) #2) #4) (((((((ExtensiveGame.ObservedGame.MeasurableKernelPresentation.ProfileAssembly.toKernelBehavioralProfile.{uN, uU, u_1, u_2, u_3, u_4, u_5, u_6, u_7} #8) #7) #6) #5) #4) #3) #0)) #1), Prop))))))))))",
+    "universes": [
+      "uN",
+      "uU",
+      "u_1",
+      "u_2",
+      "u_3",
+      "u_4",
+      "u_5",
+      "u_6",
+      "u_7"
+    ]
+  },
   "ExtensiveGame.subgameAt_init": {
     "attributes": [
       "simp post=true inv=false"
@@ -211,6 +352,32 @@
       "u_1",
       "u_2",
       "u_3"
+    ]
+  },
+  "FiniteImperfectGame.ObservedChanceCompiler.toObservedChanceGame": {
+    "attributes": [],
+    "kind": "def [semireducible]",
+    "owner": "EconCSLib.GameTheory.ExtensiveGame.Compiler.FiniteImperfectObserved",
+    "type": "(forall {N} : Type.{u_1}, (forall {U} : Type.{u_2}, (forall {G} : ((FiniteImperfectGame.{u_1, u_2, u_3, u_4, u_5, u_5} #1) #0), (forall [inst] : (DecidableEq.{succ u_1} #2), (forall [inst] : (forall state : (Arena.State.{u_3, u_5} ((ControlledGame.toArena.{u_1, u_5, u_3} #3) (((ExtensiveGame.toControlledGame.{u_1, u_2, u_3, u_5} #3) #2) (((FiniteImperfectGame.toExtensiveGame.{u_1, u_2, u_3, u_4, u_5, u_5} #3) #2) #1)))), (Decidable ((((ExtensiveGame.isTerminal.{u_1, u_2, u_3, u_5} #4) #3) (((FiniteImperfectGame.toExtensiveGame.{u_1, u_2, u_3, u_4, u_5, u_5} #4) #3) #2)) #0))), (forall C : (((FiniteImperfectGame.ObservedChanceCompiler.{u_1, u_2, u_3, u_4, u_5, u_5} #4) #3) #2), ((ExtensiveGame.ObservedChanceGame.{u_1, u_2, u_5, u_3, max u_4 u_3, max u_4 u_3, 0} #5) #4)))))))",
+    "universes": [
+      "u_1",
+      "u_2",
+      "u_3",
+      "u_4",
+      "u_5"
+    ]
+  },
+  "FiniteImperfectGame.ObservedCompiler.toObservedGame": {
+    "attributes": [],
+    "kind": "def [semireducible]",
+    "owner": "EconCSLib.GameTheory.ExtensiveGame.Compiler.FiniteImperfectObserved",
+    "type": "(forall {N} : Type.{u_1}, (forall {U} : Type.{u_2}, (forall {G} : ((FiniteImperfectGame.{u_1, u_2, u_3, u_4, u_5, u_5} #1) #0), (forall [inst] : (DecidableEq.{succ u_1} #2), (forall [inst] : (forall state : (Arena.State.{u_3, u_5} ((ControlledGame.toArena.{u_1, u_5, u_3} #3) (((ExtensiveGame.toControlledGame.{u_1, u_2, u_3, u_5} #3) #2) (((FiniteImperfectGame.toExtensiveGame.{u_1, u_2, u_3, u_4, u_5, u_5} #3) #2) #1)))), (Decidable ((((ExtensiveGame.isTerminal.{u_1, u_2, u_3, u_5} #4) #3) (((FiniteImperfectGame.toExtensiveGame.{u_1, u_2, u_3, u_4, u_5, u_5} #4) #3) #2)) #0))), (forall C : (((FiniteImperfectGame.ObservedCompiler.{u_1, u_2, u_3, u_4, u_5, u_5} #4) #3) #2), ((ExtensiveGame.ObservedGame.{u_1, u_2, u_5, u_3, max u_4 u_3, max u_4 u_3, 0} #5) #4)))))))",
+    "universes": [
+      "u_1",
+      "u_2",
+      "u_3",
+      "u_4",
+      "u_5"
     ]
   },
   "FiniteImperfectGame.PureStrategy.actionAt": {
@@ -621,6 +788,26 @@
       "u_2"
     ]
   },
+  "GameTree.optPositionalStrategy": {
+    "attributes": [],
+    "kind": "def [semireducible]",
+    "owner": "EconCSLib.GameTheory.ExtensiveGame.PositionalSolver",
+    "type": "(forall {N} : Type.{u_1}, (forall {U} : Type.{u_2}, (forall [inst] : (TotalPreorder.{u_2} #0), (forall [inst] : ((DecidableLE.{u_2} #1) ((Preorder.toLE.{u_2} #1) ((TotalPreorder.toPreorder.{u_2} #1) #0))), ((GameTree.PositionalStrategy.{u_1, u_2} #3) #2)))))",
+    "universes": [
+      "u_1",
+      "u_2"
+    ]
+  },
+  "GameTree.toOccurrenceObservedGame": {
+    "attributes": [],
+    "kind": "def [semireducible]",
+    "owner": "EconCSLib.GameTheory.ExtensiveGame.Compiler.GameTreeOccurrenceObserved",
+    "type": "(forall {N} : Type.{u_1}, (forall {U} : Type.{u_2}, (forall root : ((GameTree.{u_1, u_2} #1) #0), ((ExtensiveGame.ObservedGame.{u_1, u_2, max u_1 u_2, max u_1 u_2, max u_1 u_2, max u_2 u_1, max u_1 u_2} #2) #1))))",
+    "universes": [
+      "u_1",
+      "u_2"
+    ]
+  },
   "GameTree.value": {
     "attributes": [],
     "kind": "def [semireducible]",
@@ -902,6 +1089,16 @@
     "kind": "def [semireducible]",
     "owner": "EconCSLib.GameTheory.ExtensiveGame.StochasticGameTree",
     "type": "(forall {N} : Type.{u_1}, (forall {K} : Type.{u_2}, (forall tree : ((GameTree.{u_1, u_2} #1) #0), ((StochasticGameTree.{u_1, u_2} #2) #1))))",
+    "universes": [
+      "u_1",
+      "u_2"
+    ]
+  },
+  "StochasticGameTree.toObservedChanceGame": {
+    "attributes": [],
+    "kind": "def [semireducible]",
+    "owner": "EconCSLib.GameTheory.ExtensiveGame.Compiler.StochasticGameTreeObserved",
+    "type": "(forall {N} : Type.{u_1}, (forall {K} : Type.{u_2}, (forall [inst] : (Zero.{u_2} #0), (forall root : ((StochasticGameTree.{u_1, u_2} #2) #1), ((ExtensiveGame.ObservedChanceGame.{u_1, u_2, 0, max u_1 u_2, max u_1 u_2, max u_1 u_2, 0} #3) #2)))))",
     "universes": [
       "u_1",
       "u_2"
