@@ -36,8 +36,8 @@ The lift deliberately does **not** claim that the current
 partition. That interface has measures on concrete state/action bundles, so a
 single information value cannot in general serve two distinct complete-history
 state fibers. Player information consistency remains structural in the
-abstract `ObservedGame.BehavioralProfile`; a later realization layer must
-transport those abstract action laws to history-specific concrete fibers.
+abstract `ObservedGame.BehavioralProfile`. `Simulation.Kernel.RealizedInformation`
+transports abstract action laws to history-specific concrete fibers.
 
 ## Main definitions
 

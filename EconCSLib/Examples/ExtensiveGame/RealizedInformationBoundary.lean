@@ -6,7 +6,7 @@ Authors: EconCSLib contributors
 module
 
 public import EconCSLib.Examples.ExtensiveGame.ObservedChanceKernelBridgeBoundary
-public import EconCSLib.GameTheory.ExtensiveGame.Simulation.Kernel.RealizedInformation
+public import EconCSLib.GameTheory.ExtensiveGame.Simulation.Kernel.FiniteRealizedInformation
 
 /-!
 # Strict abstract-action realization boundary
@@ -25,8 +25,10 @@ same Dirac law at both histories, and its fixed history-dependent realization
 maps that one abstract choice into the appropriate concrete dependent action
 fiber.
 
-Thus the example proves strict expressive gain of the realization layer while
-retaining exact information consistency at the abstract level.
+The example separates consistency at a fixed time from consistency across
+visits. A Boolean looping example shows how access to time can change a
+choice even when the observation stays fixed. The final example checks
+realization on positive atoms when an unused action has a zero kernel.
 -/
 
 @[expose] public section
@@ -391,7 +393,7 @@ theorem realized_policy_nonempty :
         unitRealization) :=
   ⟨unitPolicy⟩
 
-/-- The two recurring decisions receive exactly the same abstract law. -/
+/-- Both decisions as initial prefixes receive the same abstract law at time zero. -/
 theorem recurring_abstract_law_eq :
     unitPolicy.abstractKernel 0
         (terminalTaggedInformation.informationAt
@@ -401,6 +403,17 @@ theorem recurring_abstract_law_eq :
           0 secondPrefix) :=
   unitPolicy.abstractKernel_eq_of_informationAt_eq
     0 firstPrefix secondPrefix (by rfl)
+
+/-- Extend the initial prefix by the action taking the player to the second visit. -/
+def secondVisit : liftedArena.EventPrefix 1 :=
+  fun index => if index.1 = 0 then (firstDecision, Sum.inl ())
+    else (secondDecision, Sum.inr ⟨firstDecision, ()⟩)
+
+/-- This particular policy is also consistent at the actual second visit. -/
+theorem recurring_abstract_law_across_times :
+    unitPolicy.abstractKernel 0 (terminalTaggedInformation.informationAt 0 firstPrefix) =
+      unitPolicy.abstractKernel 1 (terminalTaggedInformation.informationAt 1 secondVisit) := by
+  rfl
 
 /-- The compiled concrete action law at the first decision is Dirac at the
 first history state's unique legal bundle. -/
@@ -507,5 +520,66 @@ theorem realized_strictly_more_expressive :
           terminalTaggedInformation) :=
   ⟨realized_policy_nonempty,
     no_direct_concrete_bundle_policy⟩
+
+namespace Clock
+
+/-- Both Boolean actions loop at the same state. -/
+def arena : KernelArena where
+  State := Unit
+  Action := fun _ => Bool
+  next := fun _ _ => FiniteLaw.pure ()
+
+/-- Every visit has the same observation. -/
+def blind : arena.EventInformation where
+  Information := fun _ => Unit
+  informationAt := fun _ _ => ()
+
+/-- The chosen abstract Boolean is the concrete action. -/
+def direct : KernelArena.EventInformation.ActionRealization blind where
+  AbstractAction := fun _ => Bool
+  realizationLaw := fun _ _ _ action => FiniteLaw.pure action
+
+/-- Despite blind information, the clock alone distinguishes the visits. -/
+def byTime : KernelArena.EventInformation.RealizedActionPolicy direct where
+  abstractLaw? := fun time _ => some (FiniteLaw.pure (time != 0))
+  terminal_none := fun _ _ h => (h.false false).elim
+  nonterminal_isSome := fun _ _ _ => rfl
+
+/-- Initial observation, before the first choice. -/
+def first : arena.EventPrefix 0 := KernelArena.EventPrefix.initial ()
+
+/-- The next visit after the initial choice of false. -/
+def second : arena.EventPrefix 1 := first.snoc (.after () false ())
+
+/-- The same observation leads to opposite concrete actions on two visits.
+One common law on Boolean actions cannot supply both distributions. -/
+theorem no_common_law :
+    blind.informationAt 0 first = blind.informationAt 1 second ∧
+    ¬ ∃ law : FiniteLaw Bool,
+      law.Equivalent (byTime.toEventHistoryPolicy 0 first (fun h => h.false false)) ∧
+      law.Equivalent (byTime.toEventHistoryPolicy 1 second (fun h => h.false false)) := by
+  refine ⟨rfl, ?_⟩
+  rintro ⟨law, hfirst, hsecond⟩
+  have h := (hfirst.symm.trans hsecond).eventMass id
+  exact (by decide +kernel : (byTime.toEventHistoryPolicy 0 first
+    (fun h => h.false false)).eventMass id ≠ (byTime.toEventHistoryPolicy 1 second
+      (fun h => h.false false)).eventMass id) h
+
+open scoped FiniteLaw.MeasureNotation
+
+/-- An explicitly stored zero-weight action may have the zero measure as its
+realization, although its executable continuation is normalized. -/
+theorem unused_action_zero :
+    let law : FiniteLaw Bool := ⟨[(false, 1), (true, 0)], by simp⟩
+    (μ[law.atoms]).bind (fun action => if action then 0 else Measure.dirac false) =
+      μ[(law.bind FiniteLaw.pure).atoms] := by
+  intro law
+  apply FiniteLaw.measure_bind_of_positive law FiniteLaw.pure _ (measurable_of_finite _)
+  intro action h
+  cases action
+  · exact (FiniteLaw.measure_pure false).symm
+  · simp [FiniteLaw.HasPositiveAtom, law] at h
+
+end Clock
 
 end Examples.RealizedInformationBoundary

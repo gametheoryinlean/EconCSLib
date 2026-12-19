@@ -21,7 +21,11 @@ zero on unfinished histories; an insufficient horizon is not eventual utility.
 The strategy tables are exactly the existing root-bound `PureStrategy` types.
 Finiteness of a tree does not make `GameTree.PlayerStrategy` finite. Enumeration
 is required as executable data here, not extracted from a `Finite` proof.
-The hidden-action regressions below construct their enumerations explicitly.
+The hidden-action regressions construct their enumerations explicitly.
+They evaluate `all` and `find` on coordination and matching pennies, and
+check that the chosen witness follows the supplied enumeration order.
+The occurrence games use caller-provided enumerations of represented decisions
+and legal actions.
 This module neither computes mixed equilibria nor asserts pure Nash existence
 for imperfect information.
 -/
@@ -250,6 +254,42 @@ theorem retained_history_payoff :
     (strategicForm (game false) ⟨.root, Arena.History.nil⟩ 3).payoff
       (profile false false true) true = 1 / 3 := by
   decide +kernel
+
+/-- The two represented choices, read in player order. -/
+def choices (opposed : Bool) : (game opposed).observed.PureProfile ≃ Bool × Bool where
+  toFun σ := (σ false (information opposed false), σ true (information opposed true))
+  invFun pair := profile opposed pair.1 pair.2
+  left_inv σ := (profile_complete opposed σ).symm
+  right_inv _ := rfl
+
+/-- Test an unmatched pair first, then the equilibrium selected by `prefer`.
+In coordination both matching pairs pass, so reversing this preference
+changes the selected witness. -/
+@[instance_reducible]
+def profileOrder (opposed prefer : Bool) : FinEnum (game opposed).observed.PureProfile :=
+  letI : FinEnum (Bool × Bool) := FinEnum.ofList
+    [(true, false), (prefer, prefer), (!prefer, !prefer), (false, true)] (by
+      rintro ⟨a, b⟩
+      cases prefer <;> cases a <;> cases b <;> decide)
+  FinEnum.ofEquiv (Bool × Bool) (choices opposed)
+
+/-- Read the selected profile without comparing functions extensionally. -/
+def rootFind (opposed prefer : Bool) : Option (Bool × Bool) :=
+  letI := profileOrder opposed prefer
+  (find (game opposed) ⟨.root, Arena.History.nil⟩ 3).map (choices opposed)
+
+/-- Compute the complete unordered equilibrium set in the same coordinates. -/
+def rootAll (opposed : Bool) : Finset (Bool × Bool) :=
+  (all (game opposed) ⟨.root, Arena.History.nil⟩ 3).image (choices opposed)
+
+example : rootAll false = {(true, true), (false, false)} := by decide +kernel
+example : rootAll true = ∅ := by decide +kernel
+
+example (prefer : Bool) : rootFind false prefer = some (prefer, prefer) := by
+  cases prefer <;> decide +kernel
+
+example (prefer : Bool) : rootFind true prefer = none := by
+  cases prefer <;> decide +kernel
 
 end HiddenAction
 

@@ -166,7 +166,7 @@ example (i : Bool) (history : History)
 
 /-- The established discrete measurable history model is exact here because
 all structural carriers are finite. -/
-noncomputable def historyModel :
+noncomputable abbrev historyModel :
     observed.MeasurableHistoryModel :=
   ObservedGame.MeasurableHistoryModel.discrete observed
 
@@ -215,14 +215,14 @@ def secondDomain (time : ℕ) :
 theorem rootDomain_measurable (time : ℕ) :
     MeasurableSet (rootDomain time) := by
   exact
-    ((measurable_latestEventState time).comp measurable_fst)
-      (historyModel.singleton_measurable rootHistory)
+    ((measurable_latestEventState (A := AnalyticArena) time).comp measurable_fst)
+      (measurableSet_singleton (rootHistory : AnalyticArena.State))
 
 theorem secondDomain_measurable (time : ℕ) :
     MeasurableSet (secondDomain time) := by
   exact
-    ((measurable_latestEventState time).comp measurable_fst)
-      (historyModel.singleton_measurable secondHistory)
+    ((measurable_latestEventState (A := AnalyticArena) time).comp measurable_fst)
+      (measurableSet_singleton (secondHistory : AnalyticArena.State))
 
 /-- Realize every abstract draw at a player node as the unique legal concrete
 action, and return zero mass at terminal histories. -/

@@ -40,10 +40,7 @@ it is not hidden behind classical decidability.
 
 open MeasureTheory ProbabilityTheory
 
-local notation "μ[" atoms "]" =>
-  List.foldr (fun (atom : _ × ℚ≥0) rest =>
-    ((Prod.snd atom : ℚ≥0) : ENNReal) •
-      Measure.dirac (Prod.fst atom) + rest) 0 atoms
+open scoped FiniteLaw.MeasureNotation
 
 namespace ExtensiveGame.ObservedChanceGame
 
@@ -235,6 +232,32 @@ theorem measure_finitePrefixLawFrom_eq_partialTraj
       (presentation.compiledPolicy profile)
       realizes start initialPrefix steps
 
+/-- Restricting the joint path measure to a finite horizon gives exactly the
+executable law of prefixes, including the selected actions. -/
+theorem measure_finitePrefixLawFrom_eq_eventPathMeasure_map_frestrictLe
+    (terminalDecision : TerminalDecision G)
+    (presentation :
+      MeasurablePresentation G (MeasurableHistoryModel.discrete G))
+    (profile : G.observed.BehavioralProfile)
+    (initialHistory : CompleteHistory G)
+    (horizon : ℕ) :
+    μ[((BehavioralProfile.finitePrefixLawFrom terminalDecision profile
+        0 (KernelArena.EventPrefix.initial initialHistory) horizon).map
+          fun history => history.toAnalytic).atoms] =
+      (presentation.eventPathMeasure profile initialHistory).map
+        (Preorder.frestrictLe (0 + horizon)) := by
+  let initialPrefix : (finiteHistoryArena G).EventPrefix 0 :=
+    KernelArena.EventPrefix.initial initialHistory
+  refine (measure_finitePrefixLawFrom_eq_partialTraj
+    terminalDecision presentation profile 0 initialPrefix horizon).trans ?_
+  unfold MeasurablePresentation.eventPathMeasure
+  unfold MeasurableKernelArena.EventHistoryActionPolicy.pathMeasure
+  rw [← Kernel.traj_map_frestrictLe_apply
+    (κ := (presentation.compiledPolicy profile).pathStepKernel
+      (MeasurableHistoryModel.discrete G).toArena_terminalSet_measurable)
+    0 (0 + horizon) initialPrefix.toAnalytic]
+  rfl
+
 /-- Starting from a complete history, direct finite event execution followed
 by state projection is exactly the matching finite-prefix marginal of the
 original analytic `MeasurablePresentation.statePathMeasure`.
@@ -303,20 +326,16 @@ theorem measure_finitePrefixLawFrom_map_states_eq_statePathMeasure_map_frestrict
           finitePrefixStates).atoms] = _
   rw [hlaw]
   rw [← FiniteLaw.measure_map _ _ hprefixStates_measurable]
-  have hevent := measure_finitePrefixLawFrom_eq_partialTraj
-    terminalDecision presentation profile 0 initialPrefix horizon
+  have hevent := measure_finitePrefixLawFrom_eq_eventPathMeasure_map_frestrictLe
+    terminalDecision presentation profile initialHistory horizon
   refine (congrArg (Measure.map prefixStates) hevent).trans ?_
+  unfold MeasurablePresentation.eventPathMeasure
   unfold
     MeasurablePresentation.statePathMeasure
     MeasurableKernelArena.EventHistoryActionPolicy.statePathMeasure
   rw [Measure.map_map
     (Preorder.measurable_frestrictLe horizon)
     MeasurableKernelArena.measurable_eventPathStates]
-  unfold MeasurableKernelArena.EventHistoryActionPolicy.pathMeasure
-  rw [← Kernel.traj_map_frestrictLe_apply
-    (κ := (presentation.compiledPolicy profile).pathStepKernel
-      (MeasurableHistoryModel.discrete G).toArena_terminalSet_measurable)
-    0 (0 + horizon) initialPrefix.toAnalytic]
   rw [Measure.map_map hprefixStates_measurable
     (Preorder.measurable_frestrictLe (0 + horizon))]
   congr 1

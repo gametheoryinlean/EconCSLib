@@ -39,8 +39,11 @@ private def optionLiteral (e : Expr) : Bool :=
 private def forbiddenDependency (name : Name) : Bool :=
   let stem := match name with | .str _ s => s | _ => ""
   name == `Lean.Declaration.axiomDecl ||
-    ["withOptions", "modifyOptions", "withCurrHeartbeats", "withRecDepth",
-    "ofReduceBool", "ofReduceNat", "ofReduceBoolEqTrue"].contains stem ||
+    (`Lean).isPrefixOf name &&
+      ["withOptions", "modifyOptions", "withOptionsUnrestricted", "withSetOption",
+       "withSetOptionByName", "withCurrHeartbeats", "withRecDepth",
+       "withAtLeastMaxRecDepth"].contains stem ||
+    ["ofReduceBool", "ofReduceNat", "ofReduceBoolEqTrue"].contains stem ||
     (stem.startsWith "set" &&
       [`Lean.Options, `Lean.KVMap, `Lean.Option].any (·.isPrefixOf name))
 
@@ -64,6 +67,12 @@ private def audit (env : Environment) (modules : List Name) : CoreM Unit := do
         IO.eprintln s!"{owner}: local axiom {name}"
         bad := bad + 1
       for dep in deps do
+        -- An answer may use its own placeholder. The combined axiom set cannot
+        -- distinguish that occurrence from one inherited through another theorem.
+        if isAnswer && dep != `sorryAx then
+          if (← collectAxioms dep).contains `sorryAx then
+            IO.eprintln s!"{owner}: {name} depends on an unresolved declaration via {dep}"
+            bad := bad + 1
         if forbiddenDependency dep || (dep == `sorryAx && !isAnswer) then
           IO.eprintln s!"{owner}: {name} uses {dep}"
           bad := bad + 1

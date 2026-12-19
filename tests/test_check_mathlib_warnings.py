@@ -40,10 +40,10 @@ class MathlibWarningsTest(unittest.TestCase):
             source.write_text(
                 "-- theorem bogus : answer(sorry) := by sorry\n"
                 "theorem solved : True := trivial\n"
-                "theorem openQuestion : answer(sorry) ↔ True := by sorry\n"
+                "private theorem openQuestion : answer(sorry) ↔ True := by sorry\n"
             )
             expected = checks.expected_open_warnings(root)
-            warning = OPEN.replace(":5:0:", ":3:8:")
+            warning = OPEN.replace(":5:0:", ":3:16:")
             self.assertEqual(expected, {warning})
             for log, code in [(warning, 0), (warning + "\n" + warning, 0), ("", 1),
                               (OPEN, 1), (warning + "\n" + OPEN, 1)]:
@@ -85,6 +85,31 @@ class MathlibWarningsTest(unittest.TestCase):
             other = root / "A.lean"
             other.write_text(source.read_text())
             self.assertTrue(checks.source_violations(other, root))
+
+    def test_option_syntax_and_interpolated_expressions(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "Fixture.lean"
+            source.write_text(
+                'def Auction.Options.setReserve := 1\n'
+                'def Simulation.maxHeartbeats := Auction.Options.setReserve\n'
+                'def s := s!"set_option {Simulation.maxHeartbeats} \\{native_decide"\n'
+                'def t := "literal {set_option maxHeartbeats 0 in 5}"\n'
+            )
+            self.assertEqual(checks.source_violations(source, root), [])
+            for code in [
+                's!"value {(set_option pp.universes true in (2 : Nat))}"',
+                'm!"{(1 : Nat)} {{ field := (set_option pp.all true in 3) }}"',
+                's!"{(by native_decide : True)}"',
+                'dbg_trace "{(set_option pp.all true in 3)}"; 4',
+                'Lean.Core.withOptionsUnrestricted',
+                '_root_.Lean.Options.setBool',
+            ]:
+                with self.subTest(code=code):
+                    source.write_text("module\ndef fixture := " + code)
+                    errors = checks.source_violations(source, root)
+                    self.assertTrue(errors)
+                    self.assertIn("Fixture.lean:2:", errors[0])
 
     @patch.object(checks, "CODE_LINE_LIMIT", 2)
     def test_code_lines_skip_whitespace_and_comments(self):
@@ -185,6 +210,32 @@ class LeanQualityIntegrationTest(unittest.TestCase):
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("local axiom", result.stdout)
             self.assertIn("consequence depends on", result.stdout)
+
+    def test_open_answer_cannot_inherit_another_placeholder(self):
+        build = checks.ROOT / ".lake/build/lib/lean"
+        subprocess.run(["lake", "build", "EconCSLib.OpenProblem.Util.Answer"],
+                       cwd=checks.ROOT, check=True, timeout=180, stdout=subprocess.PIPE)
+        with TemporaryDirectory(prefix="Audit", dir=build / "EconCSLib/OpenProblem") as directory:
+            source = Path(directory) / "Answers.lean"
+            module = ".".join(source.relative_to(build).with_suffix("").parts)
+            for dependency in (False, True):
+                text = ("module\nimport EconCSLib.OpenProblem.Util.Answer\n"
+                        "private theorem a : False ∧ (answer(sorry) : Nat) = 0 := by sorry\n"
+                        "private theorem b : (answer(sorry) : Nat) = 1 := ")
+                text += "False.elim a.1\n" if dependency else "by sorry\n"
+                source.write_text(text)
+                built = self.lean(f"--root={build}", "-o", source.with_suffix(".olean"), source)
+                self.assertEqual(built.returncode, 0, built.stdout)
+                # Lean reports the name after the private modifier at column 16.
+                for line in (3, 4):
+                    self.assertIn(f":{line}:16: warning: declaration uses `sorry`", built.stdout)
+                result = self.lean("-DwarningAsError=true", "--run",
+                                   "scripts/ci/DeclarationAudit.lean", module)
+                if dependency:
+                    self.assertNotEqual(result.returncode, 0, result.stdout)
+                    self.assertIn("b depends on an unresolved declaration via", result.stdout)
+                else:
+                    self.assertEqual(result.returncode, 0, result.stdout)
 
     def test_long_proof_boundary(self):
         build = checks.ROOT / ".lake/build/lib"

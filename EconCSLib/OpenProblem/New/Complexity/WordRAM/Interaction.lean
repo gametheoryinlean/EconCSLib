@@ -83,20 +83,25 @@ structure StepResult where
   /-- Resource cost of one interaction step. -/
   cost : ℕ
 
-private def fault (state : State) (cost : ℕ := 1) : StepResult :=
+/-- Stop the interaction and record the cost incurred so far in this instruction. -/
+def Internal.fault (state : State) (cost : ℕ := 1) : StepResult :=
   ⟨state, .faulted, cost⟩
 
-private def readBlock (memory : ℕ → ℕ) (start length : ℕ) : List ℕ :=
+open Interaction.Internal
+
+/-- Collect the contiguous request words for the environment. -/
+def Internal.readBlock (memory : ℕ → ℕ) (start length : ℕ) : List ℕ :=
   (List.range length).map fun offset => memory (start + offset)
 
-private def writeBlock : (ℕ → ℕ) → ℕ → List ℕ → (ℕ → ℕ)
+/-- Copy the response words into consecutive addresses. -/
+def Internal.writeBlock : (ℕ → ℕ) → ℕ → List ℕ → (ℕ → ℕ)
   | memory, _, [] => memory
   | memory, start, value :: tail =>
       writeBlock (Function.update memory start value) (start + 1) tail
 
 /-- Bound addresses and returned word values before writing memory. An invalid response
 faults rather than silently truncating. -/
-private def exchange (width : ℕ) (state : State)
+def Internal.exchange (width : ℕ) (state : State)
     (isSample : Bool) (answer : ℕ → List ℕ → Option (List ℕ))
     (argumentStart argumentLength answerStart answerLength : ℕ) : StepResult :=
   let machine := state.machine
@@ -122,7 +127,7 @@ private def exchange (width : ℕ) (state : State)
   else fault state
 
 /-- The core branch reuses the original mini core's arithmetic semantics. -/
-@[no_expose] def step {Operation : Type u} [Fintype Operation] (width : ℕ)
+def step {Operation : Type u} [Fintype Operation] (width : ℕ)
     (environment : Environment Operation) (program : Program Operation)
     (state : State) : StepResult :=
   match program.code[state.machine.pc]? with

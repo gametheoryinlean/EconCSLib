@@ -387,6 +387,14 @@ def toKernelBehavioralProfile
         (presentation.fixedChanceKernel_of_chance
           profile time events hnonterminal hmover).symm
 
+/-- This embedding uses one original information-action law across all
+occurrences and preserves each concrete player choice after realization. -/
+theorem toKernelBehavioralProfile_representsPlayerActions
+    (presentation : MeasurablePresentation G model)
+    (profile : G.observed.BehavioralProfile) :
+    (presentation.toKernelBehavioralProfile profile).RepresentsPlayerActions profile :=
+  presentation.compiledPolicy_kernel_of_mover profile
+
 /-- The general kernel-profile adapter compiles to definitionally the same raw
 event policy as the existing finite-law presentation. -/
 theorem toKernelBehavioralProfile_compiledPolicy

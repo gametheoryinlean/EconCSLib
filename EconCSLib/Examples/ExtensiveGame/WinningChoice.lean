@@ -118,8 +118,8 @@ def actionList : (s : board.State) → List (board.Action s)
 /-- Explicit search data with the losing action listed first. -/
 def inductionData : game.BackwardInductionData wins where
   terminalDecidable
-    | none => isFalse fun h => h.false false
-    | some _ => isTrue ⟨Empty.elim⟩
+    | ⟨none, _⟩ => isFalse fun h => h.false false
+    | ⟨some _, _⟩ => isTrue ⟨Empty.elim⟩
   terminalWinner h ht := winner (terminalReplay game h ht)
   terminalWinner_mem _ _ := rfl
   actions h := actionList h.1
@@ -183,6 +183,37 @@ private theorem decided : Arena.WinningConditionFrom.HasFinitePrefixDecision win
 theorem clopen_objectives : Arena.WinningConditionFrom.IsPrefixOpen wins ∧
     Arena.WinningConditionFrom.IsPrefixClosed wins :=
   ⟨fun i => (decided i).isPrefixOpenOn, fun i => (decided i).isPrefixClosedOn⟩
+
+/-- Every play now wins for the mover, so the first listed legal move suffices. -/
+def tied : board.WinningCondition := fun i => {_play | i = 0}
+
+theorem tiedStructural : game.WellFoundedTwoPlayerHypotheses tied where
+  wellFounded := structural.wellFounded
+  noChance := structural.noChance
+  perfectInformation := structural.perfectInformation
+  zeroSum := fun _ => Or.inl ⟨rfl, by change (1 : Fin 2) ≠ 0; decide⟩
+
+/-- Test the same traversal order with a constant terminal winner. -/
+def tiedData : game.BackwardInductionData tied where
+  terminalDecidable := inductionData.terminalDecidable
+  terminalWinner _ _ := 0
+  terminalWinner_mem _ _ := rfl
+  actions := inductionData.actions
+  actions_complete := inductionData.actions_complete
+  representative := inductionData.representative
+
+/-- Both branches win for the root mover. -/
+theorem tiedMover :
+    board.mover root.1 = some (backwardWinner tiedStructural tiedData root) := by
+  have ht : ¬board.isTerminal root.1 := fun h => h.false true
+  rw [backwardWinner_eq]
+  simp only [ht, ↓reduceDIte]
+  have hm : game.playerAt tiedStructural.noChance root ht = 0 :=
+    Option.some.inj (game.mover_playerAt tiedStructural.noChance root ht).symm
+  rw [hm, ite_eq_left]
+  refine ⟨false, tiedData.actions_complete _ _, ?_⟩
+  rw [backwardWinner_eq_of_terminal _ _ _ (terminal_next none false)]
+  rfl
 
 /-- The complete play in which player zero chooses false. -/
 def loss : board.CompletePlay :=

@@ -32,11 +32,12 @@ at the prefix's information value, then apply the prefix-dependent realization
 kernel, and finally forget the abstract action. The result is a raw
 `EventHistoryActionPolicy`.
 
-Equal information therefore forces exactly equal **abstract** laws. Concrete
-compiled laws at different histories are equal only under an additional
-almost-everywhere equality of their realization kernels. This is the intended
-imperfect-information semantics: one decision rule, realized separately in
-history-specific dependent action types.
+At a fixed event time equal information forces equal abstract laws.
+The policy can still distinguish different times. Reusing one decision rule
+across repeated information sets requires an additional compatibility proof.
+Agreement of the two realizations almost everywhere under the common law
+suffices to identify the concrete laws. Distinct realizations can also have
+the same output distribution.
 
 ## Main definitions
 
@@ -52,9 +53,9 @@ history-specific dependent action types.
 
 * `realizedKernel_apply` — pointwise measure-bind formula.
 * `abstractKernel_eq_of_informationAt_eq` — structural information
-  consistency at the correct abstract level.
+  consistency of abstract laws at a fixed time.
 * `compiled_kernel_eq_of_informationAt_eq_of_realization_ae_eq` — concrete
-  equality under the necessary realization compatibility premise.
+  equality under a sufficient realization compatibility premise.
 * `pullback_toEventHistoryActionPolicy` — exact compiler naturality under
   measurable information forgetting.
 -/
@@ -356,13 +357,10 @@ theorem abstractKernel_eq_of_informationAt_eq
         (information.informationAt time history₂) := by
   rw [hsame]
 
-/-- Equal information gives equal concrete compiled laws only when the two
-history-specific realizations agree almost everywhere under their common
-abstract law.
-
-The extra premise is mathematically necessary and prevents the false theorem
-that distinct dependent action fibers receive literally equal bundle
-measures. -/
+/-- Agreement of the two realizations almost everywhere under their common
+abstract law suffices for equality of the compiled laws. For example,
+identity and negation on a fair Boolean choice also induce the same law
+despite disagreeing on every input. -/
 theorem compiled_kernel_eq_of_informationAt_eq_of_realization_ae_eq
     (policy : RealizedActionPolicy realization)
     (time : ℕ) (history₁ history₂ : A.EventPrefix time)

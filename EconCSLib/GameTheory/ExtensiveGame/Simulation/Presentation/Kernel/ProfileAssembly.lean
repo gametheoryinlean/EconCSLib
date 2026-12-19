@@ -13,7 +13,9 @@ public import EconCSLib.GameTheory.ExtensiveGame.Simulation.Presentation.Kernel.
 `KernelBehavioralProfile` is an admissible complete joint policy. This module
 adds a constructive layer: one jointly measurable player kernel on explicitly
 tagged player inputs and a fixed abstract chance lift are combined into that
-joint policy.
+joint policy. A strategy may use the absolute time. To model the original
+information sets at all occurrences, verify `RepresentsPlayerActions` on the
+assembled profile and on any replacement profile used for a deviation.
 
 An `InformationRoles` certificate exposes measurable terminal and player
 regions of the common information carrier and a measurable player tag.
@@ -395,7 +397,7 @@ instance PlayerKernelProfile.instKernelIsSFinite
     IsSFiniteKernel (profile.kernel time) :=
   profile.kernel_isSFinite time
 
-/-- One player's measurable replacement strategy. -/
+/-- One player's time-indexed measurable replacement strategy. -/
 structure PlayerStrategy
     (assembly : ProfileAssembly presentation)
     (who : N) where
