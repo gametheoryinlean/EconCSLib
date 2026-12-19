@@ -30,6 +30,7 @@ run_cmd do
   let env ← Lean.getEnv
   for name in [
       `MeasurableKernelArena,
-      `ExtensiveGame.ObservedGame.Iso.isPureNashOnRootsAtFuel_iff] do
+      `GameForm.IsNash,
+      `ExtensiveGame.ObservedGame.Iso.isPureNashOnRoots_iff] do
     if env.contains name then
       throwError "Unexpected import of {name}"

@@ -26,6 +26,10 @@ pushed through the dependent action equivalence to equal the target chance
 law exactly. Root presentations are external and have their own preservation
 predicate.
 
+A strict chance isomorphism preserves the actual list of atoms after
+transport. Reordering or splitting atoms can violate this contract even
+when the distributions are `FiniteLaw.Equivalent`.
+
 ## Main definitions
 
 * `ObservedChanceGame` — an observed EFG with

@@ -95,3 +95,18 @@ histories. Proof irrelevance of reachability alone cannot establish it.
 Objectives, representation relations and the historical real simplex
 profiles stay outside the root import and need the explicit imports
 listed above.
+
+## Represented decisions
+
+In `ControlledObservedGame`, apply a pure strategy to a `RepresentedInfo`
+coordinate carrying a witness of a live decision. The witness uses
+`IsDecision` (an available action). A mover label by itself is insufficient.
+Keep the raw strategy space only when indexing every declared label, including
+unused labels. The well-formedness result `nonempty_pureProfile` refers to
+that raw space. A finite list of reachable actions does not supply the
+global terminal test required by the general discrete executor.
+
+For a compiler, check `PreservesRoot` on cross-game realizations in addition
+to the continuation equations. For distributional queries use
+`SameDistributionAt`. The exact-law interfaces also constrain the atom list,
+so splitting or reordering a positive atom can invalidate them.

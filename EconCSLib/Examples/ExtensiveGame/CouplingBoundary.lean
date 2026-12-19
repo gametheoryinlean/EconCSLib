@@ -18,10 +18,10 @@ a relational coupling and a deterministic equivalence pushforward.
 Both laws live on the finite two-point type `Bool`. The source has atomic
 weights `{1/3, 2/3}`, while the target is fair with weights `{1/2, 1/2}`.
 Their coarse observable forgets the Boolean label. The independent joint law
-is an exact `PMF.RelCoupling`: both marginals are literally the declared PMFs,
+is a `FiniteLaw.RelCoupling`. Both marginals are equivalent to the declared laws,
 and every supported pair preserves that observable.
 
-`PMF.RelCoupling.map_eq` then gives exact equality of the coarse observable
+`FiniteLaw.RelCoupling.map_eq` then gives equivalence of the coarse observable
 laws. In contrast, `no_equivPushforward` quantifies over every
 `Bool ≃ Bool`: an equivalence only permutes the source atom weights and cannot
 produce the fair target. Thus coupling-level comparison is strictly weaker
@@ -130,14 +130,11 @@ This rules out every deterministic relabeling, not merely the identity or one
 chosen equivalence: evaluating a hypothetical equality at `e true` recovers
 source mass `1/3`, while the fair target has mass `1/2` at either Boolean
 atom. It is the negative counterpart to the exact coupling above. -/
-theorem no_equivPushforward :
+theorem no_equivalentPushforward :
     ∀ e : Bool ≃ Bool,
-      sourceLaw.map e ≠ targetLaw := by
+      ¬ (sourceLaw.map e).Equivalent targetLaw := by
   intro e heq
-  have hmass :=
-    congrArg
-      (fun law : FiniteLaw Bool => law.mass (e true))
-      heq
+  have hmass := heq.mass (e true)
   cases hfalse : e false <;> cases htrue : e true
   · exact Bool.false_ne_true (e.injective (hfalse.trans htrue.symm))
   · norm_num [sourceLaw, targetLaw, FiniteLaw.map, FiniteLaw.mass,
@@ -154,9 +151,13 @@ theorem no_equivPushforward :
     simp at hcross
   · exact Bool.false_ne_true (e.injective (hfalse.trans htrue.symm))
 
+/-- The distributional obstruction also precludes exact equality of atom lists. -/
+theorem no_equivPushforward (e : Bool ≃ Bool) : sourceLaw.map e ≠ targetLaw :=
+  fun h => no_equivalentPushforward e (FiniteLaw.Equivalent.of_eq h)
+
 /-- Equality follows only after explicit observable maps are supplied and
 shown equal on related support. This is the functional bridge
-`PMF.RelCoupling.map_eq`, not definitional equality of the original PMFs. -/
+`FiniteLaw.RelCoupling.map_eq` for equivalent observable laws. -/
 theorem coarseObservableLaw_eq :
     (sourceLaw.map coarseObservable).Equivalent
       (targetLaw.map coarseObservable) :=
