@@ -387,9 +387,10 @@ theorem partialTraj_succ_apply_eq_map_appendContinuationEvent
         time (time + 1) finitePrefix =
       (policy.pathStepKernel hterminal time finitePrefix).map
         (appendContinuationEvent time finitePrefix) := by
-  erw [
+  rw [
     Kernel.partialTraj_succ_self,
-    Kernel.map_apply _ measurable_IicProdIoc,
+    Kernel.map_apply _ (measurable_IicProdIoc
+      (X := fun _ => A.PathEvent) (m := time) (n := time + 1)),
     Kernel.prod_apply,
     Kernel.id_apply,
     Measure.dirac_prod,

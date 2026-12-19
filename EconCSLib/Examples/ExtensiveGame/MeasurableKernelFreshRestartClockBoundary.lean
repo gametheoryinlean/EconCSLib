@@ -195,11 +195,24 @@ def selectedBundle
   | .terminalFalse => ⟨.root, false⟩
   | .terminalTrue => ⟨.root, false⟩
 
+/-- The root and second state admit Boolean actions. Both outcomes are terminal. -/
+local instance terminalDecision (s : discreteArena.State) :
+    Decidable (IsEmpty (discreteArena.Action s)) := by
+  cases s
+  · exact isFalse fun h => h.false false
+  · exact isFalse fun h => h.false false
+  · exact isTrue ⟨Empty.elim⟩
+  · exact isTrue ⟨Empty.elim⟩
+
+/-- The latest state decides which prefixes have no outgoing actions. -/
+local instance terminalPrefixDecision (time : ℕ) :
+    DecidablePred (· ∈ arena.eventPrefixTerminalSet time) :=
+  fun events => terminalDecision (events ⟨time, Finset.mem_Iic.mpr le_rfl⟩).1
+
 /-- Time-dependent deterministic policy, with zero action mass at terminal
 prefixes. -/
 noncomputable def policy :
     arena.EventHistoryActionPolicy := by
-  classical
   exact
     { kernel := fun time =>
         Kernel.piecewise
@@ -299,15 +312,6 @@ theorem latestEventState_absoluteSecondPrefix :
 
 /-! ### Executable prefix laws for the same policy -/
 
-/-- The root and second state admit Boolean actions. Both outcomes are terminal. -/
-local instance terminalDecision (s : discreteArena.State) :
-    Decidable (IsEmpty (discreteArena.Action s)) := by
-  cases s
-  · exact isFalse fun h => h.false false
-  · exact isFalse fun h => h.false false
-  · exact isTrue ⟨Empty.elim⟩
-  · exact isTrue ⟨Empty.elim⟩
-
 /-- The player chooses an action whenever the state is live. -/
 def clockMove (time : ℕ) :
     (s : discreteArena.State) → ¬ IsEmpty (discreteArena.Action s) → discreteArena.Action s
@@ -320,15 +324,34 @@ def clockMove (time : ℕ) :
 def finitePolicy : discreteArena.EventHistoryPolicy :=
   fun time events ht => FiniteLaw.pure (clockMove time events.latestState ht)
 
+/-- The analytic stationary kernel realizes the executable stationary
+policy, including its zero action mass at terminal histories. -/
+theorem stationaryDiscretePolicy_realized :
+    stationaryDiscretePolicy.toStateHistoryPolicy.toEventHistoryPolicy.AnalyticallyRealizedBy
+      stationaryEventPolicy := by
+  intro time events
+  let h := KernelArena.EventPrefix.ofAnalytic (A := discreteArena) events
+  by_cases ht : IsEmpty (discreteArena.Action h.latestState)
+  · rw [stationaryEventPolicy.terminal_zero time events ht,
+      (KernelArena.EventHistoryPolicy.actionLaw?_eq_none_iff _ _ _).mpr ht]
+  · rw [KernelArena.EventHistoryPolicy.actionLaw?_of_nonterminal _ _ _ ht]
+    exact stationaryDiscretePolicy.toMeasurable_kernel_apply_nonterminal h.latestState ht
+
+private theorem finitePolicy_actionLaw?_of_nonterminal
+    (time : ℕ) (h : discreteArena.EventPrefix time)
+    (ht : ¬ IsEmpty (discreteArena.Action h.latestState)) :
+    finitePolicy.actionLaw? time h =
+      some (FiniteLaw.pure ⟨h.latestState, clockMove time h.latestState ht⟩) := by
+  rw [finitePolicy.actionLaw?_of_nonterminal _ _ ht]
+  simp only [finitePolicy, FiniteLaw.pure_map]
+
 /-- The analytic kernel realizes the executable action law on every prefix. -/
 theorem finitePolicy_realized : finitePolicy.AnalyticallyRealizedBy policy := by
-  classical
   intro time events
   let h := KernelArena.EventPrefix.ofAnalytic (A := discreteArena) events
   by_cases ht : IsEmpty (discreteArena.Action h.latestState)
   · rw [policy.terminal_zero time events ht]
-    unfold KernelArena.EventHistoryPolicy.actionLaw?
-    erw [dite_eq_left ht]
+    rw [(finitePolicy.actionLaw?_eq_none_iff time h).mpr ht]
   · have hs : selectedBundle time events =
         (⟨h.latestState, clockMove time h.latestState ht⟩ : arena.ActionBundle) := by
       unfold selectedBundle
@@ -344,10 +367,7 @@ theorem finitePolicy_realized : finitePolicy.AnalyticallyRealizedBy policy := by
       · exact (ht ⟨Empty.elim⟩).elim
     have hn : events ∉ arena.eventPrefixTerminalSet time := ht
     rw [policy, Kernel.piecewise_apply, ite_eq_right hn, Kernel.deterministic_apply, hs]
-    unfold KernelArena.EventHistoryPolicy.actionLaw?
-    erw [dite_eq_right ht]
-    unfold finitePolicy
-    erw [FiniteLaw.pure_map]
+    rw [finitePolicy_actionLaw?_of_nonterminal time h ht]
     exact (FiniteLaw.measure_pure
       (⟨h.latestState, clockMove time h.latestState ht⟩ : arena.ActionBundle)).symm
 
@@ -463,7 +483,6 @@ theorem policy_fresh_second :
     policy.kernel 0 freshSecondPrefix =
       Measure.dirac
         (⟨.second, false⟩ : arena.ActionBundle) := by
-  classical
   rw [policy, Kernel.piecewise_apply, ite_eq_right]
   · rw [Kernel.deterministic_apply]
     rfl
@@ -477,7 +496,6 @@ theorem policy_absolute_second :
     policy.kernel 1 absoluteSecondPrefix =
       Measure.dirac
         (⟨.second, true⟩ : arena.ActionBundle) := by
-  classical
   rw [policy, Kernel.piecewise_apply, ite_eq_right]
   · rw [Kernel.deterministic_apply]
     rfl

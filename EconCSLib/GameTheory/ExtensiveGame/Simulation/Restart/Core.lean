@@ -64,6 +64,34 @@ theorem eventPathStates_freshenInitialEvent
     rfl
   · simp [eventPathStates, freshenInitialEvent, htime]
 
+/-- Forget the incoming action at the start of a finite continuation.
+All states and every positive-time event are retained. -/
+def freshenInitialPrefix (offset : ℕ) (history : A.ContinuationPrefix offset) :
+    A.ContinuationPrefix offset :=
+  fun index =>
+    if index.1 = 0 then A.initialEvent (history index).state else history index
+
+/-- Normalizing a finite prefix is measurable in all its coordinates. -/
+theorem measurable_freshenInitialPrefix (offset : ℕ) :
+    Measurable (freshenInitialPrefix (A := A) offset) := by
+  apply Measurable.of_eval
+  intro index
+  by_cases hindex : index.1 = 0
+  · simp only [freshenInitialPrefix, hindex, ite_true]
+    exact A.measurable_initialEvent.comp
+      (PathEvent.measurable_state.comp (measurable_pi_apply index))
+  · simpa only [freshenInitialPrefix, hindex, ite_false] using
+      (measurable_pi_apply index :
+        Measurable fun history : A.ContinuationPrefix offset => history index)
+
+/-- Normalization commutes with restricting the full path to any horizon. -/
+theorem freshenInitialPrefix_frestrictLe (offset : ℕ) (path : ℕ → A.PathEvent) :
+    freshenInitialPrefix offset (frestrictLe offset path) =
+      frestrictLe offset (freshenInitialEvent path) := by
+  funext index
+  by_cases hi : index.1 = 0 <;>
+    simp [freshenInitialPrefix, freshenInitialEvent, hi]
+
 /-- Replace coordinate zero by the distinguished initial event of a fixed
 state, leaving every positive coordinate unchanged. -/
 def setInitialEvent

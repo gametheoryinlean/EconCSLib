@@ -57,7 +57,10 @@ presentation's common information carrier.
 
 The player tag has type `Option N` so it is globally defined without choosing
 a fallback player. It is semantically constrained only on represented player
-prefixes. -/
+prefixes. The measurable space and equality decision belong to this role
+certificate and install no global instances. Profiles sharing an assembly
+use the same tag data. To compare different assemblies at their common
+presentation, compare their compiled event policies. -/
 structure InformationRoles where
   /-- Measurable structure used for player tags. -/
   playerTagMeasurable : MeasurableSpace (Option N)
@@ -966,7 +969,10 @@ theorem toKernelBehavioralProfile_ofKernelBehavioralProfile_compiledPolicy
             time events hterminal hmover]
 
 /-- Constructively deviating one tagged player produces a unilateral deviation
-in the generic abstract-kernel sense. -/
+in the time-indexed abstract-kernel sense. A replacement strategy may
+depend on the clock. To recover an original behavioral deviation, also use
+`KernelBehavioralProfile.IsUnilateralDeviation.representsPlayerActions` with
+a single replacement law across all occurrences. -/
 theorem toKernelBehavioralProfile_deviate
     (profile : assembly.PlayerKernelProfile)
     (who : N)
