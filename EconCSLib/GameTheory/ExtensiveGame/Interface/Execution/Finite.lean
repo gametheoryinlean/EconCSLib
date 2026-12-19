@@ -22,6 +22,7 @@ public import EconCSLib.GameTheory.ExtensiveGame.Execution.Discrete.RealizedInfo
 public import EconCSLib.GameTheory.ExtensiveGame.Execution.Discrete.EffectiveKernelBehavioralProfile
 public import EconCSLib.GameTheory.ExtensiveGame.Execution.Discrete.ConditionalContinuation
 public import EconCSLib.GameTheory.ExtensiveGame.Execution.Discrete.ContinuationTruncation
+public import EconCSLib.GameTheory.ExtensiveGame.Execution.Discrete.ContinuationAgreement
 public import EconCSLib.GameTheory.ExtensiveGame.Execution.FiniteCompletePath
 public import EconCSLib.GameTheory.ExtensiveGame.Execution.FinitePayoff
 public import EconCSLib.GameTheory.ExtensiveGame.Execution.Truncation
