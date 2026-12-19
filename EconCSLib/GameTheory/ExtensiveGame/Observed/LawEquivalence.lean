@@ -421,6 +421,19 @@ theorem behavioralToMixedCompleteHistoryRealization
   exact (G.behavioralToMixed_stoppedHistoryLawFrom_of_noAbsentMindedness
     h profile current fuel).symm
 
+/-- Package the independently sampled behavioral table as a reusable
+complete-history law map, including its componentwise action on deviations. -/
+def behavioralToMixedHistoryCertificate
+    (G : ObservedChanceGame.{uN, uU, uA, uS, uO, uI, uP} N U)
+    [Fintype N] [LinearOrder N]
+    [(state : G.observed.base.State) →
+      Decidable (G.observed.base.isTerminal state)]
+    (h : G.observed.FiniteNoAbsentMindednessHypotheses) :
+    G.behavioralCompleteHistorySemantics.CompleteHistoryLawRealization
+      G.mixedCompleteHistorySemantics where
+  mapStrategy := h.behavioralToMixedStrategy
+  historyLaw_eq := G.behavioralToMixedCompleteHistoryRealization h
+
 /-- Perfect-recall conditional behavioralization gives root-scoped complete
 history-law equivalence for every arbitrary mixed profile. -/
 theorem mixedToBehavioral_completeHistoryLawEquivalentAt

@@ -17,8 +17,7 @@ for that meaning.  The evidence consists of:
 
 * an analytic probability measure whose complete finite state-prefix
   marginals are the effective prefix laws;
-* an external measurable and integrable real path utility;
-* measurability of the lifted rational prefix observable; and
+* an integrable real path utility; and
 * a pointwise uniform error bound by the scheme's nonnegative rational
   radius at each relevant horizon.
 
@@ -29,12 +28,12 @@ so the uniform pathwise estimate implies that the analytic expected utility
 lies in the scheme interval.  A successful executable radius search therefore
 has real error at most the requested tolerance.
 
-The separate observable-measurability hypothesis is necessary at this level:
-finite products of uncountable discrete measurable spaces need not make every
-arbitrary prefix function measurable.  It is theorem-only evidence and is not
-an input to the running search.  Likewise, the analytic path measure, utility,
-and its integral occur only in the semantic statements; no target expectation
-is passed to an executable definition.
+Finite prefix products need not make every arbitrary prefix function
+measurable. The exact marginal is a finite Dirac mixture with measurable
+singletons, so every real prefix observable is integrable against that
+marginal. The change of variables only needs the resulting almost-everywhere
+strong measurability. No measurable-observable input is needed at runtime
+or in the correctness theorem.
 
 ## Main results
 
@@ -93,6 +92,25 @@ namespace StatePrefixApproximationScheme
 variable {A : KernelArena} {start : ℕ}
 variable {initialPrefix : A.StatePrefix start}
 
+/-- Finite Dirac marginals make all real prefix observables integrable,
+including those without a global measurability certificate. -/
+theorem integrable_observable_map
+    (scheme : StatePrefixApproximationScheme A start)
+    (law : StateEffectivePathLawFrom A start initialPrefix)
+    (pathMeasure : Measure (ℕ → A.toMeasurable.State))
+    (horizon : ℕ)
+    (finiteMarginal :
+      pathMeasure.map (Preorder.frestrictLe (start + horizon)) =
+        μ[((law.prefixLaw horizon).map
+          fun history => history.toAnalytic).atoms]) :
+    Integrable (fun history =>
+      (scheme.observable horizon (StatePrefix.ofAnalytic history) : ℝ))
+      (pathMeasure.map (Preorder.frestrictLe (start + horizon))) := by
+  let : MeasurableSingletonClass A.toMeasurable.State :=
+    ⟨fun _ => MeasurableSpace.measurableSet_top⟩
+  rw [finiteMarginal]
+  exact FiniteLaw.integrable_measure _ _
+
 /-- Under an exact finite-marginal correspondence, the analytic integral of
 one lifted rational prefix observable is the effective scheme's exact
 rational center, coerced to `ℝ`.
@@ -108,10 +126,7 @@ theorem integral_liftedObservable_eq_center
     (finiteMarginal :
       pathMeasure.map (Preorder.frestrictLe (start + horizon)) =
         μ[((law.prefixLaw horizon).map
-          fun history => history.toAnalytic).atoms])
-    (hmeasurable : Measurable fun history :
-        (index : Finset.Iic (start + horizon)) → A.toMeasurable.State =>
-      (scheme.observable horizon (StatePrefix.ofAnalytic history) : ℝ)) :
+          fun history => history.toAnalytic).atoms]) :
     (∫ path,
         (scheme.observable horizon
           (StatePrefix.ofAnalytic
@@ -127,7 +142,8 @@ theorem integral_liftedObservable_eq_center
     (μ := pathMeasure)
     (φ := Preorder.frestrictLe (start + horizon))
     (Preorder.measurable_frestrictLe (start + horizon)).aemeasurable
-    hmeasurable.aestronglyMeasurable
+    (scheme.integrable_observable_map law pathMeasure horizon
+      finiteMarginal).aestronglyMeasurable
   calc
     (∫ path,
         (scheme.observable horizon
@@ -165,25 +181,20 @@ theorem integral_liftedObservable_eq_center
 between the external analytic expected utility and the executable rational
 center by the scheme's nonnegative rational radius, both coerced to `ℝ`.
 
-The proof first derives integrability of the lifted prefix observable from the
-uniform difference bound, then applies the norm bound for the integral of the
-difference.  It does not assume the desired expectation error as a premise. -/
+The finite marginal gives integrability of the lifted observable.
+The uniform approximation bound controls the integral of its error. -/
 theorem expectedUtility_error_le_radius_of_uniform
     (scheme : StatePrefixApproximationScheme A start)
     (law : StateEffectivePathLawFrom A start initialPrefix)
     (pathMeasure : Measure (ℕ → A.toMeasurable.State))
     [IsProbabilityMeasure pathMeasure]
     (utility : (ℕ → A.toMeasurable.State) → ℝ)
-    (hutilityMeasurable : Measurable utility)
     (hutilityIntegrable : Integrable utility pathMeasure)
     (horizon : ℕ)
     (finiteMarginal :
       pathMeasure.map (Preorder.frestrictLe (start + horizon)) =
         μ[((law.prefixLaw horizon).map
           fun history => history.toAnalytic).atoms])
-    (hobservable : Measurable fun history :
-        (index : Finset.Iic (start + horizon)) → A.toMeasurable.State =>
-      (scheme.observable horizon (StatePrefix.ofAnalytic history) : ℝ))
     (huniform : ∀ path,
       |utility path -
         (scheme.observable horizon
@@ -198,23 +209,11 @@ theorem expectedUtility_error_le_radius_of_uniform
       (scheme.observable horizon
         (StatePrefix.ofAnalytic
           (Preorder.frestrictLe (start + horizon) path)) : ℝ)
-  have hliftedMeasurable : Measurable lifted := by
-    exact hobservable.comp
+  have hliftedIntegrable : Integrable lifted pathMeasure :=
+    (scheme.integrable_observable_map law pathMeasure horizon finiteMarginal).comp_measurable
       (Preorder.measurable_frestrictLe (start + horizon))
-  have hdiffIntegrable :
-      Integrable (fun path => utility path - lifted path) pathMeasure := by
-    apply Integrable.of_bound
-      (hutilityMeasurable.sub hliftedMeasurable).aestronglyMeasurable
-      (scheme.radius horizon : ℝ)
-    exact Filter.Eventually.of_forall fun path => by
-      simpa only [Real.norm_eq_abs, lifted] using! huniform path
-  have hliftedIntegrable : Integrable lifted pathMeasure := by
-    apply (hutilityIntegrable.sub hdiffIntegrable).congr
-    exact Filter.Eventually.of_forall fun path => by
-      simp only [Pi.sub_apply]
-      ring
   rw [← scheme.integral_liftedObservable_eq_center law pathMeasure
-    horizon finiteMarginal hobservable]
+    horizon finiteMarginal]
   rw [← integral_sub hutilityIntegrable hliftedIntegrable]
   simpa only [Real.norm_eq_abs, lifted, probReal_univ,
     mul_one] using
@@ -234,16 +233,12 @@ theorem expectedUtility_mem_interval_of_uniform
     (pathMeasure : Measure (ℕ → A.toMeasurable.State))
     [IsProbabilityMeasure pathMeasure]
     (utility : (ℕ → A.toMeasurable.State) → ℝ)
-    (hutilityMeasurable : Measurable utility)
     (hutilityIntegrable : Integrable utility pathMeasure)
     (horizon : ℕ)
     (finiteMarginal :
       pathMeasure.map (Preorder.frestrictLe (start + horizon)) =
         μ[((law.prefixLaw horizon).map
           fun history => history.toAnalytic).atoms])
-    (hobservable : Measurable fun history :
-        (index : Finset.Iic (start + horizon)) → A.toMeasurable.State =>
-      (scheme.observable horizon (StatePrefix.ofAnalytic history) : ℝ))
     (huniform : ∀ path,
       |utility path -
         (scheme.observable horizon
@@ -255,8 +250,8 @@ theorem expectedUtility_mem_interval_of_uniform
       (∫ path, utility path ∂pathMeasure) ≤
         ((scheme.interval law horizon).2 : ℝ) := by
   have herror := scheme.expectedUtility_error_le_radius_of_uniform
-    law pathMeasure utility hutilityMeasurable hutilityIntegrable horizon
-    finiteMarginal hobservable huniform
+    law pathMeasure utility hutilityIntegrable horizon
+    finiteMarginal huniform
   have hbounds := abs_le.mp herror
   change
     (((scheme.center law horizon -
@@ -282,16 +277,11 @@ theorem search_sound_expectedUtility_of_uniform
     (pathMeasure : Measure (ℕ → A.toMeasurable.State))
     [IsProbabilityMeasure pathMeasure]
     (utility : (ℕ → A.toMeasurable.State) → ℝ)
-    (hutilityMeasurable : Measurable utility)
     (hutilityIntegrable : Integrable utility pathMeasure)
     (finiteMarginal : ∀ horizon,
       pathMeasure.map (Preorder.frestrictLe (start + horizon)) =
         μ[((law.prefixLaw horizon).map
           fun history => history.toAnalytic).atoms])
-    (hobservable : ∀ horizon,
-      Measurable fun history :
-          (index : Finset.Iic (start + horizon)) → A.toMeasurable.State =>
-        (scheme.observable horizon (StatePrefix.ofAnalytic history) : ℝ))
     (huniform : ∀ horizon path,
       |utility path -
         (scheme.observable horizon
@@ -312,11 +302,11 @@ theorem search_sound_expectedUtility_of_uniform
   obtain ⟨hbudget, hresult, hradius⟩ :=
     scheme.search_sound law tolerance budget horizon result hsearch
   have herror := scheme.expectedUtility_error_le_radius_of_uniform
-    law pathMeasure utility hutilityMeasurable hutilityIntegrable horizon
-    (finiteMarginal horizon) (hobservable horizon) (huniform horizon)
+    law pathMeasure utility hutilityIntegrable horizon
+    (finiteMarginal horizon) (huniform horizon)
   have hinterval := scheme.expectedUtility_mem_interval_of_uniform
-    law pathMeasure utility hutilityMeasurable hutilityIntegrable horizon
-    (finiteMarginal horizon) (hobservable horizon) (huniform horizon)
+    law pathMeasure utility hutilityIntegrable horizon
+    (finiteMarginal horizon) (huniform horizon)
   have hcenter : scheme.center law horizon = result.center := by
     simpa only [estimate] using
       congrArg RationalSchemeEstimate.center hresult
@@ -352,14 +342,10 @@ theorem expectedPathUtility_mem_schemeInterval_of_uniform
     (root : A.State)
     (scheme : StatePrefixApproximationScheme A 0)
     (utility : (ℕ → A.toMeasurable.State) → ℝ)
-    (hutilityMeasurable : Measurable utility)
     (hutilityIntegrable : Integrable utility
       (analytic.pathMeasure
         A.toMeasurable_measurableSet_terminalSet root))
     (horizon : ℕ)
-    (hobservable : Measurable fun history :
-        (index : Finset.Iic (0 + horizon)) → A.toMeasurable.State =>
-      (scheme.observable horizon (StatePrefix.ofAnalytic history) : ℝ))
     (huniform : ∀ path,
       |utility path -
         (scheme.observable horizon
@@ -380,10 +366,10 @@ theorem expectedPathUtility_mem_schemeInterval_of_uniform
     (policy.effectivePathLaw root)
     (analytic.pathMeasure
       A.toMeasurable_measurableSet_terminalSet root)
-    utility hutilityMeasurable hutilityIntegrable horizon
+    utility hutilityIntegrable horizon
     (policy.pathMeasure_map_frestrictLe_eq_measure_effectivePathLaw_prefixLaw
       analytic realizes root horizon)
-    hobservable huniform
+    huniform
 
 /-- For an effective state policy and its analytic realization, successful
 state-scheme search returns an interval containing the actual analytic
@@ -396,14 +382,9 @@ theorem search_sound_expectedPathUtility_of_uniform
     (root : A.State)
     (scheme : StatePrefixApproximationScheme A 0)
     (utility : (ℕ → A.toMeasurable.State) → ℝ)
-    (hutilityMeasurable : Measurable utility)
     (hutilityIntegrable : Integrable utility
       (analytic.pathMeasure
         A.toMeasurable_measurableSet_terminalSet root))
-    (hobservable : ∀ horizon,
-      Measurable fun history :
-          (index : Finset.Iic (0 + horizon)) → A.toMeasurable.State =>
-        (scheme.observable horizon (StatePrefix.ofAnalytic history) : ℝ))
     (huniform : ∀ horizon path,
       |utility path -
         (scheme.observable horizon
@@ -435,11 +416,11 @@ theorem search_sound_expectedPathUtility_of_uniform
     (policy.effectivePathLaw root)
     (analytic.pathMeasure
       A.toMeasurable_measurableSet_terminalSet root)
-    utility hutilityMeasurable hutilityIntegrable
+    utility hutilityIntegrable
     (fun selected =>
       policy.pathMeasure_map_frestrictLe_eq_measure_effectivePathLaw_prefixLaw
         analytic realizes root selected)
-    hobservable huniform tolerance budget horizon result hsearch
+    huniform tolerance budget horizon result hsearch
 
 end StateHistoryPolicy
 

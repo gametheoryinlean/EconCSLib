@@ -213,13 +213,30 @@ def actionIndex (tree : StochasticGameTree N K) :
   | .Player _ _ _ => fun action => action.1
   | .Chance _ _ _ => fun action => action.1
 
-/-- Recover the source policy's numeric occurrence path from a typed history. -/
-def historyPath {root : StochasticGameTree N K} :
+/-- Read the history backwards, prepending each index to a supplied suffix. -/
+def historyPathAcc {root : StochasticGameTree N K} :
     {tree : StochasticGameTree N K} →
-      (treeArena N K).History root tree → List ℕ
-  | _, .nil => []
-  | _, .snoc history action =>
-      historyPath history ++ [actionIndex _ action]
+      (treeArena N K).History root tree → List ℕ → List ℕ
+  | _, .nil, suffix => suffix
+  | _, .snoc history action, suffix =>
+      historyPathAcc history (actionIndex _ action :: suffix)
+
+/-- Recover the policy path in one traversal of the typed history. -/
+def historyPath {root tree : StochasticGameTree N K}
+    (history : (treeArena N K).History root tree) : List ℕ :=
+  historyPathAcc history []
+
+theorem historyPathAcc_eq {root tree : StochasticGameTree N K}
+    (history : (treeArena N K).History root tree) (suffix : List ℕ) :
+    historyPathAcc history suffix = historyPath history ++ suffix := by
+  refine Arena.History.rec
+    (motive := fun _ h => ∀ xs, historyPathAcc h xs = historyPath h ++ xs)
+    (fun _ => rfl) ?_ history suffix
+  intro state h action ih xs
+  change historyPathAcc h (actionIndex state action :: xs) =
+    historyPathAcc h [actionIndex state action] ++ xs
+  rw [ih, ih [actionIndex state action]]
+  simp
 
 @[simp]
 theorem historyPath_nil (root : StochasticGameTree N K) :
@@ -232,7 +249,8 @@ theorem historyPath_snoc {root tree : StochasticGameTree N K}
     (history : (treeArena N K).History root tree)
     (action : arenaAction tree) :
     historyPath (history.snoc action) =
-      historyPath history ++ [actionIndex tree action] := rfl
+      historyPath history ++ [actionIndex tree action] :=
+  historyPathAcc_eq history [actionIndex tree action]
 
 variable [Zero K]
 
@@ -271,6 +289,18 @@ def toObservedChanceGame (root : StochasticGameTree N K) :
     (toObservedGame root)
     (fun history hchance =>
       chanceLawAt root history.1 hchance)
+
+/-- Forward terminal decisions through the observed wrapper. -/
+instance toObservedGame.instTerminalDecidable (root : StochasticGameTree N K) :
+    (tree : (toObservedGame root).base.State) →
+      Decidable ((toObservedGame root).base.isTerminal tree) :=
+  toExtensiveGameTerminalDecidable root
+
+/-- Forward terminal decisions to the observed chance executor. -/
+instance toObservedChanceGame.instTerminalDecidable (root : StochasticGameTree N K) :
+    (tree : (toObservedChanceGame root).observed.base.State) →
+      Decidable ((toObservedChanceGame root).observed.base.isTerminal tree) :=
+  toExtensiveGameTerminalDecidable root
 
 @[simp]
 theorem toObservedChanceGame_observed
@@ -460,7 +490,9 @@ theorem stochasticHistoryLawFrom_map_endpoint
               endpointLawWithFuel fuel policy
                 (historyPath history ++ [choice.1]) (child choice)
           erw [FiniteLaw.pure_bind]
-          exact ih (current := ⟨child choice, history.snoc choice⟩)
+          refine (ih (current := ⟨child choice, history.snoc choice⟩)).trans ?_
+          exact congrArg (fun path => endpointLawWithFuel fuel policy path (child choice))
+            (historyPath_snoc history choice)
       | Chance arity child law =>
           have hnonterminal :=
             toExtensiveGame_not_isTerminal_chance
@@ -488,10 +520,9 @@ theorem stochasticHistoryLawFrom_map_endpoint
           simp only [endpointLawWithFuel]
           apply congrArg (FiniteLaw.bind law)
           funext choice
-          simpa using!
-            ih
-              (current :=
-                ⟨child choice, history.snoc choice⟩)
+          refine (ih (current := ⟨child choice, history.snoc choice⟩)).trans ?_
+          exact congrArg (fun path => endpointLawWithFuel fuel policy path (child choice))
+            (historyPath_snoc history choice)
 
 /-- Mapping bounded compiled histories to the total payoff field yields
 exactly the source endpoint law mapped through the same payoff function. -/

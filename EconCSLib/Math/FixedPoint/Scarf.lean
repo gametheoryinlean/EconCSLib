@@ -1046,7 +1046,7 @@ private lemma twoRooms_one [Finite T] (τ : Finset T) (D : Finset I) (a b : I)
       subst hx_eq hc_eq
       have h_dom : IST.isDominant (insert x τ) D := h0
       classical
-  have h_exists_max : ∃ i ∈ ({a, b} : Finset I), (candidateSet τ D i h_nonempty).Nonempty
+      have h_exists_max : ∃ i ∈ ({a, b} : Finset I), (candidateSet τ D i h_nonempty).Nonempty
           ∧ IsMaximalCandidate τ D i h_nonempty x := by
         apply (sublemma_3_2 τ D x h_door h_nonempty hx_not_mem a b ha_mem hb_mem hab
           h_eq_mini).mp h_dom
@@ -1060,7 +1060,7 @@ private lemma twoRooms_one [Finite T] (τ : Finset T) (D : Finset I) (a b : I)
         have : i = b := Finset.mem_singleton.mp hi_eq_b; subst this
         rw [h_Mb_empty] at hi_nonempty
         exact False.elim (Set.not_nonempty_empty hi_nonempty)
-     | odoor h0 _ j hj_not_mem hj_eq hc_eq =>
+    | odoor h0 _ j hj_not_mem hj_eq hc_eq =>
        subst hj_eq
        have h_card_eq : C.card = τ.card := h_room.2
        have h_card_D : D.card = τ.card + 1 := h_door.2
@@ -1142,7 +1142,7 @@ private lemma twoRooms_neither [Finite T] (τ : Finset T) (D : Finset I) (a b : 
       subst hx_eq hc_eq
       have h_dom : IST.isDominant (insert x τ) D := h0
       classical
-  have h_exists_max : ∃ i ∈ ({a, b} : Finset I), (candidateSet τ D i h_nonempty).Nonempty
+      have h_exists_max : ∃ i ∈ ({a, b} : Finset I), (candidateSet τ D i h_nonempty).Nonempty
           ∧ IsMaximalCandidate τ D i h_nonempty x := by
         apply (sublemma_3_2 τ D x h_door h_nonempty hx_not_mem a b ha_mem hb_mem hab
           h_eq_mini).mp h_dom

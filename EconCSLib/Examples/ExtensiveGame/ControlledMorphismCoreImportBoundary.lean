@@ -25,6 +25,8 @@ example := @ExtensiveGame.ControlledObservedGame.Iso.trans_assoc
 run_cmd do
   let env ← Lean.getEnv
   for name in [
+      `ExtensiveGame.ControlledObservedGame.RecallCertificate,
+      `ExtensiveGame.ControlledObservedGame.SubgameSystem,
       `ExtensiveGame.ControlledObservedGame.Iso.mapSubgameSystem,
       `ExtensiveGame.ControlledObservedGame.Iso.perfectRecall_iff,
       `ExtensiveGame.ControlledObservedGame.FiniteEFGHypotheses,

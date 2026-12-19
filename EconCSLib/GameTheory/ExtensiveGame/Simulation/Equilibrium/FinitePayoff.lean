@@ -230,6 +230,102 @@ theorem pathLaw_unfinishedAt_eq_unfinishedMass
   rw [FiniteLaw.measure_eventMass _ _ heventMeasurable]
   rfl
 
+/-- A bounded complete-path target that agrees with the terminal payoff almost surely on
+paths finished by `time` differs from the executable stopped center by at
+most `bound * unfinishedMass`.  This is the analytic correctness statement
+for the radius computed by `Execution.Truncation`; convergence or existence
+of a suitable target remains a separate analytic premise. -/
+theorem integral_pathLaw_sub_stoppedExpectedPayoffFrom_le_radius_ae
+    [MeasurableSpace (A.HistoryFrom start)]
+    [MeasurableSingletonClass (A.HistoryFrom start)]
+    [Countable (A.HistoryFrom start)]
+    (policy : A.StochasticHistoryPolicy start)
+    (current : A.HistoryFrom start)
+    (supplied : ProbabilityMeasure (ℕ → A.HistoryFrom start))
+    (finiteMarginal :
+      ∀ time,
+        (supplied : Measure (ℕ → A.HistoryFrom start)).map
+            (fun path => path time) =
+          μ[(Arena.pathMarginal policy current time).atoms])
+    (time : ℕ) (payoff : A.HistoryFrom start → ℚ)
+    (target : (ℕ → A.HistoryFrom start) → ℝ)
+    (bound : ℚ≥0)
+    (htargetIntegrable :
+      Integrable target (Arena.pathLaw policy current supplied))
+    (hstoppedMeasurable : Measurable fun history : A.HistoryFrom start =>
+      if A.IsTerminal history.1 then (payoff history : ℝ) else 0)
+    (htargetBound : ∀ᵐ path ∂Arena.pathLaw policy current supplied, ‖target path‖ ≤ (bound : ℝ))
+    (htargetTerminal : ∀ᵐ path ∂Arena.pathLaw policy current supplied,
+      A.IsTerminal (path time).1 →
+        target path = (payoff (path time) : ℝ)) :
+    ‖(∫ path, target path ∂Arena.pathLaw policy current supplied) -
+        (policy.stoppedExpectedPayoffFrom current time payoff : ℝ)‖ ≤
+      ((bound * Arena.unfinishedMass policy current time : ℚ≥0) : ℝ) := by
+  let pathMeasure := Arena.pathLaw policy current supplied
+  let unfinished := Arena.unfinishedAt (A := A) (start := start) time
+  let stopped : (ℕ → A.HistoryFrom start) → ℝ :=
+    fun path =>
+      if A.IsTerminal (path time).1 then (payoff (path time) : ℝ) else 0
+  let : IsProbabilityMeasure pathMeasure := by
+    dsimp only [pathMeasure, Arena.pathLaw]
+    infer_instance
+  let : IsFiniteMeasure pathMeasure := inferInstance
+  have hunfinished : MeasurableSet unfinished :=
+    Arena.unfinishedAt_measurableSet (A := A) (start := start) time
+  have hstoppedMeasurable' : Measurable stopped := by
+    exact hstoppedMeasurable.comp (measurable_pi_apply time)
+  have hstoppedBound : ∀ᵐ path ∂pathMeasure,
+      ‖stopped path‖ ≤ (bound : ℝ) := by
+    filter_upwards [htargetBound, htargetTerminal] with path hbound hagree
+    by_cases hterminal : A.IsTerminal (path time).1
+    · rw [hagree hterminal] at hbound
+      simpa only [stopped, ite_eq_left hterminal] using hbound
+    · simp only [stopped, ite_eq_right hterminal, norm_zero]
+      positivity
+  have hstoppedIntegrable : Integrable stopped pathMeasure := by
+    apply (integrable_const (bound : ℝ)).mono
+      hstoppedMeasurable'.aestronglyMeasurable
+    filter_upwards [hstoppedBound] with path hbound
+    simpa only [Real.norm_eq_abs,
+      abs_of_nonneg (show 0 ≤ (bound : ℝ) by positivity)] using
+      hbound
+  have hindicatorIntegrable :
+      Integrable
+        (unfinished.indicator fun _ => (bound : ℝ))
+        pathMeasure :=
+    (integrable_const (bound : ℝ)).indicator hunfinished
+  have hpointwise : ∀ᵐ path ∂pathMeasure,
+      ‖target path - stopped path‖ ≤
+        unfinished.indicator (fun _ => (bound : ℝ)) path := by
+    filter_upwards [htargetBound, htargetTerminal] with path hbound hagree
+    by_cases hterminal : A.IsTerminal (path time).1
+    · have htarget := hagree hterminal
+      simp [unfinished, Arena.unfinishedAt, stopped, hterminal, htarget]
+    · simpa [unfinished, Arena.unfinishedAt, stopped, hterminal] using hbound
+  rw [← policy.integral_pathLaw_stoppedCoordinate_eq_stoppedExpectedPayoffFrom
+    current supplied finiteMarginal time payoff hstoppedMeasurable]
+  rw [← integral_sub htargetIntegrable hstoppedIntegrable]
+  calc
+    ‖∫ path, target path - stopped path ∂pathMeasure‖ ≤
+        ∫ path,
+          unfinished.indicator (fun _ => (bound : ℝ)) path
+          ∂pathMeasure :=
+      norm_integral_le_of_norm_le hindicatorIntegrable
+        hpointwise
+    _ = pathMeasure.real unfinished * (bound : ℝ) := by
+      rw [integral_indicator hunfinished, setIntegral_const]
+      simp [smul_eq_mul]
+    _ = ((bound * Arena.unfinishedMass policy current time : ℚ≥0) : ℝ) := by
+      change (pathMeasure unfinished).toReal * (bound : ℝ) = _
+      rw [show pathMeasure unfinished =
+          (Arena.unfinishedMass policy current time : ENNReal) by
+        exact policy.pathLaw_unfinishedAt_eq_unfinishedMass
+          current supplied finiteMarginal time]
+      change
+        (Arena.unfinishedMass policy current time : ℝ) * (bound : ℝ) = _
+      rw [mul_comm]
+      norm_cast
+
 /-- A bounded complete-path target that agrees with the terminal payoff on
 paths finished by `time` differs from the executable stopped center by at
 most `bound * unfinishedMass`.  This is the analytic correctness statement
@@ -261,70 +357,10 @@ theorem integral_pathLaw_sub_stoppedExpectedPayoffFrom_le_radius
     ‖(∫ path, target path ∂Arena.pathLaw policy current supplied) -
         (policy.stoppedExpectedPayoffFrom current time payoff : ℝ)‖ ≤
       ((bound * Arena.unfinishedMass policy current time : ℚ≥0) : ℝ) := by
-  let pathMeasure := Arena.pathLaw policy current supplied
-  let unfinished := Arena.unfinishedAt (A := A) (start := start) time
-  let stopped : (ℕ → A.HistoryFrom start) → ℝ :=
-    fun path =>
-      if A.IsTerminal (path time).1 then (payoff (path time) : ℝ) else 0
-  let : IsProbabilityMeasure pathMeasure := by
-    dsimp only [pathMeasure, Arena.pathLaw]
-    infer_instance
-  let : IsFiniteMeasure pathMeasure := inferInstance
-  have hunfinished : MeasurableSet unfinished :=
-    Arena.unfinishedAt_measurableSet (A := A) (start := start) time
-  have hstoppedMeasurable' : Measurable stopped := by
-    exact hstoppedMeasurable.comp (measurable_pi_apply time)
-  have hstoppedBound (path : ℕ → A.HistoryFrom start) :
-      ‖stopped path‖ ≤ (bound : ℝ) := by
-    by_cases hterminal : A.IsTerminal (path time).1
-    · have hbound := htargetBound path
-      rw [htargetTerminal path hterminal] at hbound
-      simpa only [stopped, ite_eq_left hterminal] using hbound
-    · simp only [stopped, ite_eq_right hterminal, norm_zero]
-      positivity
-  have hstoppedIntegrable : Integrable stopped pathMeasure := by
-    apply (integrable_const (bound : ℝ)).mono
-      hstoppedMeasurable'.aestronglyMeasurable
-    exact Filter.Eventually.of_forall fun path => by
-      simpa only [Real.norm_eq_abs,
-        abs_of_nonneg (show 0 ≤ (bound : ℝ) by positivity)] using
-        hstoppedBound path
-  have hindicatorIntegrable :
-      Integrable
-        (unfinished.indicator fun _ => (bound : ℝ))
-        pathMeasure :=
-    (integrable_const (bound : ℝ)).indicator hunfinished
-  have hpointwise (path : ℕ → A.HistoryFrom start) :
-      ‖target path - stopped path‖ ≤
-        unfinished.indicator (fun _ => (bound : ℝ)) path := by
-    by_cases hterminal : A.IsTerminal (path time).1
-    · have htarget := htargetTerminal path hterminal
-      simp [unfinished, Arena.unfinishedAt, stopped, hterminal, htarget]
-    · have hbound := htargetBound path
-      simpa [unfinished, Arena.unfinishedAt, stopped, hterminal] using hbound
-  rw [← policy.integral_pathLaw_stoppedCoordinate_eq_stoppedExpectedPayoffFrom
-    current supplied finiteMarginal time payoff hstoppedMeasurable]
-  rw [← integral_sub htargetIntegrable hstoppedIntegrable]
-  calc
-    ‖∫ path, target path - stopped path ∂pathMeasure‖ ≤
-        ∫ path,
-          unfinished.indicator (fun _ => (bound : ℝ)) path
-          ∂pathMeasure :=
-      norm_integral_le_of_norm_le hindicatorIntegrable
-        (Filter.Eventually.of_forall hpointwise)
-    _ = pathMeasure.real unfinished * (bound : ℝ) := by
-      rw [integral_indicator hunfinished, setIntegral_const]
-      simp [smul_eq_mul]
-    _ = ((bound * Arena.unfinishedMass policy current time : ℚ≥0) : ℝ) := by
-      change (pathMeasure unfinished).toReal * (bound : ℝ) = _
-      rw [show pathMeasure unfinished =
-          (Arena.unfinishedMass policy current time : ENNReal) by
-        exact policy.pathLaw_unfinishedAt_eq_unfinishedMass
-          current supplied finiteMarginal time]
-      change
-        (Arena.unfinishedMass policy current time : ℝ) * (bound : ℝ) = _
-      rw [mul_comm]
-      norm_cast
+  exact policy.integral_pathLaw_sub_stoppedExpectedPayoffFrom_le_radius_ae
+    current supplied finiteMarginal time payoff target bound htargetIntegrable
+    hstoppedMeasurable (Filter.Eventually.of_forall htargetBound)
+    (Filter.Eventually.of_forall htargetTerminal)
 
 end Arena.StochasticHistoryPolicy
 
