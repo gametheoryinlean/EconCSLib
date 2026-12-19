@@ -50,6 +50,11 @@ def actionBundle (action : Bool) :
     arena.ActionBundle :=
   ⟨(), action⟩
 
+/-- Each executable Boolean action induces the deterministic self-loop. -/
+theorem transition_eq_dirac_unit (action : Bool) :
+    arena.transition (actionBundle action) = @Measure.dirac Unit ⊤ () :=
+  @FiniteLaw.measure_pure Unit ⊤ ()
+
 local instance actionBundleMeasurableSingletonClass :
     MeasurableSingletonClass arena.ActionBundle where
   measurableSet_singleton := by

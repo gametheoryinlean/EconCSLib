@@ -255,13 +255,8 @@ theorem effective_measure_normalizedTailPrefixLawFrom_eq_map_frestrictLe
         (finiteKernelHistoryArena G).EventPrefix start :=
       KernelArena.EventPrefix.ofAnalytic
         ((MeasurableHistoryModel.discrete G).canonicalContinuationPrefix root)
-    μ[(((effectiveProfile.compiledPolicy.tailPrefixLawFrom
-        start initialPrefix horizon).map fun history index =>
-          if index.1 = 0 then
-            KernelArena.PathEvent.initial (history index).state
-          else
-            history index).map fun history =>
-              KernelArena.EventPrefix.toAnalytic history).atoms] =
+    μ[((effectiveProfile.compiledPolicy.normalizedTailPrefixLawFrom
+        start initialPrefix horizon).map fun history => history.toAnalytic).atoms] =
       (analyticProfile.normalizedContinuationEventPathMeasure root).map
         (Preorder.frestrictLe horizon) := by
   let A := finiteKernelHistoryArena G
@@ -271,12 +266,6 @@ theorem effective_measure_normalizedTailPrefixLawFrom_eq_map_frestrictLe
       ((MeasurableHistoryModel.discrete G).canonicalContinuationPrefix root)
   let (state : A.State) : Decidable (IsEmpty (A.Action state)) :=
     effectivePresentation.terminalDecision state
-  let normalizeFinite : A.EventPrefix horizon → A.EventPrefix horizon :=
-    fun history index =>
-      if index.1 = 0 then
-        KernelArena.PathEvent.initial (history index).state
-      else
-        history index
   let normalizePrefix :
       ((MeasurableHistoryModel.discrete G).toArena.ContinuationPrefix horizon) →
         ((MeasurableHistoryModel.discrete G).toArena.ContinuationPrefix horizon) :=
@@ -302,14 +291,14 @@ theorem effective_measure_normalizedTailPrefixLawFrom_eq_map_frestrictLe
                 horizon =>
             history index)
   have hlaw :
-      ((effectiveProfile.compiledPolicy.tailPrefixLawFrom
-          start initialPrefix horizon).map normalizeFinite).map
-            (fun history => history.toAnalytic) =
+      (effectiveProfile.compiledPolicy.normalizedTailPrefixLawFrom
+          start initialPrefix horizon).map (fun history => history.toAnalytic) =
         ((effectiveProfile.compiledPolicy.tailPrefixLawFrom
           start initialPrefix horizon).map
             (fun history => history.toAnalytic)).map normalizePrefix := by
     let law := effectiveProfile.compiledPolicy.tailPrefixLawFrom start initialPrefix horizon
-    exact (FiniteLaw.map_comp normalizeFinite law (fun history => history.toAnalytic)).trans
+    exact (FiniteLaw.map_comp KernelArena.EventPrefix.freshenInitialEvent law
+      (fun history => history.toAnalytic)).trans
       (FiniteLaw.map_comp (fun h : A.EventPrefix horizon => h.toAnalytic) law normalizePrefix).symm
   have realizes :=
     effective_compiledPolicy_analyticallyRealizedBy representation
@@ -327,9 +316,8 @@ theorem effective_measure_normalizedTailPrefixLawFrom_eq_map_frestrictLe
     simpa only [initialPrefix, start,
       KernelArena.EventPrefix.toAnalytic_ofAnalytic] using! htail
   change
-    μ[(((effectiveProfile.compiledPolicy.tailPrefixLawFrom
-        start initialPrefix horizon).map normalizeFinite).map
-          fun history => history.toAnalytic).atoms] = _
+    μ[((effectiveProfile.compiledPolicy.normalizedTailPrefixLawFrom
+        start initialPrefix horizon).map fun history => history.toAnalytic).atoms] = _
   rw [hlaw]
   refine (FiniteLaw.measure_map
     ((effectiveProfile.compiledPolicy.tailPrefixLawFrom
