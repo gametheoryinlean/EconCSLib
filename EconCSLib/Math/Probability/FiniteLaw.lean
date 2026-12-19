@@ -10,6 +10,7 @@ public import EconCSLib.Math.Probability.FiniteLaw.Coupling
 public import EconCSLib.Math.Probability.FiniteLaw.Conditioning
 public import EconCSLib.Math.Probability.FiniteLaw.DeferredSampling
 public import EconCSLib.Math.Probability.FiniteLaw.Bounds
+public import EconCSLib.Math.Probability.FiniteLaw.Prune
 
 /-!
 # Executable finite probability

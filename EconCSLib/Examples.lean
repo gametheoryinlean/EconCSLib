@@ -15,9 +15,11 @@ public import EconCSLib.Examples.EntryDeterrence
 public import EconCSLib.Examples.ExtensiveGame.CompletePlayBoundary
 public import EconCSLib.Examples.ExtensiveGame.ControlledMorphismCoreImportBoundary
 public import EconCSLib.Examples.ExtensiveGame.CouplingBoundary
+public import EconCSLib.Examples.ExtensiveGame.DiscreteRelationsImportBoundary
 public import EconCSLib.Examples.ExtensiveGame.FiniteEFGWellFormedness
 public import EconCSLib.Examples.ExtensiveGame.FiniteExecutionImportBoundary
 public import EconCSLib.Examples.ExtensiveGame.FiniteHorizonError
+public import EconCSLib.Examples.ExtensiveGame.FiniteImperfectCompilation
 public import EconCSLib.Examples.ExtensiveGame.FiniteLawIntegral
 public import EconCSLib.Examples.ExtensiveGame.FiniteMarkovChain
 public import EconCSLib.Examples.ExtensiveGame.FiniteMarkovChainSemantics
@@ -27,6 +29,7 @@ public import EconCSLib.Examples.ExtensiveGame.LegacyApiMigration
 public import EconCSLib.Examples.ExtensiveGame.ObservableTerminal
 public import EconCSLib.Examples.ExtensiveGame.ObservedInfoRealization
 public import EconCSLib.Examples.ExtensiveGame.PreservationImportBoundary
+public import EconCSLib.Examples.ExtensiveGame.PrunedConditionalContinuation
 public import EconCSLib.Examples.ExtensiveGame.RandomTermination
 public import EconCSLib.Examples.ExtensiveGame.RecallImportBoundary
 public import EconCSLib.Examples.ExtensiveGame.StructuralCoreImportBoundary
