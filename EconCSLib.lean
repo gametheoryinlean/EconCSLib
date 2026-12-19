@@ -97,6 +97,7 @@ public import EconCSLib.GameTheory.ExtensiveGame.BackwardInduction
 public import EconCSLib.GameTheory.ExtensiveGame.GameTreeSPE
 public import EconCSLib.GameTheory.ExtensiveGame.GameTreeNE
 public import EconCSLib.GameTheory.ExtensiveGame.GameTreePositional
+public import EconCSLib.GameTheory.ExtensiveGame.PositionalSolver
 public import EconCSLib.GameTheory.ExtensiveGame.GameTreeStrategicForm
 public import EconCSLib.GameTheory.ExtensiveGame.FiniteArenaExtraction
 public import EconCSLib.GameTheory.ExtensiveGame.StochasticGameTree
