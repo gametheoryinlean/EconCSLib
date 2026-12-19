@@ -37,9 +37,8 @@ structure on legal state/action pairs.
 * `KernelArena.toMeasurable` — the exact discrete-to-analytic embedding.
 * `KernelArena.Hom.toMeasurable` — reuse of strict discrete morphisms.
 
-This module does not yet define measure-valued policies or trajectory laws.
-Those require an explicit measurable legality condition for policy kernels and
-belong in a subsequent execution layer.
+For legal policy kernels see `Simulation.Kernel.Execution`. For paths
+recording states and incoming actions see `Simulation.Kernel.EventPath`.
 -/
 
 @[expose] public section

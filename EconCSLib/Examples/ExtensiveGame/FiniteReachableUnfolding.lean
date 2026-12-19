@@ -19,6 +19,9 @@ These examples separate finite compact state from finite extensive form.
 * two distinct root actions in `oneStepObserved` merge at endpoint `1`; the
   finite unfolding keeps the two histories separate and a terminal outcome
   may distinguish them.
+* `MergedChance` uses a fair first move. After both actions reach state one,
+  chance repeats the chosen bit. The unfolding preserves both conditional
+  laws and the bounded execution law.
 -/
 
 @[expose] public section
@@ -304,6 +307,14 @@ def oneStepControlledFinite :
   finiteDecisionPresentation :=
     oneStepFiniteEFG.finiteDecisionPresentation
 
+-- The root and the two one-step occurrences are distinct despite their shared endpoint.
+example : Fintype.card oneStepControlledFinite.toFiniteHistoryGame.State = 3 := by
+  decide +kernel
+
+example : Fintype.card (oneStepControlledFinite.toFiniteHistoryGame.Action
+    oneStepControlledFinite.toFiniteHistoryGame.init) = 2 := by
+  decide +kernel
+
 /-- A nontrivial external root presentation selecting the initial history and
 the left terminal occurrence. -/
 def selectedRoots :
@@ -348,26 +359,92 @@ theorem public_recall_preserved :
       oneStepControlled.HasEventClockPublicPerfectRecall :=
   oneStepControlledFinite.eventClockPublicPerfectRecall_iff
 
-/-- Every discrete chance law is pulled back pointwise at the represented
-original occurrence. This regression instantiates the generic contract at the
-infinite-ambient one-step example. -/
-theorem discrete_chance_preserved
-    (chanceKernel :
-      (history : oneStepControlled.base.History) →
-        oneStepControlled.base.isChanceState history.1 →
-          FiniteLaw (oneStepControlled.base.Action history.1))
-    (history :
-      oneStepControlledFinite.toFiniteObservedGame.base.History)
-    (hchance :
-      ControlledGame.isChanceState
-        oneStepControlledFinite.toFiniteObservedGame.base
-        history.1) :
-    oneStepControlledFinite.pullDiscreteChanceKernel
-        chanceKernel history hchance =
-      chanceKernel
-        (oneStepControlledFinite.originalHistory history.1)
-        hchance :=
-  oneStepControlledFinite.pullDiscreteChanceKernel_eq
-    chanceKernel history hchance
+/-! ## Two chance histories with one endpoint -/
+
+namespace MergedChance
+
+/-- Nature moves twice. The state records only the number of moves. -/
+abbrev board : ControlledGame Empty where
+  State := ℕ
+  Action
+    | 0 | 1 => Bool
+    | _ => Empty
+  next n _ := n + 1
+  init := 0
+  mover _ := none
+
+/-- No player decisions are needed to test history-dependent chance. -/
+abbrev game : ExtensiveGame.ControlledObservedGame Empty where
+  base := board
+  Observation _ := Unit
+  PublicObservation := Unit
+  observe _ _ := ()
+  publicObserve _ := ()
+  publicOf _ _ := ()
+  observe_public _ _ := rfl
+  InfoState _ := Empty
+  infoObserve i := nomatch i
+  infoAt _ i := nomatch i
+  infoAt_observe _ i := nomatch i
+  InfoAction i := nomatch i
+  actionEquiv _ i := nomatch i
+
+private theorem time_eq {n : board.State} (path : board.toArena.History board.init n) :
+    path.length = n := by
+  induction path with
+  | nil => rfl
+  | snoc path a ih => exact congrArg Nat.succ ih
+
+/-- The only reachable states are zero, one and two. -/
+def finite : game.FiniteEFGHypotheses where
+  lengthBound := 2
+  hasLengthBound := by
+    intro n path h
+    have hn : n = 2 := (time_eq path).symm.trans h
+    subst n
+    exact ⟨Empty.elim⟩
+  finiteAction
+    | ⟨0, _⟩ | ⟨1, _⟩ => inferInstanceAs (Fintype Bool)
+    | ⟨_ + 2, _⟩ => inferInstanceAs (Fintype Empty)
+  finiteDecisionPresentation i := nomatch i
+
+/-- Recover the first move from the merged endpoint’s typed history. -/
+def bitAtOne : board.toArena.History board.init 1 → Bool
+  | .snoc _ bit => bit
+
+/-- Positive mass on each possible first action. -/
+def coin : FiniteLaw Bool := ⟨[(false, 1 / 2), (true, 1 / 2)], by decide +kernel⟩
+
+/-- Flip a fair coin, then repeat the same bit at the shared state. -/
+def kernel : (h : board.History) → board.isChanceState h.1 → FiniteLaw (board.Action h.1)
+  | ⟨0, _⟩, _ => coin
+  | ⟨1, path⟩, _ => FiniteLaw.pure (bitAtOne path)
+  | ⟨_ + 2, _⟩, hc => (hc.2 ⟨Empty.elim⟩).elim
+
+/-- The unfolded game starts at the length-zero history. -/
+def start : finite.toFiniteObservedGame.base.History := Arena.HistoryFrom.nil _ _
+
+/-- Both first moves enter the same compact state but leave different histories. -/
+def after (bit : Bool) : finite.toFiniteObservedGame.base.History :=
+  ⟨_, start.2.snoc bit⟩
+
+example : finite.pullDiscreteChanceKernel kernel start ⟨rfl, fun h => h.false true⟩ = coin := rfl
+
+example (bit : Bool) :
+    finite.pullDiscreteChanceKernel kernel (after bit) ⟨rfl, fun h => h.false true⟩ =
+      FiniteLaw.pure bit := rfl
+
+local instance terminal : (s : board.State) → Decidable (board.isTerminal s)
+  | 0 | 1 => isFalse fun h => h.false false
+  | _ + 2 => isTrue ⟨Empty.elim⟩
+
+local instance (s : finite.toFiniteObservedGame.base.State) :
+    Decidable (finite.toFiniteObservedGame.base.isTerminal s) :=
+  terminal (finite.originalHistory s).1
+
+-- The actual two-step law is covered by the general transport theorem.
+example := finite.mapBehavioralHistoryLaw kernel (fun i => nomatch i) start 2
+
+end MergedChance
 
 end FiniteReachableUnfolding

@@ -79,6 +79,7 @@ public import EconCSLib.Examples.ExtensiveGame.RootImportBoundary
 public import EconCSLib.Examples.ExtensiveGame.RootScopedKuhn
 public import EconCSLib.Examples.ExtensiveGame.SimultaneousBits
 public import EconCSLib.Examples.ExtensiveGame.StochasticTreeCompilation
+public import EconCSLib.Examples.ExtensiveGame.StochasticCompiler
 public import EconCSLib.Examples.ExtensiveGame.StochasticWinningImportBoundary
 public import EconCSLib.Examples.ExtensiveGame.StructuralCoreImportBoundary
 public import EconCSLib.Examples.ExtensiveGame.StructuralTermination

@@ -7,6 +7,7 @@ module
 
 public import EconCSLib.GameTheory.ExtensiveGame.Simulation.Equilibrium.Outcome
 public import EconCSLib.GameTheory.ExtensiveGame.Simulation.Presentation.Chance.Countable
+public import EconCSLib.GameTheory.ExtensiveGame.Simulation.Presentation.Chance.Measurable
 public import EconCSLib.GameTheory.ExtensiveGame.Execution.InfiniteTrajectory
 
 /-!
@@ -17,10 +18,9 @@ Termination therefore occurs almost surely, but its time has unbounded
 support: the unfinished mass at horizon `n` is exactly `2⁻ⁿ`, which is
 strictly positive for every finite `n` and converges to zero.
 
-The example uses a supplied analytic profile whose finite coordinate
-marginals are certified against the executable chance process. Countability
-alone no longer manufactures that analytic profile. It verifies both sides
-of the outcome boundary:
+The concrete analytic profile uses the executor's history kernel and an
+identity realization. Its finite coordinate marginals agree with the
+executable chance process. The example verifies the following results.
 
 * no fixed horizon satisfies `TerminatesBy`;
 * `TerminatesAlmostSurely` does hold;
@@ -579,17 +579,71 @@ instance historyModelPathEventMeasurableSingletonClass :
       (game.AnalyticHistoryArena).PathEvent
   infer_instance
 
-variable
-  {presentation : game.observed.MeasurableKernelPresentation historyModel}
-  {analyticProfile : presentation.KernelBehavioralProfile}
-  (finiteMarginals :
-    ∀ horizon,
-      (analyticProfile.statePathMeasure initialHistory).map
-          (fun path => path horizon) =
-        finiteLawMeasureTop(base.toArena.stochasticHistoryLawFrom
-            fairHistoryPolicy initialHistory horizon))
+/-- Present the fair chance process using the latest complete history as
+information. The abstract law is the finite executor's history kernel and
+realization returns the selected bundle unchanged. -/
+noncomputable def fairPresentation : game.AnalyticPresentation where
+  information := EventInformation.latestState game.AnalyticHistoryArena
+  realization := {
+    AbstractAction := fun _ => game.AnalyticHistoryArena.ActionBundle
+    abstractActionMeasurable := fun _ => game.AnalyticHistoryArena.actionBundleMeasurable
+    kernel := fun _ => Kernel.deterministic Prod.snd measurable_snd
+    kernel_isSFinite := by
+      intro _
+      infer_instance }
+  toPolicy profile := by
+    let policy := (ObservedChanceGame.BehavioralProfile.toHistoryKernelPolicy
+      game profile).toMeasurable
+    exact {
+      abstractKernel := fun _ => policy.kernel
+      abstractKernel_isSFinite := by
+        intro _
+        have hfinite : IsFiniteKernel policy.kernel := by
+          refine ⟨⟨1, ENNReal.one_lt_top, fun h => ?_⟩⟩
+          by_cases ht : IsEmpty (game.AnalyticHistoryArena.Action h)
+          · rw [policy.terminal_zero h ht]
+            simp
+          · let := policy.nonterminal_isProbability h ht
+            exact le_of_eq measure_univ
+        exact @Kernel.IsFiniteKernel.isSFiniteKernel _ _ _ _ _ hfinite
+      terminal_zero := fun _ _ ht => policy.terminal_zero _ ht
+      nonterminal_isProbability := fun _ _ ht => policy.nonterminal_isProbability _ ht
+      realization_isProbability := by
+        intro _ _ _
+        exact Filter.Eventually.of_forall fun _ => Measure.dirac.isProbabilityMeasure
+      realization_legal := by
+        intro time events ht
+        change ∀ᵐ a ∂(policy.kernel (latestEventState time events)).bind Measure.dirac, _
+        rw [Measure.bind_dirac]
+        exact policy.legal _ ht }
+  compiled := by
+    intro profile
+    apply EventHistoryActionPolicy.ext
+    funext time
+    ext events s _
+    rw [EventInformation.RealizedActionPolicy.toEventHistoryActionPolicy_kernel_apply]
+    let μ := (ObservedChanceGame.BehavioralProfile.toHistoryKernelPolicy
+      game profile).toMeasurable.kernel (latestEventState time events)
+    exact congrArg (fun ν : Measure game.AnalyticHistoryArena.ActionBundle => ν s)
+      (Measure.bind_dirac (m := μ))
+  playerInformation := fun _ _ => initialHistory
+  player_informationAt := by
+    intro _ _ _ hmover _
+    contradiction
 
-include finiteMarginals
+/-- Fix the same chance law across every profile. There are no player nodes. -/
+noncomputable def fairMeasurablePresentation : game.MeasurablePresentation historyModel :=
+  fairPresentation.toMeasurablePresentation
+    (fairPresentation.toPolicy behavioralProfile).realizedKernel
+    (fairPresentation.toPolicy behavioralProfile).realizedKernel_isSFinite
+    (by
+      intro profile time events hn hm
+      exact (fairPresentation.compiled_kernel_of_chance behavioralProfile time events hn hm).trans
+        (fairPresentation.compiled_kernel_of_chance profile time events hn hm).symm)
+
+/-- A specific kernel-valued profile of the fair stopping game. -/
+noncomputable def analyticProfile :=
+  fairMeasurablePresentation.toKernelBehavioralProfile behavioralProfile
 
 /-- Every finite analytic state coordinate recovers exactly the bounded
 stopped-history executor. -/
@@ -600,7 +654,7 @@ theorem analytic_finite_state_law
       finiteLawMeasureTop(
         base.toArena.stochasticHistoryLawFrom
           fairHistoryPolicy initialHistory horizon) :=
-  finiteMarginals horizon
+  fairPresentation.compiled_finite_state_law behavioralProfile horizon initialHistory
 
 /-- The analytic infinite-path law has exact unfinished mass `2⁻horizon`. -/
 theorem analytic_unfinished_mass
@@ -618,7 +672,7 @@ theorem analytic_unfinished_mass
   erw [← Measure.map_apply
     (measurable_pi_apply horizon)
     nonterminalHistories_measurable]
-  rw [analytic_finite_state_law finiteMarginals]
+  rw [analytic_finite_state_law]
   exact finite_unfinished_mass horizon
 
 /-- Unfinished mass vanishes although it is positive at every finite
@@ -634,14 +688,14 @@ theorem analytic_unfinished_mass_tendsto_zero :
   apply hpow.congr'
   exact
     Filter.Eventually.of_forall fun horizon =>
-      (analytic_unfinished_mass finiteMarginals horizon).symm
+      (analytic_unfinished_mass horizon).symm
 
 /-- The analytic profile reaches some terminal history almost surely. -/
 theorem analytic_reachesTerminalAlmostSurely :
     analyticProfile.ReachesTerminalAlmostSurely
       initialHistory :=
   analyticProfile.reachesTerminalAlmostSurely_of_unfinishedMass_tendsto_zero
-    initialHistory (analytic_unfinished_mass_tendsto_zero finiteMarginals)
+    initialHistory (analytic_unfinished_mass_tendsto_zero)
 
 /-- Countable-discrete terminal awareness upgrades reachability to eventual
 terminal absorption. -/
@@ -649,7 +703,7 @@ theorem analytic_terminatesAlmostSurely :
     analyticProfile.TerminatesAlmostSurely
       initialHistory :=
   analyticProfile.terminatesAlmostSurely_of_reachesTerminalAlmostSurely
-    initialHistory (analytic_reachesTerminalAlmostSurely finiteMarginals)
+    initialHistory (analytic_reachesTerminalAlmostSurely)
 
 /-- There is no deterministic finite bound on the random termination time. -/
 theorem analytic_not_terminatesBy
@@ -660,7 +714,7 @@ theorem analytic_not_terminatesBy
       analyticProfile.unfinishedMass initialHistory horizon = 0 :=
     (analyticProfile.terminatesBy_iff_unfinishedMass_eq_zero
       initialHistory horizon).mp hterminates
-  rw [analytic_unfinished_mass finiteMarginals] at hzero
+  rw [analytic_unfinished_mass] at hzero
   have hpositive :
       0 < (1 / 2 : ENNReal) ^ horizon := by
     exact
@@ -668,7 +722,6 @@ theorem analytic_not_terminatesBy
         (pow_ne_zero _ (by norm_num))
   exact hpositive.ne' hzero
 
-omit finiteMarginals in
 /-- Base terminal payoff, extended measurably to every complete history and
 bounded by one. -/
 def terminalPayoff :
@@ -702,9 +755,9 @@ theorem analytic_expectedUtility_tendsto :
       (nhds
         (terminalPayoff.expectedEventualUtility
           analyticProfile initialHistory
-          (analytic_terminatesAlmostSurely finiteMarginals) ())) :=
+          (analytic_terminatesAlmostSurely) ())) :=
   terminalPayoff.expectedUtility_tendsto_expectedEventualUtility
     analyticProfile initialHistory
-    (analytic_terminatesAlmostSurely finiteMarginals) ()
+    (analytic_terminatesAlmostSurely) ()
 
 end Examples.ObservedMeasurableKernelAlmostSureOutcomeBoundary

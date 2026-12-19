@@ -23,12 +23,11 @@ is intentionally more restrictive than the time-indexed value family of
 at fresh time `offset` and absolute time `start + offset`. The common action
 law is a genuine Mathlib kernel on that value type.
 
-The construction is sufficient, not necessary. No theorem claims that every
-root-uniform policy factors through a supplied statistic. A latest-state
-statistic and the stationary state-Markov policy embedding are provided as
-canonical specializations. A clock-and-latest-state statistic demonstrates
-the strictly weaker action-law invariant premise: its clock values may differ
-while a common kernel ignores that component.
+Root-uniform compatibility is equivalent to factorization through the
+latest state. The converse uses offset zero at every retained history to
+recover a common action kernel. Factorization through an arbitrary supplied
+statistic still requires proof. For instance, the clock-and-latest-state
+statistic can change while its action law ignores the clock.
 
 For genuinely time-varying observation types, `EventInformation` additionally
 admits a measurable `FreshRestartRebase` from absolute information back to
@@ -531,6 +530,32 @@ theorem freshRestartRootedActionKernelCompatible_of_latestStateKernel
   exact
     hstatistic.freshRestartRootedActionKernelCompatible
       EventHistoryStatistic.latestState_isFreshRestartInvariant
+
+/-- Root-uniform compatibility is equivalent to factorization through the
+latest state. The common kernel comes from the zero-time policy on singleton
+initial prefixes. This uses compatibility at every retained prefix, including
+those of zero probability. -/
+theorem isFreshRestartRootedActionKernelCompatible_iff_factorsThroughLatestState
+    (policy : A.EventHistoryActionPolicy) :
+    policy.IsFreshRestartRootedActionKernelCompatible ↔
+      ∃ actionLaw : Kernel A.State A.ActionBundle,
+        policy.FactorsThroughStatistic (EventHistoryStatistic.latestState A) actionLaw := by
+  constructor
+  · intro h
+    let singleton : A.State → A.ContinuationPrefix 0 := fun state _ => A.initialEvent state
+    have hm : Measurable singleton := Measurable.of_eval fun _ => A.measurable_initialEvent
+    refine ⟨(policy.kernel 0).comap singleton hm, ?_⟩
+    intro time events
+    let fresh := singleton (latestEventState time events)
+    have rooted : IsInitialEventRootedPrefix (latestEventState time events) 0 fresh := by
+      unfold IsInitialEventRootedPrefix
+      funext i
+      simp [setInitialPrefix, fresh, singleton]
+    have eq := h time events 0 fresh rooted
+    rw [spliceContinuationPrefix_zero] at eq
+    exact eq
+  · rintro ⟨law, h⟩
+    exact freshRestartRootedActionKernelCompatible_of_latestStateKernel law h
 
 end EventHistoryActionPolicy
 

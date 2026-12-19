@@ -90,16 +90,24 @@ environment. Exceptions for declarations that predate the policy are marked
 
 ### Extensive-game compatibility
 
-Run `python3 scripts/check_efg_api.py` to build and audit every extensive-game,
-game-form and probability module, including their opt-in leaves and examples.
+Run `python3 scripts/check_efg_api.py` to audit the `GameTheory/ExtensiveGame`,
+`GameTheory/GameForm`, `Math/Probability` and `Math/DependentFiber` modules.
+Example coverage follows the `Examples/ExtensiveGame`, `Examples/GameForm`,
+`Examples/FiniteLaw` and `Examples/FiniteMarkovChain` paths, including their
+namesake files. Standalone game examples such as `Examples/TicTacToe.lean`
+are outside this audit.
 The [contract file](../scripts/efg_api.json) records selected public names
 independently of the lifecycle of their implementation modules. Each entry
-pins the owner, declaration kind, universes, elaborated type, binder names and
-visibility, and selected attributes such as simplification, reducibility and
-instance priority. In types, `#0` denotes the innermost bound variable.
+pins the owner, declaration kind, universes, elaborated type, binder names,
+explicit, implicit and instance arguments, and selected attributes such as
+simplification, reducibility and instance priority. In types, `#0` denotes the innermost bound variable.
 This is a signature check. Keep client tests for public imports, definitional
 equalities and observable behavior. The [Lean audit](../scripts/EfgAudit.lean)
-also checks axiom dependencies and replays safe declarations in the kernel.
+also checks aggregate reachability and axiom dependencies, inspects
+module-local constants and replays safe declarations in the kernel.
+The separate finite-chain check
+rejects every collision in its own replay base. The combined check permits
+only identical, safe declarations already present through external imports.
 The [computability policy](../scripts/noncomputable_allowlist.json) applies
 separately.
 

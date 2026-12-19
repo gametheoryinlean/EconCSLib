@@ -54,7 +54,12 @@ universe uN uU uA uS uO uI uP uStrategy uOutcome uV
 
 variable {N : Type uN} {U : Type uU} {Outcome : Type uOutcome} {V : Type uV}
 
-/-- A bounded complete-history-law evaluator for one strategy class.
+/-- A raw bounded complete-history-law evaluator for one strategy class.
+
+The two mode tags classify the intended interpretation. They do not certify
+that an arbitrary evaluator runs a policy or absorbs terminal histories.
+For operational claims use the concrete mixed or behavioral evaluator or
+provide a separate proof of agreement with execution.
 
 The result retains complete histories rather than endpoint states, so merged
 world states do not identify distinct action occurrences. -/

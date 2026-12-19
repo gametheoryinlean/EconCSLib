@@ -15,6 +15,7 @@ strength without placing measure-valued law vocabulary in the discrete
 relations facade.
 -/
 
+example := @ExtensiveGame.ControlledObservedGame.CompletePathLawSemantics
 example := @ExtensiveGame.Preservation.StructuralHom
 example := @ExtensiveGame.Preservation.StrictIso
 example := @ExtensiveGame.Preservation.InformationRefinement
@@ -30,6 +31,7 @@ run_cmd do
   let env ← Lean.getEnv
   for name in [
       `MeasurableKernelArena,
-      `ExtensiveGame.ObservedGame.Iso.isPureNashOnRootsAtFuel_iff] do
+      `GameForm.IsNash,
+      `ExtensiveGame.ObservedGame.Iso.isPureNashOnRoots_iff] do
     if env.contains name then
       throwError "Unexpected import of {name}"

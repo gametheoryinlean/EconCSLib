@@ -7,6 +7,7 @@ module
 
 public import EconCSLib.Examples.ExtensiveGame.ObservedChanceKernelBridgeBoundary
 public import EconCSLib.GameTheory.ExtensiveGame.Simulation.Presentation.Chance.Countable
+public import EconCSLib.GameTheory.ExtensiveGame.Simulation.Presentation.Kernel.EffectiveBehavioralProfile
 
 /-!
 # Effective countable observed-chance presentation regression
@@ -17,6 +18,10 @@ The analytic presentation is an explicit parameter: countability alone is not
 an algorithm for producing measurable kernels. Its existing certification
 theorems still preserve recurring information and the exact stopped-history
 law, without a second presentation constructor.
+
+The second game has two occurrences of one Boolean decision followed by
+a fair chance move. It tests clock dependence, the chance classifier, and
+rejection of a chance tag at a player decision.
 -/
 
 @[expose] public section
@@ -189,3 +194,120 @@ theorem two_step_state_law_exact :
     profile 2 firstDecision
 
 end Examples.ObservedChanceCountablePresentationBoundary
+
+namespace Examples.RepeatedChoice
+
+open ExtensiveGame ObservedChanceGame
+
+/-- Two visits to one information set, then a fair choice of states 3 and 4.
+Later moves keep the chosen state. -/
+abbrev observed : ObservedGame Unit Unit where
+  base := {
+    State := ℕ
+    Action := fun _ => Bool
+    next := fun state action => if state < 2 then state + 1
+      else if state = 2 then (if action then 4 else 3) else state
+    init := 0
+    mover := fun state => if state < 2 then some () else none
+    payoff := fun _ _ => () }
+  Observation := fun _ => Unit
+  PublicObservation := Unit
+  observe := fun _ _ => ()
+  publicObserve := fun _ => ()
+  publicOf := fun _ _ => ()
+  observe_public := fun _ _ => rfl
+  InfoState := fun _ => Unit
+  infoObserve := fun _ _ => ()
+  infoAt := fun _ _ _ _ => ()
+  infoAt_observe := fun _ _ _ _ => rfl
+  InfoAction := fun _ _ => Bool
+  actionEquiv := fun _ _ _ _ => Equiv.refl Bool
+
+/-- Both chance actions have positive weight. -/
+def coin : FiniteLaw Bool where
+  atoms := [(false, 1 / 2), (true, 1 / 2)]
+  normalized := by decide +kernel
+
+/-- The observed game fixes the fair coin at all chance histories. -/
+abbrev game : ObservedChanceGame Unit Unit := .withChanceKernel observed fun _ _ => coin
+
+/-- The complete histories serve as executable states. -/
+abbrev arena := observed.finiteKernelHistoryArena
+
+/-- Realize Boolean choices directly at player histories, and use the fair
+coin independently of the abstract draw at chance histories. -/
+def presentation : arena.EffectiveKernelPresentation where
+  information := ⟨fun _ => Unit, fun _ _ => ()⟩
+  realization := ⟨fun _ => Bool, fun _ history _ action =>
+    if history.latestState.1 < 2 then FiniteLaw.pure action else coin⟩
+  terminalDecision := fun _ => isFalse fun h => h.false false
+  isChance := fun _ history => decide (¬ history.latestState.1 < 2)
+  chanceLaw := fun _ _ _ => coin
+
+/-- The live classifier agrees with the mover at every history. -/
+theorem classifiesChance : observed.ClassifiesChance presentation := by
+  intro time history _
+  simp [presentation, observed]
+
+/-- A time-indexed policy chooses false on its first visit and true on its second. -/
+def byTime : KernelArena.EffectiveKernelBehavioralProfile presentation where
+  abstractLaw? := fun time _ => some (FiniteLaw.pure (time != 0))
+  terminal_none := fun _ _ h => (h.false false).elim
+  nonterminal_isSome := fun _ _ _ => rfl
+  chance_equivalent := by
+    intro time history live h
+    have hchance : ¬ history.latestState.1 < 2 := of_decide_eq_true h
+    apply FiniteLaw.Equivalent.of_eq
+    simpa [presentation, hchance, -FiniteLaw.pure_bind] using!
+      FiniteLaw.pure_bind (time != 0) (fun _ => coin)
+
+/-- The initial complete history. -/
+def first : arena.EventPrefix 0 := .initial ⟨0, .nil⟩
+
+/-- The second visit, after selecting false. -/
+def second : arena.EventPrefix 1 :=
+  first.snoc (.after first.latestState false ⟨1, first.latestState.2.snoc false⟩)
+
+/-- The chance prefix after the second visit. -/
+def chance : arena.EventPrefix 2 :=
+  second.snoc (.after second.latestState true ⟨2, second.latestState.2.snoc true⟩)
+
+/-- After two decisions the fair chance step reaches each successor with mass one half. -/
+theorem fair_successors :
+    (byTime.finitePrefixLawFrom 0 first 3).eventMass (fun h => h.latestState.1 == 3) = 1 / 2 ∧
+    (byTime.finitePrefixLawFrom 0 first 3).eventMass (fun h => h.latestState.1 == 4) = 1 / 2 := by
+  decide +kernel
+
+/-- A classifier which suppresses chance everywhere violates the certificate. -/
+theorem always_false_rejected :
+    ¬ observed.ClassifiesChance { presentation with isChance := fun _ _ => false } := by
+  intro h
+  exact Bool.false_ne_true ((h 2 chance (fun x => x.false false)).mpr rfl)
+
+/-- A chance-tagged action cannot be selected at the initial player history. -/
+theorem wrong_tag_rejected [DecidableEq (CountableInformation game)] :
+    CountablePresentation.realizedAction game first.latestState (fun h => h.false false)
+      (CountablePresentation.chanceAction game chance.latestState
+        ⟨rfl, fun h => h.false false⟩ true) = none := by
+  simp [CountablePresentation.realizedAction, CountablePresentation.chanceAction, game, observed,
+    first, KernelArena.EventPrefix.latestState, KernelArena.EventPrefix.latest,
+    KernelArena.EventPrefix.initial, KernelArena.PathEvent.state, KernelArena.PathEvent.initial]
+
+/-- No single original behavioral profile implements these two time-dependent choices. -/
+theorem no_original_profile :
+    ¬ ∃ original : observed.BehavioralProfile,
+      (original.actionLawAt observed first.latestState () rfl (fun h => h.false false)).Equivalent
+        (byTime.compiledPolicy 0 first (fun h => h.false false)) ∧
+      (original.actionLawAt observed second.latestState () rfl (fun h => h.false false)).Equivalent
+        (byTime.compiledPolicy 1 second (fun h => h.false false)) := by
+  rintro ⟨original, hfirst, hsecond⟩
+  have hs :
+      original.actionLawAt observed first.latestState () rfl (fun h => h.false false) =
+      original.actionLawAt observed second.latestState () rfl (fun h => h.false false) := rfl
+  rw [hs] at hfirst
+  have h := (hfirst.symm.trans hsecond).eventMass id
+  exact (by decide +kernel : (byTime.compiledPolicy 0 first
+    (fun h => h.false false)).eventMass id ≠ (byTime.compiledPolicy 1 second
+      (fun h => h.false false)).eventMass id) h
+
+end Examples.RepeatedChoice

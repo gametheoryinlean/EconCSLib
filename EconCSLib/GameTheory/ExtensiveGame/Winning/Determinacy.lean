@@ -151,7 +151,7 @@ structure BackwardInductionData
     (W : G.base.WinningCondition) : Type _ where
   /-- Executable terminality test on reachable endpoints. -/
   terminalDecidable :
-    (state : G.base.State) → Decidable (G.base.isTerminal state)
+    (history : G.base.History) → Decidable (G.base.isTerminal history.1)
   /-- Winner assigned to a certified terminal history. -/
   terminalWinner :
     (history : G.base.History) →
@@ -248,7 +248,7 @@ def backwardWinner
       (start := G.base.init))
     h.wellFounded.wellFounded_isChildFrom
     (fun history recurse =>
-      letI := data.terminalDecidable history.1
+      letI := data.terminalDecidable history
       if hterminal : G.base.isTerminal history.1 then
         terminalWinner data history hterminal
       else
@@ -274,7 +274,7 @@ theorem backwardWinner_eq
     (history : G.base.History) :
     backwardWinner h data history =
       (by
-        letI := data.terminalDecidable history.1
+        letI := data.terminalDecidable history
         exact
           if hterminal : G.base.isTerminal history.1 then
             terminalWinner data history hterminal
@@ -801,7 +801,7 @@ theorem FiniteTwoPlayerHypotheses.isTwoPlayerDetermined
     G.IsTwoPlayerDetermined W := by
   classical
   let data : G.BackwardInductionData W :=
-    { terminalDecidable := fun state => Classical.dec _
+    { terminalDecidable := fun _ => Classical.dec _
       terminalWinner := fun history hterminal =>
         Classical.choose
           (h.zeroSum.isTotal (terminalReplay G history hterminal))

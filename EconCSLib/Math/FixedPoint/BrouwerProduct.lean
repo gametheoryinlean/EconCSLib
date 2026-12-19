@@ -328,21 +328,7 @@ noncomputable def pushTowardsZ (x : BigSimplex card) : BigSimplex card :=
       have hterm1 : 0 ≤ (1 - tPush card x) * x.1 k := mul_nonneg hone_minus_nonneg hx_nonneg
       have hterm2 : 0 ≤ (tPush card x) * (zUniform card).1 k := mul_nonneg ht_nonneg hz_nonneg
       exact add_nonneg hterm1 hterm2
-    · classical
-      have hpos_tc : 0 < (totalCard card : ℝ) := by
-        norm_cast; exact PNat.pos (totalCard card)
-      have hx_sum_all : (∑ k, x.1 k) = 1 := x.2.2
-      have hz_sum_all : (∑ k, (zUniform card).1 k) = 1 := by
-        simp [zUniform, Finset.sum_const, (ne_of_gt hpos_tc)]
-      have hx_sum : (∑ k ∈ Finset.univ, x.1 k) = 1 := by simpa using hx_sum_all
-      have hz_sum : (∑ k ∈ Finset.univ, (zUniform card).1 k) = 1 := by simpa using hz_sum_all
-      calc
-        (∑ k ∈ Finset.univ, ((1 - tPush card x) * x.1 k + (tPush card x) * (zUniform card).1 k))
-            = (1 - tPush card x) * (∑ k ∈ Finset.univ, x.1 k) + (tPush card x) * (∑ k ∈ Finset.univ,
-              (zUniform card).1 k) := by
-              simp [Finset.sum_add_distrib, Finset.mul_sum]
-        _ = 1 := by
-              simp [hx_sum, hz_sum]
+    · simp [Finset.sum_add_distrib, ← Finset.mul_sum]
   ⟩
 
 /-- Retraction from the big simplex to the product of simplices. -/
@@ -487,8 +473,8 @@ lemma project_embed_id (y : ProductSimplices card) :
             (fun p : Σ i, Fin (card i) =>
               (y p.1).1 p.2 * (card p.1 : ℝ) / (totalCard card : ℝ))
             (index_split_combine_inverse card ⟨i, j⟩)
-      simpa [blockSum, Finset.sum_div, Finset.sum_mul] using hsum
-    simpa [blockWeight, (y i).2.2, one_mul] using this
+      simpa only [blockSum, Finset.sum_div, Finset.sum_mul] using hsum
+    simpa [blockWeight] using this
   have h_deficit_zero : deficit card (embedFromProduct card y) = 0 := by
     simp [deficit, h_blockSum]
   have h_tPush_zero : tPush card (embedFromProduct card y) = 0 := by

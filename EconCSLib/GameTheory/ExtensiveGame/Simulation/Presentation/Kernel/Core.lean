@@ -28,7 +28,11 @@ A `KernelBehavioralProfile` then supplies a measurable abstract-action kernel
 indexed by the fixed information statistic.  At chance prefixes its realized
 law must equal the presentation's fixed chance kernel.  At player prefixes the
 abstract kernel is the strategic choice and may be atomic, non-atomic, or
-mixed.
+mixed. This is a time-indexed strategy space. The policy sees the absolute
+clock and the realization may depend on the full prefix. Equal information
+at one time only identifies abstract laws. To represent an original
+information-indexed behavioral profile, require `RepresentsPlayerActions`
+across all times and after concrete realization.
 
 The fixed chance law is stated on concrete dependent action bundles.  This is
 intentional: distinct abstract laws can induce the same concrete law through a
@@ -45,6 +49,7 @@ dependent action families.
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory
+open scoped FiniteLaw.MeasureNotation
 
 namespace ExtensiveGame.ObservedGame
 
@@ -166,6 +171,19 @@ theorem compiledPolicy_kernel
       profile.policy.realizedKernel time events :=
   rfl
 
+/-- Compatibility with a single original behavioral profile at all player
+occurrences. The same information-action law is transported by the original
+game's action equivalences, even across times and hidden histories. -/
+def RepresentsPlayerActions (profile : presentation.KernelBehavioralProfile)
+    (original : G.BehavioralProfile) : Prop :=
+  ∀ (time : ℕ) (events : model.toArena.EventPrefix time)
+    (live : ¬ G.base.isTerminal (MeasurableKernelArena.latestEventState time events).1)
+    (i : N) (mover : G.base.mover (MeasurableKernelArena.latestEventState time events).1 = some i),
+    let history := MeasurableKernelArena.latestEventState time events
+    profile.compiledPolicy.kernel time events =
+      μ[((original.actionLawAt G history i mover live).map
+        fun action => (⟨history, action⟩ : model.toArena.ActionBundle)).atoms]
+
 /-- Exact fixed chance law after compilation. -/
 theorem compiledPolicy_kernel_of_chance
     (profile : presentation.KernelBehavioralProfile)
@@ -269,10 +287,8 @@ theorem compiledPolicy_kernel_of_chance_eq
     second.compiledPolicy_kernel_of_chance
       time events hnonterminal hmover]
 
-/-- Equal original player information forces equal abstract action laws.
-
-The result is stated before realization, which is the correct level for
-information-set consistency when concrete dependent action fibers differ. -/
+/-- Equal original player information at the same time forces equal abstract laws.
+Cross-time consistency after realization requires `RepresentsPlayerActions`. -/
 theorem abstractKernel_eq_of_player_infoAt_eq
     (profile : presentation.KernelBehavioralProfile)
     (time : ℕ)

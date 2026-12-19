@@ -6,6 +6,7 @@ Authors: EconCSLib contributors
 module
 
 public import EconCSLib.GameTheory.ExtensiveGame.Compiler.GameTreeObserved
+public import EconCSLib.GameTheory.ExtensiveGame.PositionalSolver
 public import EconCSLib.GameTheory.ExtensiveGame.Observed.PerfectRecall
 public import EconCSLib.GameTheory.ExtensiveGame.Observed.BehaviorRefinement.Execution
 public import EconCSLib.GameTheory.ExtensiveGame.Observed.Refinement.Termination
@@ -27,9 +28,17 @@ that the corresponding player moves there.  Consequently, equal information
 states imply equal history occurrences, and the compiled EFG has perfect
 information and perfect recall.
 
-The occurrence-sensitive game refines the endpoint compiler rather than being
-strictly isomorphic to it.  Explicit forgetting maps erase the occurrence and
-retain the endpoint subtree/node context.  Conversely, every endpoint-indexed
+Here an occurrence is a history of structural child values. As in the endpoint
+compiler, list membership in `GameTree.arenaAction` is proof-irrelevant. In
+`.Node i t [t]` both sibling indices yield one action, one extended history and
+one continuation decision. A `PositionalStrategy` can distinguish the paths
+`[0]` and `[1]`. The two backward-induction solvers agree on continuation
+payoffs even with repeated siblings. This does not identify their strategy
+spaces. Use `StochasticGameTree.ofGameTree` and the stochastic compiler when
+the compiled history must retain every index.
+
+The occurrence-sensitive game refines the endpoint compiler. Forgetting
+maps keep just the endpoint subtree or node context. Every endpoint-indexed
 pure strategy lifts canonically to an occurrence strategy, and the lifted
 profile generates exactly the same concrete history policy and bounded
 outcome.
@@ -54,6 +63,8 @@ outcome.
 * `liftEndpointPureProfile_toHistoryPolicy`,
   `stoppedHistoryFrom_liftEndpointPureProfile`, and
   `stoppedPayoffFrom_liftEndpointPureProfile`.
+* `occurrenceOutcome_backwardInduction_eq_positionalOutcome` — the positional
+  and occurrence solvers agree on the backward-induction payoff.
 * `occurrenceBackwardInductionProfile_isPureStandardSubgamePerfect` and
   `Kuhn_exists_occurrencePureSPE` — canonical root-bound standard SPE against
   all occurrence-dependent unilateral deviations.
@@ -85,6 +96,9 @@ end OccurrenceInfo
 
 /-- Compile a `GameTree` to an occurrence-sensitive perfect-information
 observed EFG.
+
+Histories retain all structural actions. Equal sibling values yield the same
+action even if they have different list indices.
 
 Only player-controlled histories inhabit `InfoState`, so pure and behavioral
 strategies are never forced to choose an action at terminal histories. -/
@@ -950,8 +964,8 @@ theorem liftEndpointPureProfile_toHistoryPolicy
 /-- The backward-induction endpoint plan, lifted to a root-bound
 occurrence-sensitive pure profile.
 
-The lift supplies the equilibrium candidate; equilibrium is proved below
-against the strictly larger space of genuinely path-dependent deviations. -/
+The equilibrium proof below covers all deviations on the compiled histories,
+including path-dependent ones. -/
 def occurrenceBackwardInductionProfile
     [TotalPreorder U] [DecidableLE U]
     (root : GameTree N U) :
@@ -1019,6 +1033,18 @@ theorem occurrenceOutcome_backwardInduction_eq_value
         erw [ih _ (optStrategy mover head tail).2]
         exact value_optStrategy_eq mover head tail)
       current.1) current.2
+
+/-- Backward induction gives the same payoff for a compiled history and any
+positional path reaching its endpoint. This only compares the two canonical
+profiles. Arbitrary positional strategies may distinguish equal siblings. -/
+theorem occurrenceOutcome_backwardInduction_eq_positionalOutcome
+    [TotalPreorder U] [DecidableLE U]
+    (root : GameTree N U)
+    (current : (toExtensiveGame root).toArena.HistoryFrom root) (path : List ℕ) :
+    occurrenceOutcome root (occurrenceBackwardInductionProfile root) current =
+      positionalOutcome optPositionalStrategy path current.1 :=
+  (occurrenceOutcome_backwardInduction_eq_value root current).trans
+    (positionalOutcome_optPositionalStrategy_eq_value path current.1).symm
 
 /-- Any unilateral occurrence-dependent deviation from backward induction
 achieves at most the backward-induction value from every concrete history.

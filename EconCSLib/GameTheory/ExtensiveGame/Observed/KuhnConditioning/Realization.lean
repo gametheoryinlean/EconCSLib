@@ -478,6 +478,38 @@ theorem behavioralDeviationPayoffLaw_eq_mixed
         (Function.update offPath who target)
         current fuel).symm
 
+/-- Package the conditional behavioralization and all unilateral deviations
+at the selected root and horizon. Recompute this certificate after a root change. -/
+def finiteKuhnRealizationAt
+    [Fintype N] [LinearOrder N]
+    [(state : G.observed.base.State) →
+      Decidable
+        (G.observed.base.isTerminal state)]
+    (h : G.observed.FiniteKuhnHypotheses)
+    (current :
+      G.observed.base.toArena.HistoryFrom
+        G.observed.base.init)
+    (offPath : G.observed.BehavioralProfile)
+    (fuel : ℕ) :
+    G.MixedBehavioralRealizationAt current fuel := by
+  let (i : N) (information : G.observed.RepresentedInfo i) :
+      DecidableEq
+        (G.observed.InfoAction i information.1) :=
+    (h.finiteDecisionPresentation i).2 information
+  exact {
+    behavioralize := fun i strategy =>
+      h.recallCertificate.behavioralizeMixedFrom
+        G.observed current i strategy (offPath i)
+    map_payoffLaw := by
+      intro sourceProfile
+      exact (G.mixedToBehavioral_stoppedPayoffLawFrom
+        h.recallCertificate sourceProfile offPath current fuel).symm
+    realize_deviation := by
+      intro sourceProfile i target
+      exact ⟨h.behavioralToMixedStrategy i target,
+        G.behavioralDeviationPayoffLaw_eq_mixed
+          h sourceProfile current offPath i target fuel⟩ }
+
 /-- The finite perfect-recall hypotheses give root-scoped semantic
 realization, including coverage of all unilateral behavioral deviations. -/
 theorem finiteKuhnMixedBehavioralRealizationAt
@@ -508,18 +540,9 @@ theorem finiteKuhnMixedBehavioralRealizationAt
           (G.mixedStoppedPayoffLawFrom
             (Function.update profile i source)
             current fuel) := by
-  let (i : N) (information : G.observed.RepresentedInfo i) :
-      DecidableEq
-        (G.observed.InfoAction i information.1) :=
-    (h.finiteDecisionPresentation i).2 information
   intro profile
-  constructor
-  · exact (G.mixedToBehavioral_stoppedPayoffLawFrom
-      h.recallCertificate profile offPath current fuel).symm
-  · intro i target
-    exact ⟨h.behavioralToMixedStrategy i target,
-      G.behavioralDeviationPayoffLaw_eq_mixed
-        h profile current offPath i target fuel⟩
+  let R := G.finiteKuhnRealizationAt h current offPath fuel
+  exact ⟨R.map_payoffLaw profile, R.realize_deviation profile⟩
 
 /-- The behavioral-to-mixed continuation morphism has exact rootwise semantic
 coverage of every arbitrary mixed deviation under finite perfect recall.
@@ -662,25 +685,7 @@ theorem finiteKuhn_isNash_iff
           utility
       (h.mixedToBehavioralProfileAt
             G.observed current profile offPath) := by
-  let (i : N) (information : G.observed.RepresentedInfo i) :
-      DecidableEq
-        (G.observed.InfoAction i information.1) :=
-    (h.finiteDecisionPresentation i).2 information
-  let realization : G.MixedBehavioralRealizationAt
-      current fuel := {
-    behavioralize := fun i strategy =>
-      h.recallCertificate.behavioralizeMixedFrom
-        G.observed current i strategy (offPath i)
-    map_payoffLaw := by
-      intro sourceProfile
-      exact (G.mixedToBehavioral_stoppedPayoffLawFrom
-        h.recallCertificate sourceProfile offPath current fuel).symm
-    realize_deviation := by
-      intro sourceProfile i target
-      exact ⟨h.behavioralToMixedStrategy i target,
-        G.behavioralDeviationPayoffLaw_eq_mixed
-          h sourceProfile current offPath i target fuel⟩ }
-  exact realization.isNash_iff utility hutility profile
+  exact (G.finiteKuhnRealizationAt h current offPath fuel).isNash_iff utility hutility profile
 
 /-- The finite Kuhn package specializes finite-law bounded-history
 realization over arbitrary information carriers by supplying its recall certificate.

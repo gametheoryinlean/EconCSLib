@@ -49,8 +49,12 @@ private protected public noncomputable unsafe partial meta local scoped mutual
 termination_by decreasing_by where deriving include omit import module'''.split())
 
 
-def tokenize(text: str) -> list[Token]:
-    """Read identifiers and delimiters; comments/literals never erase later code."""
+def tokenize(text: str, *, interpolations: list[tuple[int, int]] | None = None) -> list[Token]:
+    """Read tokens and optionally record the bodies of interpolated expressions.
+
+    Expression spans exclude the outer braces and use the input's offsets. Keeping
+    them separate preserves literal tokens and declaration depths for existing callers.
+    """
     tokens: list[Token] = []
     stack: list[str] = []
     i, n = 0, len(text)
@@ -85,7 +89,9 @@ def tokenize(text: str) -> list[Token]:
             i = e + len(closing)
             value = '<literal>'
         elif text[i] == '"':
-            interpolated = bool(tokens and tokens[-1].value == '!')
+            interpolated = bool(tokens and tokens[-1].value in {
+                '!', 'dbg_trace', 'throwError', 'logError', 'logWarning', 'logInfo',
+            })
             braces = 0
             i += 1
             while i < n:
@@ -106,10 +112,14 @@ def tokenize(text: str) -> list[Token]:
                     i += 1
                     break
                 elif interpolated and text[i] == '{':
+                    if not braces:
+                        expression_start = i + 1
                     braces += 1
                     i += 1
                 elif braces and text[i] == '}':
                     braces -= 1
+                    if not braces and interpolations is not None:
+                        interpolations.append((expression_start, i))
                     i += 1
                 else:
                     i += 1

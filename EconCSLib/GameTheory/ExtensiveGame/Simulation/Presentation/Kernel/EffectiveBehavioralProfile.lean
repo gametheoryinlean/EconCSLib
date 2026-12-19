@@ -19,9 +19,9 @@ existing analytic realized-information and observed-game presentations.
 The bridge deliberately requires local representation data.  A measurable
 equivalence identifies the finite and analytic abstract-action carriers; the
 analytic abstract kernel is required to be the weighted-Dirac interpretation
-of the finite abstract law at every represented nonterminal prefix; and every
-analytic realization kernel is required to be the weighted-Dirac
-interpretation of its prefix-dependent finite realization law.  Pointwise
+of the finite abstract law at every represented nonterminal prefix. The
+realization kernels must agree with the finite realization only at positive
+abstract atoms. This permits zero kernels on mismatched tags. Pointwise
 finite support alone would not prove measurable dependence on a general
 information or history carrier.
 
@@ -104,14 +104,15 @@ structure AnalyticRepresentation
           μ[(profile.abstractLawAt time
             (EventPrefix.ofAnalytic history)
             (by simpa using hnonterminal)).atoms]
-  /-- At each prefix and finite abstract action, the analytic realization
-  kernel is exactly the finite concrete law interpreted as weighted Diracs. -/
+  /-- Realization agrees with finite execution on the selected support. -/
   realizationKernel_eq :
     ∀ time
       (history : A.toMeasurable.EventPrefix time)
       (hactive : ¬ IsEmpty (A.Action (EventPrefix.ofAnalytic history).latestState))
       (abstractAction :
         presentation.realization.AbstractAction time),
+      (profile.abstractLawAt time (KernelArena.EventPrefix.ofAnalytic history)
+        hactive).HasPositiveAtom abstractAction →
       analyticRealization.kernel time
           (history, abstractActionEquiv time abstractAction) =
         μᵇ[A|((presentation.realization.realizationLaw time
@@ -202,6 +203,14 @@ compatibility model of an observed game. -/
 abbrev finiteKernelHistoryArena (G : ObservedGame N U) : KernelArena :=
   G.base.toArena.historyKernelArena G.base.init
 
+/-- The effective classifier recognizes exactly the live histories without
+a player mover. No condition is imposed at terminal histories. -/
+def ClassifiesChance (G : ObservedGame N U)
+    (effective : (finiteKernelHistoryArena G).EffectiveKernelPresentation) : Prop :=
+  ∀ time (history : (finiteKernelHistoryArena G).EventPrefix time),
+    ¬ IsEmpty ((finiteKernelHistoryArena G).Action history.latestState) →
+    (effective.isChance time history = true ↔ G.base.mover history.latestState.1 = none)
+
 namespace MeasurableKernelPresentation.KernelBehavioralProfile
 
 variable
@@ -239,8 +248,8 @@ theorem effective_compiledPolicy_analyticallyRealizedBy
   exact
     effectiveProfile.compiledPolicy_analyticallyRealizedBy representation
 
-/-- At a genuine chance prefix recognized by the executable classifier, the
-original presentation's fixed analytic chance kernel is exactly the
+/-- With a certified executable classifier, at every live history without a
+player mover the original presentation's fixed chance kernel equals the
 weighted-Dirac interpretation of the executable concrete chance law. -/
 theorem effective_chanceKernel_eq_measure_chanceLaw
     [abstractActionMeasurable :
@@ -256,8 +265,7 @@ theorem effective_chanceKernel_eq_measure_chanceLaw
     (hnonterminal :
       ¬ IsEmpty
         ((finiteKernelHistoryArena G).Action history.latestState))
-    (hchance :
-      effectivePresentation.isChance time history = true)
+    (classifier : G.ClassifiesChance effectivePresentation)
     (hmover : G.base.mover history.latestState.1 = none) :
     let A := finiteKernelHistoryArena G
     analyticPresentation.chanceKernel time history.toAnalytic =
@@ -291,6 +299,7 @@ theorem effective_chanceKernel_eq_measure_chanceLaw
           representation.abstractKernel_eq
           representation.realizationKernel_eq
           time history.toAnalytic hnonterminalAnalytic
+  have hchance := (classifier time history hnonterminal).mpr hmover
   have hbundle := (effectiveProfile.compiledPolicy_of_chance
     time history hnonterminal hchance).map
       (fun action => (⟨history.latestState, action⟩ : A.ActionBundle))
@@ -329,6 +338,39 @@ theorem effective_measure_finitePrefixLawFrom_eq_partialTraj
   exact
     effectiveProfile.measure_finitePrefixLawFrom_eq_partialTraj
       representation start initialPrefix steps
+
+/-- Restricting the joint path measure to a finite horizon gives exactly the
+executable law of prefixes, including the selected actions. -/
+theorem effective_measure_finitePrefixLawFrom_eq_eventPathMeasure_map_frestrictLe
+    [abstractActionMeasurable :
+      ∀ time,
+        MeasurableSpace
+          (effectivePresentation.realization.AbstractAction time)]
+    (representation :
+      KernelArena.EffectiveKernelBehavioralProfile.AnalyticRepresentation
+        effectiveProfile analyticPresentation.information
+          analyticPresentation.realization analyticProfile.policy)
+    (initialHistory : CompleteHistory G)
+    (horizon : ℕ) :
+    μ[((effectiveProfile.finitePrefixLawFrom
+        0 (KernelArena.EventPrefix.initial initialHistory) horizon).map
+          fun history => history.toAnalytic).atoms] =
+      (analyticProfile.eventPathMeasure initialHistory).map
+        (Preorder.frestrictLe (0 + horizon)) := by
+  let initialPrefix : (finiteKernelHistoryArena G).EventPrefix 0 :=
+    KernelArena.EventPrefix.initial initialHistory
+  refine (effective_measure_finitePrefixLawFrom_eq_partialTraj
+    representation 0 initialPrefix horizon).trans ?_
+  unfold MeasurableKernelPresentation.KernelBehavioralProfile.eventPathMeasure
+  unfold MeasurableKernelArena.EventHistoryActionPolicy.pathMeasure
+  let : ∀ n, IsMarkovKernel (analyticProfile.compiledPolicy.pathStepKernel
+      (finiteKernelHistoryArena G).toMeasurable_measurableSet_terminalSet n) :=
+    analyticProfile.compiledPolicy.pathStepKernel_isMarkov _
+  erw [← Kernel.traj_map_frestrictLe_apply
+    (κ := analyticProfile.compiledPolicy.pathStepKernel
+      (finiteKernelHistoryArena G).toMeasurable_measurableSet_terminalSet)
+    0 (0 + horizon) initialPrefix.toAnalytic]
+  rfl
 
 /-- Starting from a complete history, effective finite execution followed
 by state projection is exactly the matching finite-prefix marginal of the
@@ -401,24 +443,16 @@ theorem effective_measure_finitePrefixLawFrom_map_states_eq_statePathMeasure_map
         0 initialPrefix horizon).map finitePrefixStates).atoms] = _
   rw [hlaw]
   rw [← FiniteLaw.measure_map _ _ hprefixStates_measurable]
-  have hevent :=
-    effective_measure_finitePrefixLawFrom_eq_partialTraj
-      representation 0 initialPrefix horizon
+  have hevent := effective_measure_finitePrefixLawFrom_eq_eventPathMeasure_map_frestrictLe
+    representation initialHistory horizon
   refine (congrArg (Measure.map prefixStates) hevent).trans ?_
+  unfold MeasurableKernelPresentation.KernelBehavioralProfile.eventPathMeasure
   unfold
     MeasurableKernelPresentation.KernelBehavioralProfile.statePathMeasure
     MeasurableKernelArena.EventHistoryActionPolicy.statePathMeasure
   rw [Measure.map_map
     (Preorder.measurable_frestrictLe horizon)
     MeasurableKernelArena.measurable_eventPathStates]
-  unfold MeasurableKernelArena.EventHistoryActionPolicy.pathMeasure
-  let : ∀ n, IsMarkovKernel (analyticProfile.compiledPolicy.pathStepKernel
-      (finiteKernelHistoryArena G).toMeasurable_measurableSet_terminalSet n) :=
-    analyticProfile.compiledPolicy.pathStepKernel_isMarkov _
-  erw [← Kernel.traj_map_frestrictLe_apply
-    (κ := analyticProfile.compiledPolicy.pathStepKernel
-      (finiteKernelHistoryArena G).toMeasurable_measurableSet_terminalSet)
-    0 (0 + horizon) initialPrefix.toAnalytic]
   rw [Measure.map_map hprefixStates_measurable
     (Preorder.measurable_frestrictLe (0 + horizon))]
   congr 1

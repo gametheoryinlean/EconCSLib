@@ -250,22 +250,6 @@ theorem freshRestartFinitePrefixMeasure_map_setInitialPrefix
 
 end SplicedLaws
 
-/-- Compatibility name for the kernel identity used by the rooted restart test.
-The general proof is `Measure.comp_eq_of_map_eq_self_of_forall`. -/
-theorem measureComp_eq_of_map_eq_self_of_forall
-    {X Y : Type*}
-    [MeasurableSpace X]
-    [MeasurableSpace Y]
-    (μ : Measure X)
-    (κ η : Kernel X Y)
-    (reset : X → X)
-    (hreset : Measurable reset)
-    (hinvariant : μ.map reset = μ)
-    (hkernel :
-      ∀ x, κ (reset x) = η (reset x)) :
-    κ ∘ₘ μ = η ∘ₘ μ :=
-  Measure.comp_eq_of_map_eq_self_of_forall μ κ η reset hreset hinvariant hkernel
-
 section FiniteSteps
 
 variable (policy : A.EventHistoryActionPolicy) (hterminal : MeasurableSet A.terminalSet)

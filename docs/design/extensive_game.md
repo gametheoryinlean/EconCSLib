@@ -38,7 +38,8 @@ Arena
 - `Arena.CompletePlayFromHistory` represents both infinite play and finite play
   by stuttering after a terminal history.
 - `ControlledObservedGame` adds public/private observations, decision
-  information, information-indexed actions, and raw pure strategies.
+  information, information-indexed actions, and pure strategies indexed by represented
+  decision information. Raw profiles may also cover unused labels.
   `AllDecisionInfoRepresented` is the optional no-junk certificate asserting
   that every declared strategy coordinate comes from a concrete nonterminal
   player decision; the carrier does not bake this modelling assumption into

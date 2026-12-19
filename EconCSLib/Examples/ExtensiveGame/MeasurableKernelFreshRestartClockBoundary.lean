@@ -6,6 +6,7 @@ Authors: EconCSLib contributors
 module
 
 public import EconCSLib.GameTheory.ExtensiveGame.Simulation.Restart.Factorization
+public import EconCSLib.GameTheory.ExtensiveGame.Simulation.Restart.FiniteExecution
 
 /-!
 # Strict clock-reset boundary for measurable-kernel restarts
@@ -19,16 +20,16 @@ The same state can therefore be presented in two operational ways:
 * as coordinate zero of a fresh-clock restart;
 * as coordinate one of the original absolute event prefix.
 
-The resulting action laws are distinct Dirac measures. This is a strict
-regression showing why `freshRestartStatePathMeasure` and the associated Nash
-predicates are explicitly qualified: without a clock/prefix compatibility
-assumption, a restart that resets time is not standard continuation
-semantics. It also proves that this policy cannot factor through any
-fresh-restart-invariant measurable history statistic and common action
-kernel. In contrast, a stationary comparison policy factors through the
-non-invariant pair of absolute clock and latest state because its action law
-ignores the clock; this separates statistic equality from the weaker
-behavioral equality actually needed.
+The action laws are distinct Dirac measures. In this arena the two actions
+lead to different terminal states, so the future state laws also differ at
+coordinate one. The executable policy realizes the same choices and the
+finite prefix executors agree inside the retained history, then diverge
+at absolute horizon two.
+
+The clock-sensitive policy cannot factor through a restart-invariant
+measurable history statistic and common action kernel. A stationary policy
+can use the pair of absolute clock and latest state because its action law
+ignores the clock. This separates statistic equality from action-law equality.
 -/
 
 @[expose] public section
@@ -291,12 +292,84 @@ theorem latestEventState_absoluteSecondPrefix :
     latestEventState 1 absoluteSecondPrefix = .second := by
   rfl
 
--- Runtime regression: the same state at fresh and absolute times selects different actions.
+/-! ### Executable prefix laws for the same policy -/
+
+local instance terminalDecision (s : discreteArena.State) :
+    Decidable (IsEmpty (discreteArena.Action s)) := by
+  cases s
+  · exact isFalse fun h => h.false false
+  · exact isFalse fun h => h.false false
+  · exact isTrue ⟨Empty.elim⟩
+  · exact isTrue ⟨Empty.elim⟩
+
+/-- The player chooses an action whenever the state is live. -/
+def clockMove (time : ℕ) :
+    (s : discreteArena.State) → ¬ IsEmpty (discreteArena.Action s) → discreteArena.Action s
+  | .root, _ => false
+  | .second, _ => decide (0 < time)
+  | .terminalFalse, h => (h ⟨Empty.elim⟩).elim
+  | .terminalTrue, h => (h ⟨Empty.elim⟩).elim
+
+/-- The executable policy reads the same Boolean choice from the clock. -/
+def finitePolicy : discreteArena.EventHistoryPolicy :=
+  fun time events ht => FiniteLaw.pure (clockMove time events.latestState ht)
+
+/-- The analytic kernel realizes the executable action law on every prefix. -/
+theorem finitePolicy_realized : finitePolicy.AnalyticallyRealizedBy policy := by
+  classical
+  intro time events
+  let h := KernelArena.EventPrefix.ofAnalytic (A := discreteArena) events
+  by_cases ht : IsEmpty (discreteArena.Action h.latestState)
+  · rw [policy.terminal_zero time events ht]
+    unfold KernelArena.EventHistoryPolicy.actionLaw?
+    erw [dite_eq_left ht]
+  · have hs : selectedBundle time events =
+        (⟨h.latestState, clockMove time h.latestState ht⟩ : arena.ActionBundle) := by
+      unfold selectedBundle
+      split <;> rename_i hstate
+      all_goals
+        change h.latestState = _ at hstate
+        revert ht
+        rw [hstate]
+        intro ht
+      · rfl
+      · rfl
+      · exact (ht ⟨Empty.elim⟩).elim
+      · exact (ht ⟨Empty.elim⟩).elim
+    have hn : events ∉ arena.eventPrefixTerminalSet time := ht
+    rw [policy, Kernel.piecewise_apply, ite_eq_right hn, Kernel.deterministic_apply, hs]
+    unfold KernelArena.EventHistoryPolicy.actionLaw?
+    erw [dite_eq_right ht]
+    unfold finitePolicy
+    erw [FiniteLaw.pure_map]
+    exact (FiniteLaw.measure_pure
+      (⟨h.latestState, clockMove time h.latestState ht⟩ : arena.ActionBundle)).symm
+
+/-- The retained history starts at the root and records the first action. -/
+def finiteSecondPrefix : discreteArena.EventPrefix 1 :=
+  KernelArena.EventPrefix.ofAnalytic absoluteSecondPrefix
+
+private def endpoints (time : ℕ) (law : FiniteLaw (discreteArena.EventPrefix time)) :
+    List (Node × ℚ≥0) :=
+  law.atoms.map fun atom => (atom.1.latestState, atom.2)
+
+-- Inside the retained prefix, both executors return the same deterministic
+-- truncation. At the next transition the fresh and absolute clocks diverge.
 example :
-    (fun fresh retained : Bool => fresh = false ∧ retained = true)
-      (selectedBundle 0 freshSecondPrefix).2
-      (selectedBundle 1 absoluteSecondPrefix).2 := by
-  exact ⟨rfl, rfl⟩
+    endpoints 0 (finitePolicy.absolutePrefixLawFrom 1 finiteSecondPrefix 0) = [(.root, 1)] ∧
+    endpoints 0 (finitePolicy.splicedFreshAbsolutePrefixLawFrom 1 finiteSecondPrefix 0) =
+      [(.root, 1)] := by decide +kernel
+
+example :
+    endpoints 1 (finitePolicy.absolutePrefixLawFrom 1 finiteSecondPrefix 1) = [(.second, 1)] ∧
+    endpoints 1 (finitePolicy.splicedFreshAbsolutePrefixLawFrom 1 finiteSecondPrefix 1) =
+      [(.second, 1)] := by decide +kernel
+
+example :
+    endpoints 2 (finitePolicy.absolutePrefixLawFrom 1 finiteSecondPrefix 2) =
+      [(.terminalTrue, 1)] ∧
+    endpoints 2 (finitePolicy.splicedFreshAbsolutePrefixLawFrom 1 finiteSecondPrefix 2) =
+      [(.terminalFalse, 1)] := by decide +kernel
 
 /-- The fresh second-state prefix is canonically rooted at the latest state
 of the retained absolute prefix. -/
@@ -391,6 +464,29 @@ theorem policy_absolute_second :
   · change ¬ IsEmpty Bool
     intro hempty
     exact hempty.false false
+
+/-- The two clocks reach distinct terminal states at future coordinate one. -/
+theorem fresh_restart_state_coordinate_one_ne_absolute :
+    (policy.tailStatePathMeasureFromPrefix terminalSet_measurable 0 freshSecondPrefix).map
+        (fun path => path 1) ≠
+      (policy.tailStatePathMeasureFromPrefix terminalSet_measurable 1 absoluteSecondPrefix).map
+        (fun path => path 1) := by
+  rw [policy.tailStatePathMeasureFromPrefix_coordinate_one_of_nonterminal
+        terminalSet_measurable 0 freshSecondPrefix (fun h => h.false false),
+      policy.tailStatePathMeasureFromPrefix_coordinate_one_of_nonterminal
+        terminalSet_measurable 1 absoluteSecondPrefix (fun h => h.false false),
+      policy_fresh_second, policy_absolute_second,
+      Measure.dirac_bind arena.transition.measurable,
+      Measure.dirac_bind arena.transition.measurable]
+  change discreteArena.toMeasurable.nextMeasure .second false ≠
+    discreteArena.toMeasurable.nextMeasure .second true
+  have hnext (action : Bool) :
+      discreteArena.toMeasurable.nextMeasure .second action =
+        @Measure.dirac arena.State arena.stateMeasurable (nodeNext .second action) :=
+    @FiniteLaw.measure_pure arena.State arena.stateMeasurable (nodeNext .second action)
+  rw [hnext, hnext]
+  exact dirac_ne_dirac (show (Node.terminalFalse : arena.State) ≠ Node.terminalTrue from
+    (by decide : Node.terminalFalse ≠ Node.terminalTrue))
 
 /-- The fresh-clock and absolute-clock action laws at the same latest state
 are genuinely different. -/

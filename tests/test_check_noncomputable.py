@@ -259,7 +259,7 @@ class LeanQueryTest(unittest.TestCase):
         self.assertEqual(found.entries[2][0], "absent")
         self.assertEqual(found.bridges, ["not_theorem", "theorem", "missing"])
         self.assertNotIn("Fcolor", found.unlisted)
-        self.assertIn("room_seq", found.unlisted)
+        self.assertIn("roomSeq", found.unlisted)
         self.assertTrue(all(owner == module for owner in found.unlisted.values()))
 
 

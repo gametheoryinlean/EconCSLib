@@ -24,8 +24,8 @@ HistoryFrom init
 
 together with measurability of projection, deterministic history append, and
 the terminal set.  Its transition kernel is required pointwise to be the
-Dirac history-append law.  Measurable singletons are recorded
-because the joint event-policy compiler uses them to express legality.
+Dirac history-append law. The compiler uses almost-sure action legality.
+Only numerical action-fiber mass statements need measurable singletons.
 
 The structure is an explicit certificate, not an automatic measurable-space
 inference principle.  In particular, it can carry standard-Borel structures
@@ -112,12 +112,6 @@ structure MeasurableHistoryModel
     @MeasurableSet
       (CompleteHistory G) historyMeasurable
       {history | G.base.isTerminal history.1}
-  /-- Complete-history singletons are measurable. -/
-  singleton_measurable :
-    ∀ history : CompleteHistory G,
-      @MeasurableSet
-        (CompleteHistory G) historyMeasurable
-        ({history} : Set (CompleteHistory G))
 
 namespace MeasurableHistoryModel
 
@@ -135,13 +129,6 @@ def toArena
   stateProjection_measurable := model.stateProjection_measurable
   transition := model.transition
   transition_isMarkov := model.transition_isMarkov
-
-/-- The represented arena has measurable state singletons. -/
-instance instMeasurableSingletonClass
-    (model : MeasurableHistoryModel G) :
-    MeasurableSingletonClass model.toArena.State where
-  measurableSet_singleton :=
-    model.singleton_measurable
 
 /-- The represented arena's terminal set is measurable. -/
 theorem toArena_terminalSet_measurable
@@ -196,14 +183,13 @@ noncomputable def discrete
           @MeasurableSet
             (CompleteHistory G) ⊤
             {history | G.base.isTerminal history.1}
-        exact MeasurableSpace.measurableSet_top
-      singleton_measurable := by
-        intro history
-        change
-          @MeasurableSet
-            (CompleteHistory G) ⊤
-            ({history} : Set (CompleteHistory G))
         exact MeasurableSpace.measurableSet_top }
+
+/-- The discrete model has measurable singletons, independently of the
+general almost-sure legality interface. -/
+instance instMeasurableSingletonClassDiscrete (G : ObservedGame N U) :
+    MeasurableSingletonClass (discrete G).toArena.State where
+  measurableSet_singleton _ := MeasurableSpace.measurableSet_top
 
 /-- The arena underlying the compatibility model is definitionally the
 existing discrete-to-analytic complete-history lift. -/

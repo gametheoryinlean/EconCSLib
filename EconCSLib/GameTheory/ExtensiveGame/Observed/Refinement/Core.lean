@@ -46,8 +46,8 @@ def mapProfile (r : G.InformationRefinement H)
 
 /-- Every fine pure strategy is represented by a lifted coarse strategy.
 
-This is the exact additional deviation-lifting hypothesis needed to turn the
-default one-way equilibrium reflection into two-way transfer. It generally
+This sufficient deviation-lifting hypothesis turns one-way equilibrium
+reflection into two-way transfer with matching roots. It generally
 fails for a genuine information refinement. -/
 def StrategySurjective
     (r : G.InformationRefinement H) : Prop :=
