@@ -50,6 +50,7 @@ def pureStrategy : observed.PureStrategy () :=
 def pureProfile : observed.PureProfile :=
   fun _ => pureStrategy
 
+/-- The sole state is terminal even though its mover names the player. -/
 local instance (s : observed.base.State) : Decidable (observed.base.isTerminal s) :=
   isTrue ⟨fun action => nomatch action⟩
 
