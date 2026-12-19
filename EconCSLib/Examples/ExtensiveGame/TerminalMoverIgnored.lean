@@ -6,7 +6,7 @@ Authors: EconCSLib contributors
 module
 
 public import EconCSLib.GameTheory.ExtensiveGame.BehaviorStrategy
-public import EconCSLib.GameTheory.ExtensiveGame.Observed.Controlled
+public import EconCSLib.GameTheory.ExtensiveGame.Observed.Controlled.Infrastructure.WellFormed
 
 /-!
 # Terminal mover labels do not create strategy coordinates
@@ -49,6 +49,15 @@ def pureStrategy : observed.PureStrategy () :=
 /-- The corresponding one-player profile exists as well. -/
 def pureProfile : observed.PureProfile :=
   fun _ => pureStrategy
+
+local instance (s : observed.base.State) : Decidable (observed.base.isTerminal s) :=
+  isTrue ⟨fun action => nomatch action⟩
+
+-- The normalized presentation drops the stale player label and reuses the profile.
+example : observed.normalizeTerminalMovers.base.mover () = none := rfl
+
+example : observed.normalizeTerminalMovers.PureProfile :=
+  observed.normalizePureProfileEquiv pureProfile
 
 /-- The same dynamics with the historical state-payoff wrapper. -/
 def legacyGame : _root_.ExtensiveGame Unit Unit :=
