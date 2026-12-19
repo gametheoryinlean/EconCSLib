@@ -25,7 +25,8 @@ available from the analytic/restart tier.
 
 @[expose] public section
 
-example := @Arena.pathLaw_eq_historyKernelArena_toMeasurable_pathMeasure
+example := @Arena.pathLaw_eq_historyKernelArena_toMeasurable_pathMeasure_iff
+example := @Arena.pathLaw_eq_of_executable_jointPrefixes
 
 open ExtensiveGame.ObservedGame.MeasurableHistoryModel.BoundedPathUtility in
 example := @isNashAt_iff_isNashAtContinuation_of_compatible

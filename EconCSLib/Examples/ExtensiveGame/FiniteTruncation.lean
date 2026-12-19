@@ -954,7 +954,7 @@ lemma clock_reaches (offset : Fin 3) :
   apply measure_mono_null (show
     {path : ℕ → History | ¬ ∃ time, base.isTerminal (path time).1} ⊆
       {path | ¬ base.isTerminal (path 4).1} from fun _ hp ht => hp ⟨4, ht⟩)
-  erw [measure_unfinished clockPolicy (activeHistory offset) 4]
+  refine (measure_unfinished clockPolicy (activeHistory offset) 4).trans ?_
   have hzero : Arena.unfinishedMass clockPolicy (activeHistory offset) 4 = 0 := by
     fin_cases offset <;> decide +kernel
   rw [hzero]
@@ -969,21 +969,29 @@ theorem approximation_absolute_time :
       (by norm_num) (clock_reaches 0) = (4, 1, 0) := by
   have htwo : leastHorizon clockPolicy (activeHistory 2) 1 (1 / 8)
       (by norm_num) (clock_reaches 2) = 2 := by
-    erw [leastHorizon_eq_iff]
+    refine (leastHorizon_eq_iff clockPolicy (activeHistory 2) 1 (1 / 8)
+      (by norm_num) (clock_reaches 2) 2).mpr ?_
     constructor
     · decide +kernel
     · intro earlier hearlier
       interval_cases earlier <;> decide +kernel
   have hzero : leastHorizon clockPolicy (activeHistory 0) 1 (1 / 8)
       (by norm_num) (clock_reaches 0) = 4 := by
-    erw [leastHorizon_eq_iff]
+    refine (leastHorizon_eq_iff clockPolicy (activeHistory 0) 1 (1 / 8)
+      (by norm_num) (clock_reaches 0) 4).mpr ?_
     constructor
     · decide +kernel
     · intro earlier hearlier
       interval_cases earlier <;> decide +kernel
   constructor
-  · erw [approximate_eq, htwo]; decide +kernel
-  · erw [approximate_eq, hzero]; decide +kernel
+  · refine (approximate_eq clockPolicy (activeHistory 2) payoff 1 (1 / 8)
+      (by norm_num) (clock_reaches 2)).trans ?_
+    rw [htwo]
+    decide +kernel
+  · refine (approximate_eq clockPolicy (activeHistory 0) payoff 1 (1 / 8)
+      (by norm_num) (clock_reaches 0)).trans ?_
+    rw [hzero]
+    decide +kernel
 
 /-- Zero tolerance keeps the old API: an active geometric process misses
 every finite budget, while an already terminal history succeeds at zero. -/
@@ -992,7 +1000,7 @@ theorem zero_tolerance_budget (budget : ℕ) :
     search fairHistoryPolicy (terminalHistory 2) payoff 1 0 1 = some (0, 1, 0) := by
   constructor
   · have h : searchHorizon fairHistoryPolicy (activeHistory 0) 1 0 budget = none := by
-      erw [searchHorizon_eq_none_iff]
+      refine (searchHorizon_eq_none_iff fairHistoryPolicy (activeHistory 0) 1 0 budget).mpr ?_
       intro horizon _
       simp [survival]
     change (searchHorizon fairHistoryPolicy (activeHistory 0) 1 0 budget).map

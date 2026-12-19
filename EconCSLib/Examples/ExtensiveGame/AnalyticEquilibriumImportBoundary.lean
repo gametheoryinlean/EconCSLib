@@ -17,6 +17,10 @@ concrete compilation require separate imports.
 -/
 
 example := @ExtensiveGame.ObservedChanceGame.finiteKuhn_isNash_iff
+open Arena.StochasticHistoryPolicy in
+example := @integral_pathLaw_sub_stoppedExpectedPayoffFrom_le_radius_ae
+open ExtensiveGame.ObservedGame.MeasurableKernelPresentation in
+example := @ProfileAssembly.IsNashAmongIntegrableDeviations
 example := @ExtensiveGame.ObservedGame.MeasurableHistoryModel.PathUtility
 open ExtensiveGame.ObservedGame in
 example := @MeasurableHistoryModel.BoundedPathUtility.IsTailNashOnPresentation

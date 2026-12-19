@@ -156,12 +156,23 @@ continuation behavior separately.
   a lawful system and `IsPureStandardSubgamePerfect` requires a
   `CompleteSubgameSystem`. Total terminal payoffs also need termination
   evidence. Check the root scope of any mixed-to-behavioral realization.
+* For a bounded path utility, `IsTailNashOnPresentation` evaluates the
+  suffix as a new path. `IsSubgamePerfectOn` restores the original prefix
+  with `originalObjectiveAt`. They agree on the same roots when prefix
+  restoration preserves the objective, as shown by
+  `isSubgamePerfectOn_iff_isTailNashOnContinuations`. For unbounded path
+  utilities, `IsNashAmongIntegrableDeviations` compares each player against
+  deviations for which that player's own payoff is integrable.
 * An **absolute continuation** retains the prefix and absolute time. A
   **fresh restart** begins at time zero with an initial event marker.
   Policies can read either difference. The
   [restart transfer](../../EconCSLib/GameTheory/ExtensiveGame/Simulation/Restart/Equilibrium.lean)
   uses `FreshRestartDeviationCompatibleAt` for the profile and every
   admitted unilateral deviation. For SPE check this at each required root.
+  A compiler can emit `FreshRestartDeviationCompatibleOn` once for the
+  selected roots. Rooted action, step and path certificates are alternative
+  ways to prove compatibility. A clock-dependent policy may meet the
+  criterion at the initial history and fail it at a later decision.
 
 ## §4. Example index
 
