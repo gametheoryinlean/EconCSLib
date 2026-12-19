@@ -5,7 +5,8 @@ Authors: EconCSLib contributors
 -/
 module
 
-public import EconCSLib.GameTheory.ExtensiveGame.Interface.Compilation.Discrete
+public import EconCSLib.GameTheory.ExtensiveGame.FOSG.FOSG
+import EconCSLib.GameTheory.ExtensiveGame.Interface.Compilation.Discrete
 
 /-!
 # Discrete compilation import boundary
@@ -13,8 +14,6 @@ public import EconCSLib.GameTheory.ExtensiveGame.Interface.Compilation.Discrete
 The finite reference compilers and `FiniteLaw`-valued FOSG serialization reuse
 discrete equilibrium without importing measurable-kernel execution.
 -/
-
-@[expose] public section
 
 example := @GameTree.Kuhn_exists_occurrencePureSPE
 example := @ExtensiveGame.ObservedChanceGame.finiteKuhn_isNash_iff
@@ -36,7 +35,7 @@ open _root_.ExtensiveGame
 open ExtensiveGame.FOSG.Sequentialization
 
 /-- A terminal one-state FOSG used to execute the synthetic-root policy. -/
-def terminalFOSG : ExtensiveGame.FOSG (Fin 1) Nat where
+@[expose] public def terminalFOSG : ExtensiveGame.FOSG (Fin 1) Nat where
   WorldState := Unit
   PlayerAction := fun _ _ => Empty
   init := FiniteLaw.pure ()

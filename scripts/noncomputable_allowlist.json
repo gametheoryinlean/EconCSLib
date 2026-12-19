@@ -805,7 +805,7 @@
     },
     {
       "declaration": "Examples.ReusableSemantics.controlledMeasureSemantics",
-      "reason": "Mathlib’s real-valued Dirac measure is noncomputable. The constant evaluator places its atom at zero independently of the profile.",
+      "reason": "Mathlib’s Measure.dirac is noncomputable. The constant evaluator places its atom at zero independently of the profile.",
       "bridge_lemmas": [
         "Examples.ReusableSemantics.controlledMeasureSemantics_declaredRoot",
         "Examples.ReusableSemantics.controlledMeasureSemantics_mass_zero"
@@ -813,14 +813,14 @@
     },
     {
       "declaration": "Examples.ReusableSemantics.finiteAndDistinguishedTopSemantics",
-      "reason": "Mathlib’s real-valued Dirac measure is noncomputable. The Boolean action selects the atom at zero or one.",
+      "reason": "Mathlib’s Measure.dirac is noncomputable. The Boolean action selects the atom at zero or one.",
       "bridge_lemmas": [
         "Examples.ReusableSemantics.outcome_mass_one"
       ]
     },
     {
       "declaration": "Examples.ReusableSemantics.observedMeasureSemantics",
-      "reason": "Mathlib’s real-valued Dirac measure is noncomputable. The constant evaluator places its atom at zero independently of the profile.",
+      "reason": "Mathlib’s Measure.dirac is noncomputable. The constant evaluator places its atom at zero independently of the profile.",
       "bridge_lemmas": [
         "Examples.ReusableSemantics.observedMeasureSemantics_payoffIndependent",
         "Examples.ReusableSemantics.observedMeasureSemantics_mass_zero"

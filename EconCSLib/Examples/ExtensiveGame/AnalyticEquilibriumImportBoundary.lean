@@ -19,7 +19,7 @@ concrete compilation require separate imports.
 example := @ExtensiveGame.ObservedChanceGame.finiteKuhn_isNash_iff
 example := @ExtensiveGame.ObservedGame.MeasurableHistoryModel.PathUtility
 open ExtensiveGame.ObservedGame in
-example := @MeasurableHistoryModel.BoundedPathUtility.IsNashOnPresentation
+example := @MeasurableHistoryModel.BoundedPathUtility.IsTailNashOnPresentation
 
 /-! Conditional laws require an explicit positive-mass witness. -/
 
@@ -38,12 +38,12 @@ example {G : ExtensiveGame.ObservedGame Unit ℝ}
     {model : MeasurableHistoryModel G}
     {presentation : MeasurableKernelPresentation G model}
     (profile : presentation.KernelBehavioralProfile)
-    [MeasurableKernelPresentation.KernelBehavioralProfile.ConditionalContinuation profile]
     [StandardBorelSpace (ℕ → model.toArena.PathEvent)]
     [Nonempty (ℕ → model.toArena.PathEvent)]
     (root : CompleteHistory G)
     (hpositive : profile.canonicalContinuationPrefixMass root ≠ 0) :
-    Measure (ℕ → model.toArena.PathEvent) := by
+    Nonempty (Measure (ℕ → model.toArena.PathEvent)) := by
+  refine ⟨?_⟩
   fail_if_success exact profile.conditionalContinuationEventPathMeasure root
   exact profile.conditionalContinuationEventPathMeasure root hpositive
 
@@ -59,6 +59,8 @@ run_cmd do
   for name in [
       `ExtensiveGame.ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile ++
         `IsFreshRestartStateCompatibleAt,
+      `ExtensiveGame.FOSG.Sequentialization.weakSerialization,
+      `StochasticGameTree.toObservedChanceGame,
       `GameTree.Kuhn_exists_occurrencePureSPE] do
     if env.contains name then
       throwError "Unexpected import of {name}"

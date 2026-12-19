@@ -34,8 +34,9 @@ representations; they do not enumerate arbitrary integrable functions.
 
 This layer reuses the complete finite-fuel pure/finite-law equilibrium surface from
 `Interface.Equilibrium.Discrete` and the analytic execution surface from
-`Interface.Execution.Analytic`. This import also defines the fresh-clock
-law `freshRestartStatePathMeasure` and equilibrium predicates such as
+`Interface.Execution.Analytic`. This facade re-exports from
+`Simulation.Continuation.Observed` the fresh-clock law
+`freshRestartStatePathMeasure` and equilibrium predicates such as
 `IsFreshRestartStandardSubgamePerfect`. Import `Interface.Restart` for
 compatibility certificates, factorization, and equilibrium transfer between
 absolute and fresh clocks. Concrete compilation remains a separate import.

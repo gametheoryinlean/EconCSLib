@@ -67,15 +67,7 @@ theorem historyLaw_eq_coordinate (policy : A.StochasticHistoryPolicy start)
     (current : A.HistoryFrom start) (horizon : ℕ) :
     (historyPath(A, start, policy, current)).map (fun path => path horizon) =
       μ[(A.stochasticHistoryLawFrom policy current horizon).atoms] := by
-  obtain ⟨execution⟩ := MeasurableKernelArena.ActionPolicy.PathExecution.nonempty
-    policy.toKernelPolicy.toMeasurable
-    (A.historyKernelArena start).toMeasurable_measurableSet_terminalSet
-  let _ := execution
-  have h := policy.toKernelPolicy.toMeasurable_coordinateMeasure current horizon
-  change MeasurableKernelArena.ActionPolicy.PathExecution.coordinate _ _ _ _ = _ at h
-  erw [MeasurableKernelArena.ActionPolicy.PathExecution.coordinate_eq,
-    MeasurableKernelArena.ActionPolicy.PathExecution.path_eq] at h
-  refine h.trans ?_
+  refine (policy.toKernelPolicy.toMeasurable_coordinateMeasure current horizon).trans ?_
   exact congrArg (fun law : FiniteLaw (A.HistoryFrom start) => μ[law.atoms])
     (Arena.historyKernelArena_stateLawFrom_eq_stochasticHistoryLawFrom policy horizon current)
 

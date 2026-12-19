@@ -236,10 +236,6 @@ private lemma stepKernel_eq (policy : A.StochasticHistoryPolicy start)
     policy.toKernelPolicy.toMeasurable.stepKernel
       (A.historyKernelArena start).toMeasurable_measurableSet_terminalSet current =
         μ[(Arena.absorbingStepLaw policy current).atoms] := by
-  obtain ⟨execution⟩ := MeasurableKernelArena.ActionPolicy.EndpointExecution.nonempty
-    policy.toKernelPolicy.toMeasurable
-    (A.historyKernelArena start).toMeasurable_measurableSet_terminalSet
-  let _ := execution
   have h := policy.toKernelPolicy.toMeasurable_endpointMeasure 1 current
   erw [MeasurableKernelArena.ActionPolicy.endpointMeasure,
     MeasurableKernelArena.ActionPolicy.endpointKernel_one] at h
@@ -252,17 +248,10 @@ omit [(state : A.State) → Decidable (A.IsTerminal state)] in
 Markov step kernels; it is not a caller-supplied probability certificate. -/
 theorem historyPath_probability (policy : A.StochasticHistoryPolicy start)
     (current : A.HistoryFrom start) :
-    IsProbabilityMeasure historyPath(A, start, policy, current) := by
-  obtain ⟨execution⟩ := MeasurableKernelArena.ActionPolicy.PathExecution.nonempty
-    policy.toKernelPolicy.toMeasurable
-    (A.historyKernelArena start).toMeasurable_measurableSet_terminalSet
-  let _ := execution
-  have hp := MeasurableKernelArena.ActionPolicy.pathMeasure_isProbability
+    IsProbabilityMeasure historyPath(A, start, policy, current) :=
+  MeasurableKernelArena.ActionPolicy.pathMeasure_isProbability
     policy.toKernelPolicy.toMeasurable
     (A.historyKernelArena start).toMeasurable_measurableSet_terminalSet current
-  change IsProbabilityMeasure (MeasurableKernelArena.ActionPolicy.PathExecution.path _ _ _) at hp
-  erw [MeasurableKernelArena.ActionPolicy.PathExecution.path_eq] at hp
-  exact hp
 
 omit [(state : A.State) → Decidable (A.IsTerminal state)] in
 /-- On countable discrete complete histories the actual analytic executor

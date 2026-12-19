@@ -6,7 +6,6 @@ Authors: EconCSLib contributors
 module
 
 public import EconCSLib.GameTheory.ExtensiveGame.Interface.Equilibrium.Discrete
-public import EconCSLib.GameTheory.ExtensiveGame.Observed.Semantics
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.MeasureTheory.Measure.Dirac.Basic
 

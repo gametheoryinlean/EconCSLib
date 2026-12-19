@@ -95,7 +95,7 @@ The links show the actual imports.
 | Pure, behavioral or mixed equilibrium | [Equilibrium.Discrete](../../EconCSLib/GameTheory/ExtensiveGame/Interface/Equilibrium/Discrete.lean) | Fix the root, admissible strategies and payoff semantics. |
 | Tree, imperfect-information or simultaneous-move compilation | [Compilation.Discrete](../../EconCSLib/GameTheory/ExtensiveGame/Interface/Compilation/Discrete.lean) | Check the source-specific strategy translation and horizon convention. |
 | Path utility and continuation equilibrium | [Equilibrium.Analytic](../../EconCSLib/GameTheory/ExtensiveGame/Interface/Equilibrium/Analytic.lean) | State the utility and the retained prefix. Supply the representation or integrability evidence the theorem needs. |
-| Resetting the clock | [Restart](../../EconCSLib/GameTheory/ExtensiveGame/Interface/Restart.lean) | Establish compatibility between fresh and retained-prefix execution. |
+| Resetting the clock | [Restart](../../EconCSLib/GameTheory/ExtensiveGame/Interface/Restart.lean) | `Equilibrium.Analytic` already exports the fresh-clock laws and equilibrium predicates. Add `Restart` for compatibility, factorization and equilibrium transfer. |
 
 ## §3. Check a translation
 

@@ -279,7 +279,10 @@ and `Kuhn_exists_standardNE` gives pure standard NE existence. Structural
 subgame-perfect strategies form a subset of the standard ones: a standard
 equilibrium that selects different child **values** at two equal subtrees
 cannot be structural. Different indices selecting equal children can still
-realize one structural strategy.
+realize one structural strategy. With ties, the restriction to structural
+strategies can exclude equilibrium outcomes. At two occurrences of the same
+subtree, the mover may be indifferent between outcomes that give an earlier
+player different payoffs.
 
 ## 5. Zero-sum specialization — Zermelo determinacy
 
