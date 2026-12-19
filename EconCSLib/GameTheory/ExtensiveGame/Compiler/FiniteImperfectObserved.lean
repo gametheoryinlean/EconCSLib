@@ -23,7 +23,10 @@ that decision-information presentation:
 
 * player states carrying `some k` share a player-indexed labeled information
   state;
-* player states carrying `none` receive a singleton information state;
+* player states carrying `none` receive a coordinate per compact state.
+  Two histories that reconverge at one unlabeled state share this coordinate.
+  Perfect recall still requires a separate proof. Use distinct states when
+  the source language distinguishes the two occurrences;
 * every labeled information state uses its declared abstract action type and
   its explicit equivalence to each represented concrete state;
 * the acting player's current observation is this completed decision
@@ -92,7 +95,8 @@ def SingletonDecision (i : N) :=
 
 Raw `some k` labels are shared across all represented nodes.  A player node
 with `info = none` is interpreted as a singleton decision rather than merged
-with every other unlabeled node. -/
+with every other unlabeled node. Singleton refers to the compact state,
+not a history. The compiler retains reconvergence. -/
 def DecisionInfo (i : N) :=
   G.PlayerInfoLabel i ⊕ G.SingletonDecision i
 
@@ -193,7 +197,7 @@ EFG.
 Information-set well-formedness is explicit. Continuation roots are not stored
 here; callers pair the compiled observed game with an external root
 presentation or lawful subgame system. -/
-structure ObservedCompiler where
+structure ObservedCompiler : Prop where
   /-- Local information labels have coherent movers and action types
   and are attached only to player nodes. -/
   infoWellFormed : G.InfoWellFormed
@@ -286,8 +290,8 @@ namespace ObservedChanceCompiler
 variable {G : FiniteImperfectGame N U}
 variable [DecidableEq N]
 
-/-- Build the conservative initial-root chance compiler without changing the
-legacy compact game record. -/
+/-- Bundle a chance law with the compact presentation. The name reflects the
+usual initial-root client. The data do not restrict continuation roots. -/
 def initialRoot
     (hinfo : G.InfoWellFormed)
     (chanceLaw :

@@ -34,8 +34,10 @@ representation. Exact history/payoff naturality supplies the evaluator square;
 root preservation supplies the declared-root map; the generic
 `ContinuationGameForm` theorems then transfer Nash on
 presentation-designated continuations. Information refinements reflect Nash
-on presentation-designated continuations by default and become two-way
-exactly when their strategy lift is surjective. Strict isomorphisms supply
+on presentation-designated continuations by default. Surjectivity of the
+strategy lift suffices for two-way transfer with matching roots. An individual
+game may require less, for example when all deviations have the same payoff.
+Strict isomorphisms supply
 both surjectivities automatically.
 
 ## Public-entry policy
@@ -257,6 +259,38 @@ variable {G H : ObservedGame N U}
 
 /-- An observed information refinement induces one semantic morphism between
 the complete bounded pure continuation families. -/
+def pureContinuationFamilyHomOfMaps
+    [(state : G.base.State) →
+      Decidable (G.base.isTerminal state)]
+    [(state : H.base.State) →
+      Decidable (H.base.isTerminal state)]
+    (r : G.InformationRefinement H)
+    (sourceRoots : G.RootPresentation)
+    (targetRoots : H.RootPresentation)
+    (hroots :
+      r.MapsRootPresentations sourceRoots targetRoots)
+    (hNoChanceG : G.base.NoChanceOnHistories)
+    (hNoChanceH : H.base.NoChanceOnHistories)
+    (fuel : ℕ) :
+    (G.pureContinuationFamilyOnRoots
+      sourceRoots hNoChanceG fuel).Hom
+      (H.pureContinuationFamilyOnRoots
+        targetRoots hNoChanceH fuel) where
+  rootMap :=
+    r.historyIso.stateEquiv
+  strategyMap :=
+    r.mapStrategy
+  outcomeMap :=
+    id
+  map_declaredRoot := hroots
+  map_outcome := by
+    intro current profile
+    exact
+      (r.map_stoppedPayoffFrom
+        profile hNoChanceG hNoChanceH
+        current fuel).symm
+
+/-- Specialize the forward map to exact root correspondence. -/
 def pureContinuationFamilyHom
     [(state : G.base.State) →
       Decidable (G.base.isTerminal state)]
@@ -273,20 +307,9 @@ def pureContinuationFamilyHom
     (G.pureContinuationFamilyOnRoots
       sourceRoots hNoChanceG fuel).Hom
       (H.pureContinuationFamilyOnRoots
-        targetRoots hNoChanceH fuel) where
-  rootMap :=
-    r.historyIso.stateEquiv
-  strategyMap :=
-    r.mapStrategy
-  outcomeMap :=
-    id
-  map_declaredRoot := fun current => (hroots current).mp
-  map_outcome := by
-    intro current profile
-    exact
-      (r.map_stoppedPayoffFrom
-        profile hNoChanceG hNoChanceH
-        current fuel).symm
+        targetRoots hNoChanceH fuel) :=
+  r.pureContinuationFamilyHomOfMaps sourceRoots targetRoots (fun h => (hroots h).mp)
+    hNoChanceG hNoChanceH fuel
 
 /-- A pure refinement morphism preserves a common root-independent utility. -/
 theorem pureContinuationFamilyHom_utilityCompatible
@@ -609,6 +632,39 @@ variable {G H : ObservedChanceGame N U}
 
 /-- A chance-aware information refinement induces one semantic morphism
 between the complete bounded behavioral continuation families. -/
+def behavioralContinuationFamilyHomOfMaps
+    [(state : G.observed.base.State) →
+      Decidable
+        (G.observed.base.isTerminal state)]
+    [(state : H.observed.base.State) →
+      Decidable
+        (H.observed.base.isTerminal state)]
+    (r : G.InformationRefinement H)
+    (sourceRoots : G.observed.RootPresentation)
+    (targetRoots : H.observed.RootPresentation)
+    (hroots :
+      r.observedRefinement.MapsRootPresentations
+        sourceRoots targetRoots)
+    (fuel : ℕ) :
+    (G.behavioralContinuationFamilyOnRoots
+      sourceRoots fuel).Hom
+      (H.behavioralContinuationFamilyOnRoots
+        targetRoots fuel) where
+  rootMap :=
+    r.observedRefinement.historyIso.stateEquiv
+  strategyMap :=
+    r.observedRefinement.mapBehavioralStrategy
+  outcomeMap :=
+    id
+  map_declaredRoot :=
+    hroots
+  map_outcome := by
+    intro current profile
+    exact
+      (r.map_behavioralStoppedPayoffLawFrom
+        profile current fuel).symm
+
+/-- Specialize the forward map to exact root correspondence. -/
 def behavioralContinuationFamilyHom
     [(state : G.observed.base.State) →
       Decidable
@@ -626,20 +682,9 @@ def behavioralContinuationFamilyHom
     (G.behavioralContinuationFamilyOnRoots
       sourceRoots fuel).Hom
       (H.behavioralContinuationFamilyOnRoots
-        targetRoots fuel) where
-  rootMap :=
-    r.observedRefinement.historyIso.stateEquiv
-  strategyMap :=
-    r.observedRefinement.mapBehavioralStrategy
-  outcomeMap :=
-    id
-  map_declaredRoot :=
-    fun current => (hroots current).mp
-  map_outcome := by
-    intro current profile
-    exact
-      (r.map_behavioralStoppedPayoffLawFrom
-        profile current fuel).symm
+        targetRoots fuel) :=
+  r.behavioralContinuationFamilyHomOfMaps sourceRoots targetRoots (fun h => (hroots h).mp)
+    fuel
 
 /-- A behavioral refinement morphism preserves a common root-independent
 functional on payoff laws. -/
