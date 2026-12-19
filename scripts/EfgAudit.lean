@@ -37,6 +37,26 @@ def checkBoundary (root : Name) (forbidden : List Name) (required : List Name :=
   for m in required do
     unless visited.contains m do throwError "{root} no longer imports {m}"
 
+/-- The finite execution facade keeps relation, objective and real simplex
+interfaces behind their own imports, including indirect dependencies. -/
+def checkFiniteExecutionBoundary : CommandElabM Unit :=
+  checkBoundary `EconCSLib.GameTheory.ExtensiveGame.Interface.Execution.Finite
+    [`EconCSLib.GameTheory.ExtensiveGame.Execution.InfiniteTrajectory,
+     `EconCSLib.GameTheory.ExtensiveGame.Execution.Objective,
+     `EconCSLib.GameTheory.ExtensiveGame.BehaviorStrategy,
+     `EconCSLib.GameTheory.ExtensiveGame.Relations,
+     `EconCSLib.GameTheory.ExtensiveGame.Simulation,
+     `EconCSLib.Examples, `EconCSLib.OpenProblem]
+
+/-- Select every chain module imported in the isolated chain environment.
+The fixed implementation witnesses are a minimum, not the replay boundary. -/
+def finiteChainModules (env : Environment) : List Name :=
+  env.header.moduleNames.toList.filter fun name =>
+    (`EconCSLib.Math.Probability.FiniteMarkovChain).isPrefixOf name ||
+      [`EconCSLib.Examples.FiniteMarkovChain,
+       `EconCSLib.Examples.ExtensiveGame.FiniteMarkovChain,
+       `EconCSLib.Examples.ExtensiveGame.FiniteMarkovChainSemantics].contains name
+
 /-- The constructor-index helper must be wired to its safe definition.
 A partial definition with an opaque wrapper does not qualify. -/
 private def compilerHelper (env : Environment) (name : Name) : Bool := Id.run do
@@ -55,6 +75,12 @@ def checkDeclaration (owner : Name) (info : ConstantInfo) : CommandElabM Unit :=
   let env ← getEnv
   if (`EconCSLib.Math.Probability.FiniteLaw).isPrefixOf owner && isNoncomputable env info.name then
     throwError "Noncomputable finite-law declaration: {info.name}"
+  -- Kernel replay alone does not check a compiler substitution. Lean generates
+  -- one such mapping for each constructor index, to its own unsafe helper.
+  if let some impl := Compiler.getImplementedBy? env info.name then
+    unless impl == info.name.str "_impl" && (env.find? impl).any (·.isUnsafe) &&
+        compilerHelper env impl do
+      throwError "Unreviewed implemented_by mapping: {info.name} uses {impl}"
   if (info.isUnsafe || info.isPartial) && !compilerHelper env info.name then
     throwError "Unsafe or partial declaration: {info.name}"
   for ax in ← collectAxioms info.name do
