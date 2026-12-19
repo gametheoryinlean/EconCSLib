@@ -33,8 +33,11 @@ Python 3.11 or later. This is the same check used by CI.
   Blank lines count outside block comments. Each content file may contain up
   to 10,000 nonblank lines of code, excluding comments.
 - The [declaration audit](../../scripts/ci/DeclarationAudit.lean) imports the
-  compiled modules with private declarations visible. It checks direct uses
-  of forbidden option APIs and each safe declaration's transitive axioms.
+  compiled modules with private declarations visible. It rejects direct
+  imports resolving to `Mathlib` and checks each module's own declarations
+  against the merged environment before consulting the axiom cache. It then
+  checks direct uses of forbidden option APIs and each safe declaration's
+  transitive axioms.
   Allowed axioms are `propext`, `Classical.choice` and `Quot.sound`. Only the
   checked open-answer theorems can directly use `sorryAx`. A theorem relying
   on such a result inherits the axiom and fails the audit. The source checker
@@ -52,7 +55,11 @@ memory plus swap. The monitor samples once per second and requests a stop
 of the largest compiler if available memory plus free swap falls below 1.5 GiB.
 
 The monitor uses Linux process handles and `/proc`. The ordinary local checks
-work on macOS too. CI reuses a timing only when its recorded output digest
+work on macOS too. Before building, CI prunes cached library outputs whose
+sources have disappeared. This prevents downstream clients from importing
+deleted modules through an old `.olean` file.
+
+CI reuses a timing only when its recorded output digest
 matches the compiled artifacts. A new file also needs a record of the memory
 cap. CI forces a rebuild when these records are missing or stale.
 
