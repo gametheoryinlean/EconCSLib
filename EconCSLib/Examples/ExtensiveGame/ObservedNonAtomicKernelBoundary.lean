@@ -57,6 +57,9 @@ abbrev HistoryAction :=
 noncomputable abbrev AnalyticArena :=
   ObservedChanceMeasurableUncountableBoundary.AnalyticArena
 
+local instance : MeasurableSingletonClass AnalyticArena.State where
+  measurableSet_singleton := ObservedChanceMeasurableUncountableBoundary.singleton_measurable
+
 /-- Use the Borel structure transported along the history code. -/
 local instance : MeasurableSpace History :=
   ObservedChanceMeasurableUncountableBoundary.historyMeasurable
@@ -470,8 +473,7 @@ noncomputable def chanceHistoryModel :
         erw [Kernel.deterministic_apply]
       terminalSet_measurable :=
         ObservedChanceMeasurableUncountableBoundary.terminalSet_measurable
-      singleton_measurable :=
-        ObservedChanceMeasurableUncountableBoundary.singleton_measurable }
+    }
 
 /-- Fixed non-atomic chance presentation.  The same unit-interval realized
 kernel is now structural chance data rather than a player's strategic law. -/
