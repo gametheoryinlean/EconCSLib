@@ -40,4 +40,8 @@ example : compiled fairCoinGame 0 = 0 ∧ compiled fairCoinGame 1 = 1 / 2 ∧
     expectedPayoffAtFuel 2 (headPolicy : Policy (Fin 2) ℚ) fairCoinGame 0 = 1 / 2 := by
   decide +kernel
 
+example (tree : StochasticGameTree (Fin 2) ℚ)
+    (s : (toObservedChanceGame tree).observed.base.State) :
+    Decidable ((toObservedChanceGame tree).observed.base.isTerminal s) := inferInstance
+
 end Examples.StochasticCompiler
