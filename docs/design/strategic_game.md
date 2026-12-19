@@ -67,7 +67,7 @@ authoritative.
 
 ## 1. Core model
 
-File: [`Basic.lean`](../../../EconCSLib/GameTheory/StrategicGame/Basic.lean)
+File: [`Basic.lean`](../../EconCSLib/GameTheory/StrategicGame/Basic.lean)
 
 One data structure and the three pieces of vocabulary that travel with it:
 profiles, unilateral deviation, and welfare.
@@ -159,12 +159,12 @@ operation that requires it.
 
 ## 2. Pure-strategy solution concepts
 
-Files: [`BestResponse.lean`](../../../EconCSLib/GameTheory/StrategicGame/BestResponse.lean),
-[`Dominance.lean`](../../../EconCSLib/GameTheory/StrategicGame/Dominance.lean),
-[`NashEquilibrium.lean`](../../../EconCSLib/GameTheory/StrategicGame/NashEquilibrium.lean),
-[`IESDS.lean`](../../../EconCSLib/GameTheory/StrategicGame/IESDS.lean),
-[`PotentialGame.lean`](../../../EconCSLib/GameTheory/StrategicGame/PotentialGame.lean),
-[`CorrelatedEq.lean`](../../../EconCSLib/GameTheory/StrategicGame/CorrelatedEq.lean)
+Files: [`BestResponse.lean`](../../EconCSLib/GameTheory/StrategicGame/BestResponse.lean),
+[`Dominance.lean`](../../EconCSLib/GameTheory/StrategicGame/Dominance.lean),
+[`NashEquilibrium.lean`](../../EconCSLib/GameTheory/StrategicGame/NashEquilibrium.lean),
+[`IESDS.lean`](../../EconCSLib/GameTheory/StrategicGame/IESDS.lean),
+[`PotentialGame.lean`](../../EconCSLib/GameTheory/StrategicGame/PotentialGame.lean),
+[`CorrelatedEq.lean`](../../EconCSLib/GameTheory/StrategicGame/CorrelatedEq.lean)
 
 Every concept here is a **predicate on `G.Profile`** (or on a single strategy).
 None require finiteness or computability — only an order on `U`. This is the

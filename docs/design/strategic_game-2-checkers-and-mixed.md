@@ -10,8 +10,8 @@ the zero-sum / evolutionary tracks see
 
 ## 3. Decidable checkers
 
-Files: [`Checker.lean`](../../../EconCSLib/GameTheory/StrategicGame/Checker.lean),
-[`ZeroSum/Basic.lean`](../../../EconCSLib/GameTheory/StrategicGame/ZeroSum/Basic.lean)
+Files: [`Checker.lean`](../../EconCSLib/GameTheory/StrategicGame/Checker.lean),
+[`ZeroSum/Basic.lean`](../../EconCSLib/GameTheory/StrategicGame/ZeroSum/Basic.lean)
 
 §2 defined every solution concept as a `Prop`, with no finiteness and no
 computation. This section is the *second layer*: turning those propositions into
@@ -104,7 +104,7 @@ use `decide +kernel` to check concrete claims. `TicTacToe.lean` uses
 
 ## 4. Mixed strategies
 
-File: [`MixedStrategy.lean`](../../../EconCSLib/GameTheory/StrategicGame/MixedStrategy.lean)
+File: [`MixedStrategy.lean`](../../EconCSLib/GameTheory/StrategicGame/MixedStrategy.lean)
 
 The pure layer (§1–§2) only ever compared payoffs with `≤`. The mixed layer is
 the first place arithmetic enters in earnest: a mixed strategy is a *probability

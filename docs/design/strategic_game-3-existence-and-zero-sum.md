@@ -10,7 +10,7 @@ for the decidable checkers and mixed-strategy layer see
 
 ## 5. Nash existence (the ℝ / Brouwer route)
 
-File: [`Nash.lean`](../../../EconCSLib/GameTheory/StrategicGame/Nash.lean)
+File: [`Nash.lean`](../../EconCSLib/GameTheory/StrategicGame/Nash.lean)
 
 This is the one place in the strategic-game module that *commits to `ℝ`*.
 Everything else is polymorphic; existence of a mixed Nash equilibrium needs a
@@ -116,7 +116,7 @@ Two things to note about the existence theorem:
    total.
 
 `Brouwer_Product` lives in the `Math/` layer
-([`Math/FixedPoint/BrouwerProduct`](../../../EconCSLib/Math/FixedPoint/BrouwerProduct.lean)),
+([`Math/FixedPoint/BrouwerProduct`](../../EconCSLib/Math/FixedPoint/BrouwerProduct.lean)),
 not here. That is the layering rule (`design.md` §2) at work: the fixed-point
 theorem is *reusable mathematics*, so it belongs in `Math/`; this file is the
 *domain application* that wires a game's best-response map into it. The
@@ -126,8 +126,8 @@ strategic-game module imports `Math`, never the reverse.
 
 ## 6. Zero-sum and evolutionary tracks
 
-Files: [`ZeroSum/`](../../../EconCSLib/GameTheory/StrategicGame/ZeroSum/),
-[`ESS.lean`](../../../EconCSLib/GameTheory/StrategicGame/ESS.lean)
+Files: [`ZeroSum/`](../../EconCSLib/GameTheory/StrategicGame/ZeroSum/),
+[`ESS.lean`](../../EconCSLib/GameTheory/StrategicGame/ESS.lean)
 
 The two "specialization" tracks: zero-sum games (where the general-game machinery
 collapses into the cleaner minimax/value theory) and evolutionary games (a
@@ -137,7 +137,7 @@ own knowledge node. The goal here is the map, not every signature.
 
 ### Zero-sum predicates on a two-player game
 
-File: [`ZeroSum/Basic.lean`](../../../EconCSLib/GameTheory/StrategicGame/ZeroSum/Basic.lean)
+File: [`ZeroSum/Basic.lean`](../../EconCSLib/GameTheory/StrategicGame/ZeroSum/Basic.lean)
 
 ```lean
 def IsZeroSum [Add U] [Zero U] (G : StrategicGame (Fin 2) U) : Prop
@@ -159,7 +159,7 @@ and only the *value/interchangeability theorems* (`nash_payoff_eq`,
 
 ### Matrix games: the value-theory core
 
-File: [`ZeroSum/MatrixGame.lean`](../../../EconCSLib/GameTheory/StrategicGame/ZeroSum/MatrixGame.lean)
+File: [`ZeroSum/MatrixGame.lean`](../../EconCSLib/GameTheory/StrategicGame/ZeroSum/MatrixGame.lean)
 
 ```lean
 structure MatrixGame (I J : Type*) (𝕜 : Type := ℚ) where
@@ -232,13 +232,12 @@ corollary of the ℝ Loomis theorem (`Loomis.minmax_from_general`), keeping
 
 | File | What it adds |
 |------|-------------|
-| [`MatrixGameNash.lean`](../../../EconCSLib/GameTheory/StrategicGame/ZeroSum/MatrixGameNash.lean) | `IsSaddlePoint`, `isMixedNashEq_iff_isSaddlePoint`, optimal row/column strategy sets, ε-optimality, support complementarity, `value_eq_maximin`/`value_eq_minimax`. |
-| [`OptimalStrategySetPolytope.lean`](../../../EconCSLib/GameTheory/StrategicGame/ZeroSum/OptimalStrategySetPolytope.lean) | The optimal-strategy sets are convex, closed, compact, nonempty, and polytopes. |
-| [`Antisymmetric.lean`](../../../EconCSLib/GameTheory/StrategicGame/ZeroSum/Antisymmetric.lean) | `IsAntisymmetric B` (`B i j = -B j i`); symmetric games have value 0 and a symmetric optimal strategy. |
-| [`StochasticMatrix.lean`](../../../EconCSLib/GameTheory/StrategicGame/ZeroSum/StochasticMatrix.lean) | `IsStochasticMatrix`; existence of an invariant distribution. |
-| [`StrongComplementarity.lean`](../../../EconCSLib/GameTheory/StrategicGame/ZeroSum/StrongComplementarity.lean) | existence of a strongly complementary optimal pair. |
-| [`Learning/`](../../../EconCSLib/GameTheory/StrategicGame/ZeroSum/Learning/) | `IsFictitiousPlay`, Robinson's `AdmissibleSequence` + convergence (Cesàro/continuity/convergence), the learning-dynamics track. |
-| [`Approachability/`](../../../EconCSLib/GameTheory/StrategicGame/ZeroSum/Approachability/) | Blackwell approachability. |
+| [`MatrixGameNash.lean`](../../EconCSLib/GameTheory/StrategicGame/ZeroSum/MatrixGameNash.lean) | `IsSaddlePoint`, `isMixedNashEq_iff_isSaddlePoint`, optimal row/column strategy sets, ε-optimality, support complementarity, `value_eq_maximin`/`value_eq_minimax`. |
+| [`OptimalStrategySetPolytope.lean`](../../EconCSLib/GameTheory/StrategicGame/ZeroSum/OptimalStrategySetPolytope.lean) | The optimal-strategy sets are convex, closed, compact, nonempty, and polytopes. |
+| [`Antisymmetric.lean`](../../EconCSLib/GameTheory/StrategicGame/ZeroSum/Antisymmetric.lean) | `IsAntisymmetric B` (`B i j = -B j i`); symmetric games have value 0 and a symmetric optimal strategy. |
+| [`StochasticMatrix.lean`](../../EconCSLib/GameTheory/StrategicGame/ZeroSum/StochasticMatrix.lean) | `IsStochasticMatrix`; existence of an invariant distribution. |
+| [`StrongComplementarity.lean`](../../EconCSLib/GameTheory/StrategicGame/ZeroSum/StrongComplementarity.lean) | existence of a strongly complementary optimal pair. |
+| [`Learning/`](../../EconCSLib/GameTheory/StrategicGame/ZeroSum/Learning/) | `IsFictitiousPlay`, Robinson's `AdmissibleSequence` + convergence (Cesàro/continuity/convergence), the learning-dynamics track. |
 
 Most of these rest on the `Math/` layer (minimax via Loomis / symmetrisation, LP duality,
 Farkas) rather than re-deriving anything — the layering rule again: reusable
@@ -246,7 +245,7 @@ mathematics in `Math/`, game-specific wiring here.
 
 ### Evolutionary stability
 
-File: [`ESS.lean`](../../../EconCSLib/GameTheory/StrategicGame/ESS.lean)
+File: [`ESS.lean`](../../EconCSLib/GameTheory/StrategicGame/ESS.lean)
 
 ```lean
 def IsESS {S : Type*} (u : S → S → ℝ) (s : S) : Prop :=
