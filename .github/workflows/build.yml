@@ -35,22 +35,32 @@ jobs:
           path: |
             ~/.elan
             .lake
-          key: ${{ runner.os }}-lake-${{ hashFiles('lean-toolchain', 'lakefile.toml') }}
+          key: ${{ runner.os }}-lake-${{ hashFiles('lean-toolchain', 'lakefile.toml', 'lake-manifest.json', 'scripts/ci/EconCSLibLinters.lean') }}-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-lake-${{ hashFiles('lean-toolchain', 'lakefile.toml', 'lake-manifest.json', 'scripts/ci/EconCSLibLinters.lean') }}-
 
       - name: Fetch Mathlib cache
         run: lake exe cache get
 
-      - name: Build
-        run: lake build
-
-      - name: Build examples
-        run: lake build EconCSLib.Examples
-
-      - name: Check Lean module migration clients
+      - name: Build and audit all modules under Lean time and memory limits
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BASE: ${{ github.event.before }}
         run: |
-          lake build EconCSLib.Examples.Online.SingleItemAuction \
-            EconCSLib.GameTheory.ExtensiveGame.BehaviorStrategy \
-            EconCSLib.OpenProblem.New.Complexity.WordRAM.Search EconCSLib.OpenProblem.Util.Answer
+          set -euo pipefail
+          base="${PR_BASE:-${PUSH_BASE:-}}"
+          if [[ -z "$base" || "$base" == 0000000000000000000000000000000000000000 ]]; then
+            base="$(git rev-parse HEAD^)"
+          fi
+          log="$RUNNER_TEMP/econcslib-build.log"
+          python3 scripts/build_time_limits.py prepare --base "$base"
+          python3 -u scripts/build_time_limits.py watch --base "$base" -- \
+            python3 -u scripts/check_mathlib_warnings.py 2>&1 | tee "$log"
+          python3 scripts/build_time_limits.py check --base "$base" --log "$log"
+
+      - name: Check Lean quality tools and downstream clients
+        run: |
+          python3 -m unittest tests/test_check_mathlib_warnings.py tests/test_build_time_limits.py
           lake env lean -DwarningAsError=true tests/StyleApiClients.lean
           lake env lean -DwarningAsError=true tests/StyleApiNames.lean
           lake env lean -DwarningAsError=true tests/OpenAnswerClients.lean

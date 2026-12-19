@@ -1,6 +1,60 @@
 # Lean style and API migration for v4.36
 
-All library files use the Lean module system.
+EconCSLib uses the compiler settings in [Lean Pool's Lake file](https://github.com/LeanPool/lean-pool/blob/8f8cc46fdf762fa4321869ca57151730d2d49e58/lakefile.toml)
+and follows its [code quality guidance](https://github.com/LeanPool/lean-pool/blob/8f8cc46fdf762fa4321869ca57151730d2d49e58/.github/CODE_QUALITY.md)
+for compiler warnings, source options, and the Mathlib and Batteries style checks.
+The package keeps its own public imports, open-problem policy, and governance audits.
+
+## Local checks
+
+Run `python3 scripts/check_mathlib_warnings.py` from the repository root with
+Python 3.11 or later. This is the same check used by CI.
+
+- All modules use the Lean module system, strict auto-implicit handling, the
+  Mathlib standard linter set, and a pending synthesis depth of three.
+- The stable library and examples treat Lean warnings as errors. All modules,
+  including every opt-in file, are checked for unexpected diagnostics on
+  fresh and cached builds. Only the exact open-problem warning about a
+  declaration using `sorry` is permitted, at the position of each typed open
+  answer. The diagnostic check rejects missing and extra warning locations.
+  The placeholder audit checks
+  [the allowed source form](open-problem-verification.md) separately.
+- Keep options in [lakefile.toml](../../lakefile.toml). The source check
+  rejects `set_option`, including local uses, `nolint`, option overrides,
+  broad `import Mathlib`, diagnostic commands, and `native_decide`. Use
+  targeted imports and kernel-checked proofs such as `decide +kernel`.
+- Mathlib's `lint-style` checks text and module names. Batteries' `runLinter`
+  checks declarations in a temporary module importing the entire tree.
+  Neither check uses any linter exceptions. The temporary module is removed
+  after the check and never enters the stable import surface.
+- The [compiler plugin](../../scripts/ci/EconCSLibLinters.lean) checks proofs
+  in declarations, instances and examples compiled by Lake. The limit is 200
+  lines from the first proof token to the last. Comment-only lines are free.
+  Blank lines count outside block comments. Each content file may contain up
+  to 10,000 nonblank lines of code, excluding comments.
+- The [declaration audit](../../scripts/ci/DeclarationAudit.lean) imports the
+  compiled modules with private declarations visible. It checks direct uses
+  of forbidden option APIs and each safe declaration's transitive axioms.
+  Allowed axioms are `propext`, `Classical.choice` and `Quot.sound`. Only the
+  checked open-answer theorems can directly use `sorryAx`. A theorem relying
+  on such a result inherits the axiom and fails the audit. The source checker
+  rejects `axiom`, `unsafe`, `partial`, `opaque` and `extern` declarations.
+  Even the [answer extractor](../../EconCSLib/OpenProblem/Util/Answer.lean)
+  uses structural recursion and Lean's standard information-tree visitor.
+
+### Build limits on Linux CI
+
+The [workflow](../../.github/workflows/build.yml) runs the same check under
+[the build monitor](../../scripts/build_time_limits.py) before any library
+build. Each changed file has a 600-second budget. A Lean process exceeding
+3,600 seconds is stopped. New files have a 3 GiB limit for anonymous resident
+memory plus swap. The monitor samples once per second and requests a stop
+of the largest compiler if available memory plus free swap falls below 1.5 GiB.
+
+The monitor uses Linux process handles and `/proc`. The ordinary local checks
+work on macOS too. CI reuses a timing only when its recorded output digest
+matches the compiled artifacts. A new file also needs a record of the memory
+cap. CI forces a rebuild when these records are missing or stale.
 
 ## Updating downstream code
 

@@ -22,3 +22,16 @@ copyright header inside the source file.
 
    Original copyright (c) 2025 Sorrachai Yingchareonthawornhcai.
    Original authors: Sorrachai Yingchareonthawornhcai, Eric Wieser.
+
+2. LeanPool/lean-pool
+   https://github.com/LeanPool/lean-pool
+
+   The following tooling is adapted from revision
+   8f8cc46fdf762fa4321869ca57151730d2d49e58, under Apache 2.0.
+
+   scripts/ci/EconCSLibLinters.lean adapts scripts/ci/LeanPoolLinters.lean.
+   Original copyright (c) 2026 David Loeffler.
+
+   scripts/build_time_limits.py adapts python/lean_pool/build_time_limits.py.
+   scripts/ci/DeclarationAudit.lean uses the private import and axiom-cache
+   initialization technique from python/lean_pool/quality.py.

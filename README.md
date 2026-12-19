@@ -126,6 +126,7 @@ Before opening a pull request, run:
 ```bash
 lake build
 lake build EconCSLib.Examples
+python3 scripts/check_mathlib_warnings.py
 python3 scripts/check_lean_placeholders.py EconCSLib EconCSLib.lean
 git diff --check
 ```
