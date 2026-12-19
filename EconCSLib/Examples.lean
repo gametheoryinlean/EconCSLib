@@ -47,6 +47,7 @@ public import EconCSLib.Examples.ExtensiveGame.SubgameImportBoundary
 public import EconCSLib.Examples.ExtensiveGame.TerminalMoverIgnored
 public import EconCSLib.Examples.ExtensiveGame.TerminalStoppedExecution
 public import EconCSLib.Examples.ExtensiveGame.TwoStepImperfectNoWinner
+public import EconCSLib.Examples.ExtensiveGame.WinningChoice
 public import EconCSLib.Examples.ExtensiveGame.WinningImportBoundary
 public import EconCSLib.Examples.ExtensiveGame.WinningSemantics
 public import EconCSLib.Examples.FiniteLaw

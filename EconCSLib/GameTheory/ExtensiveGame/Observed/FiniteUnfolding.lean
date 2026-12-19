@@ -40,7 +40,8 @@ concept assumptions.
 * `Arena.HistoryOfLengthFrom`.
 * `Arena.BoundedHistoryFrom`.
 * `Arena.boundedUnfolding`.
-* `ObservedGame.FiniteEFGHypotheses.toFiniteHistoryGame`.
+* `ControlledObservedGame.FiniteEFGHypotheses.toFiniteHistoryGame` for the payoff-free carrier.
+* `ObservedGame.FiniteEFGHypotheses.toFiniteHistoryGame` for state payoffs.
 
 ## Main results
 
@@ -50,6 +51,11 @@ concept assumptions.
 * the finite unfolding has finite states and finite actions;
 * transitions, movers, payoffs, observations, information, and structural
   length are preserved through the original-history projection.
+
+The controlled unfolding transports bounded behavioral history laws through
+`mapBehavioralHistoryLaw`. A winning-strategy or equilibrium transfer also
+needs a compatible objective and the appropriate strategy and deviation
+correspondence. The bounded law theorem alone supplies neither conclusion.
 -/
 
 @[expose] public section
@@ -550,6 +556,17 @@ def toFiniteHistoryGame :
     ⟨Arena.HistoryFrom.nil G.base.toArena G.base.init,
       Nat.zero_le h.lengthBound⟩
     (fun history => G.base.mover history.1.1)
+
+/-- Enumerate the controlled unfolding by the original bounded histories. -/
+instance finiteState (h : G.FiniteEFGHypotheses) :
+    Fintype h.toFiniteHistoryGame.State :=
+  Arena.finiteBoundedHistoryFrom h.finiteAction h.lengthBound
+
+/-- Keep the original action enumeration at each controlled occurrence. -/
+instance finiteUnfoldingAction (h : G.FiniteEFGHypotheses)
+    (state : h.toFiniteHistoryGame.State) :
+    Fintype (h.toFiniteHistoryGame.Action state) :=
+  h.finiteAction state.1
 
 /-- Original complete history represented by a payoff-free unfolding state. -/
 def originalHistory

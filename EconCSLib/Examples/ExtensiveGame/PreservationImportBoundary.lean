@@ -15,6 +15,7 @@ strength without placing measure-valued law vocabulary in the discrete
 relations facade.
 -/
 
+example := @ExtensiveGame.ControlledObservedGame.CompletePathLawSemantics
 example := @ExtensiveGame.Preservation.StructuralHom
 example := @ExtensiveGame.Preservation.StrictIso
 example := @ExtensiveGame.Preservation.InformationRefinement
