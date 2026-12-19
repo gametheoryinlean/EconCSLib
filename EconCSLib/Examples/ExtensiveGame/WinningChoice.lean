@@ -7,14 +7,17 @@ module
 public import EconCSLib.GameTheory.ExtensiveGame.Winning.Chance
 public import EconCSLib.GameTheory.ExtensiveGame.Winning.Determinacy
 public import EconCSLib.GameTheory.ExtensiveGame.Winning.Topology
+public import EconCSLib.Math.Probability.FiniteLaw.Measure
 
 /-!
 # A single decision with two possible winners
 
 Player zero chooses a bit. The first listed action loses and the second wins.
 We compute the backward winner using explicit data and check finite determinacy
-separately. Both objectives are clopen. Concentrating a probability law on the
-losing move gives player one an almost-sure win but no pathwise winning strategy.
+separately. Both objectives are clopen. In the tied variant both moves win,
+so backward induction keeps the first listed choice. Executing the policy
+that chooses false gives player one a measurable almost-sure win even though
+player one cannot force a pathwise win.
 -/
 
 @[expose] public section
@@ -225,11 +228,107 @@ local instance : MeasurableSpace board.History := ⊤
 /-- A singleton history is measurable in the discrete space. -/
 local instance : MeasurableSingletonClass board.History := by infer_instance
 
-/-- The point mass on the losing play makes player one win almost surely. -/
+open scoped FiniteLaw.MeasureNotation
+
+/-- A terminal bit has no available action. -/
+local instance terminalDecidable (s : board.State) : Decidable (board.toArena.IsTerminal s) :=
+  match s with
+  | none => isFalse fun h => h.false false
+  | some _ => isTrue ⟨Empty.elim⟩
+
+/-- Player zero takes the losing action at the only decision. -/
+def losePolicy : board.toArena.StochasticHistoryPolicy board.init
+  | ⟨none, _⟩, _ => FiniteLaw.pure false
+  | ⟨some _, _⟩, h => (h ⟨Empty.elim⟩).elim
+
+/-- Execute the policy for one step, then replay the terminal history. -/
+def lossLaw : FiniteLaw (ℕ → board.History) :=
+  Arena.FiniteCompletePath.law losePolicy root 1
+
+private theorem one_step :
+    board.toArena.stochasticHistoryLawFrom losePolicy root 1 =
+      FiniteLaw.pure ⟨some false, root.2.snoc false⟩ := by
+  rw [Arena.stochasticHistoryLawFrom_succ_of_not_terminal losePolicy root 0
+    (fun h => h.false false)]
+  simp only [root, Arena.HistoryFrom.nil, losePolicy, FiniteLaw.pure_bind,
+    Arena.stochasticHistoryLawFrom_zero]
+
+private theorem terminated (final : board.History)
+    (pos : (board.toArena.stochasticHistoryLawFrom losePolicy root 1).HasPositiveAtom final) :
+    board.toArena.IsTerminal final.1 := by
+  rw [one_step, FiniteLaw.hasPositiveAtom_pure_iff] at pos
+  rw [pos]
+  exact ⟨Empty.elim⟩
+
+private theorem lossLaw_eq : lossLaw = FiniteLaw.pure loss.historyAt := by
+  rw [lossLaw, Arena.FiniteCompletePath.law, one_step, FiniteLaw.pure_map]
+  congr 1
+  funext n
+  cases n <;> rfl
+
+private theorem loss_event : wins.winningPathEvent 1 = {loss.historyAt} := by
+  ext path
+  constructor
+  · rintro ⟨legal, hw⟩
+    have first := legal.2 0
+    rw [legal.1] at first
+    rcases first with hs | ⟨bit, hbit⟩
+    · exact (hs.1.false false).elim
+    change (if (path 1).1 = some true then (0 : Fin 2) else 1) = 1 at hw
+    rw [hbit] at hw
+    cases bit with
+    | true => exact (zero_ne_one hw).elim
+    | false =>
+      let play := Arena.CompletePlayFromHistory.ofPath path legal
+      have h : play.historyAt 1 = ⟨some false, root.2.snoc false⟩ := hbit
+      have ht : board.isTerminal (play.historyAt 1).1 := by rw [h]; exact ⟨Empty.elim⟩
+      have replay : terminalReplay game (play.historyAt 1) ht = play :=
+        play.prependHistory_stutter_eq_of_terminal 1 ht
+      simp only [h] at replay
+      exact congrArg Arena.CompletePlayFromHistory.historyAt replay.symm
+  · rintro rfl
+    exact ⟨loss.isCompletePlayPathFrom, rfl⟩
+
+/-- The executed policy supplies both the required marginals and almost-sure
+legal transitions. Its unique legal path makes player one win. -/
+theorem lossLaw_winning :
+    wins.MeasurableAlmostSureWinningUnder ⟨μ[lossLaw.atoms], lossLaw.measure_isProbability⟩ 1 := by
+  refine ⟨?_, ?_⟩
+  · unfold Arena.WinningConditionFrom.IsMeasurableWinningPathEvent
+    rw [loss_event]
+    exact measurableSet_singleton _
+  have marginal (n : ℕ) :
+      μ[lossLaw.atoms].map (fun path => path n) =
+        μ[(Arena.pathMarginal losePolicy root n).atoms] := by
+    rw [FiniteLaw.measure_map _ _ (measurable_pi_apply n)]
+    exact FiniteLaw.measure_eq_of_equivalent
+      (Arena.FiniteCompletePath.law_marginal losePolicy root 1 terminated n)
+  have transition : ∀ᵐ path ∂μ[lossLaw.atoms],
+      ∀ n, Arena.IsLegalAbsorbingTransition losePolicy (path n) (path (n + 1)) := by
+    rw [lossLaw_eq, FiniteLaw.measure_pure, ae_dirac_eq]
+    apply Arena.FiniteCompletePath.law_legalTransition losePolicy root 1 terminated
+    change lossLaw.HasPositiveAtom loss.historyAt
+    rw [lossLaw_eq, FiniteLaw.hasPositiveAtom_pure_iff]
+  have legal := Arena.pathLaw_ae_isCompletePlayPathFrom losePolicy root
+    ⟨μ[lossLaw.atoms], lossLaw.measure_isProbability⟩ marginal transition
+  filter_upwards [legal, transition] with path hp ht
+  have first := ht 0
+  rw [hp.1] at first
+  rcases first with hs | ⟨_, bit, hpos, hbit⟩
+  · exact (hs.1.false false).elim
+  have hb : bit = false := (FiniteLaw.hasPositiveAtom_pure_iff false bit).mp hpos
+  subst bit
+  refine ⟨hp, ?_⟩
+  change (if (path 1).1 = some true then (0 : Fin 2) else 1) = 1
+  rw [hbit]
+  rfl
+
+/-- The policy certificate specializes to the point mass on the losing play. -/
 theorem one_wins_almost_surely :
     wins.IsAlmostSurelyWinningUnder ⟨Measure.dirac loss.historyAt, inferInstance⟩ 1 := by
-  change ∀ᵐ path ∂Measure.dirac loss.historyAt, path ∈ wins.winningPathEvent 1
-  rw [ae_dirac_eq]
-  exact ⟨loss.isCompletePlayPathFrom, rfl⟩
+  have h := lossLaw_winning.almostSure
+  change wins.AEWinningUnder μ[lossLaw.atoms] 1 at h
+  rw [lossLaw_eq, FiniteLaw.measure_pure] at h
+  exact h
 
 end Examples.WinningChoice

@@ -386,10 +386,6 @@ theorem toMeasurable_endpointMeasure
     [(state : G.observed.base.State) →
       Decidable (G.observed.base.isTerminal state)]
     (profile : G.observed.BehavioralProfile)
-    [MeasurableKernelArena.ActionPolicy.EndpointExecution
-      (toHistoryKernelPolicy G profile).toMeasurable
-      (G.observed.base.toArena.historyKernelArena
-        G.observed.base.init).toMeasurable_measurableSet_terminalSet]
     (horizon : ℕ)
     (current :
       G.observed.base.toArena.HistoryFrom G.observed.base.init) :

@@ -91,9 +91,7 @@ example :
 /-- The analytic endpoint embedding reproduces the active-to-terminal move
 exactly. -/
 @[simp]
-theorem endpointMeasure_one_active
-    (execution : MeasurableKernelArena.ActionPolicy.EndpointExecution policy.toMeasurable
-      arena.toMeasurable_measurableSet_terminalSet) :
+theorem endpointMeasure_one_active :
     policy.toMeasurable.endpointMeasure
         arena.toMeasurable_measurableSet_terminalSet 1 .active =
       @Measure.dirac State ⊤ .terminal := by
@@ -107,9 +105,7 @@ theorem endpointMeasure_one_active
 
 /-- The terminal state is absorbing at every analytic endpoint horizon. -/
 @[simp]
-theorem endpointMeasure_terminal
-    (execution : MeasurableKernelArena.ActionPolicy.EndpointExecution policy.toMeasurable
-      arena.toMeasurable_measurableSet_terminalSet) (horizon : ℕ) :
+theorem endpointMeasure_terminal (horizon : ℕ) :
     policy.toMeasurable.endpointMeasure
         arena.toMeasurable_measurableSet_terminalSet
         horizon .terminal =
@@ -121,9 +117,7 @@ theorem endpointMeasure_terminal
 
 /-- Starting from the terminal state gives the constant terminal path almost
 surely. -/
-theorem path_eq_terminal_ae
-    (execution : MeasurableKernelArena.ActionPolicy.PathExecution policy.toMeasurable
-      arena.toMeasurable_measurableSet_terminalSet) :
+theorem path_eq_terminal_ae :
     ∀ᵐ path ∂policy.toMeasurable.pathMeasure
         arena.toMeasurable_measurableSet_terminalSet .terminal,
       path = fun _ => State.terminal := by
