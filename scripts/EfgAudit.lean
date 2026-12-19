@@ -22,7 +22,8 @@ namespace EfgAudit
 
 /-- Imported modules are topologically ordered. Traverse the actual olean
 imports, so comments, aliases and the spelling of import commands do not matter. -/
-def checkBoundary (root : Name) (forbidden : List Name) : CommandElabM Unit := do
+def checkBoundary (root : Name) (forbidden : List Name) (required : List Name := []) :
+    CommandElabM Unit := do
   let env ← getEnv
   unless (env.getModuleIdx? root).isSome do throwError "Missing import {root}"
   let mut visited : NameSet := ({} : NameSet).insert root
@@ -33,6 +34,8 @@ def checkBoundary (root : Name) (forbidden : List Name) : CommandElabM Unit := d
       if forbidden.any (·.isPrefixOf m) then throwError "{root} imports {m}"
       for imp in env.header.moduleData[j]!.imports do
         visited := visited.insert imp.module
+  for m in required do
+    unless visited.contains m do throwError "{root} no longer imports {m}"
 
 /-- The constructor-index helper must be wired to its safe definition.
 A partial definition with an opaque wrapper does not qualify. -/
@@ -66,7 +69,8 @@ def checkOwners (seen : NameSet) (required : List Name) : CommandElabM Unit := d
 
 /-- Replay in an environment without audited modules. Do not let an import of
 a dependent module silently turn a replay check into a name lookup. -/
-private def replay (modules : NameSet) (decls : Std.HashMap Name ConstantInfo) :
+private def replay (modules : NameSet) (decls : Std.HashMap Name ConstantInfo)
+    (strict : Bool) :
     CommandElabM Unit := do
   let env ← getEnv
   let imports := env.header.modules.filterMap fun entry =>
@@ -80,6 +84,7 @@ private def replay (modules : NameSet) (decls : Std.HashMap Name ConstantInfo) :
   let mut pending := decls
   for (name, info) in decls.toList do
     if let some old := base.find? name then
+      if strict then throwError "Replay base already contains {name}"
       unless old == info && !info.isUnsafe && !info.isPartial do
         throwError "Conflicting replay declaration: {name}"
       pending := pending.erase name
@@ -137,26 +142,43 @@ def signature (name : Name) : CommandElabM Json := do
     | .thmInfo _ => "theorem"
     | .opaqueInfo _ => "opaque"
     | _ => "other"
+  -- Lean can renumber generated universes when unrelated imports change.
+  -- Rename them in binder order. Keep explicit and mixed parameter lists
+  -- unchanged and preserve every universe occurrence in the type.
+  let autoLevels := info.levelParams.all fun u =>
+    let s := u.toString
+    s.startsWith "u_" && (s.drop 2).toString.toNat?.isSome
+  let params := if autoLevels then
+    (List.range info.levelParams.length).map fun i => Name.mkSimple s!"u_{i+1}"
+    else info.levelParams
+  let ty := info.type.instantiateLevelParams info.levelParams (params.map mkLevelParam)
   return Json.mkObj [
     ("owner", toJson (toString env.header.modules[idx]!.module)),
     ("kind", toJson kind), ("attributes", toJson attrs),
-    ("universes", toJson (info.levelParams.map toString)), ("type", toJson (render info.type))]
+    ("universes", toJson (params.map toString)), ("type", toJson (render ty))]
 
 /-- Write one record for each requested name, only after proof checks pass. -/
-def audit (modules required names : List Name) : CommandElabM Unit := do
+def audit (modules required names : List Name) (strict := false) : CommandElabM Unit := do
   let env ← getEnv
   let owners := modules.foldl (fun (s : NameSet) m => s.insert m) {}
   let mut seen : NameSet := {}
   let mut decls : Std.HashMap Name ConstantInfo := {}
   for owner in modules do
     let some idx := env.getModuleIdx? owner | throwError "Missing audited module {owner}"
-    for name in env.header.moduleData[idx.toNat]!.constNames do
-      let info ← getConstInfo name
+    -- The merged environment can prefer a theorem over a later axiom of
+    -- the same name. Inspect the actual olean record first. A cached axiom
+    -- closure from another owner is sound here only for an identical body.
+    for info in env.header.moduleData[idx.toNat]!.constants do
+      let name := info.name
+      if info matches .axiomInfo _ then
+        throwError "Axiom declaration: {owner} defines {name}"
+      unless env.find? name == some info do
+        throwError "Conflicting module-local declaration: {name}"
       checkDeclaration owner info
-      seen := seen.insert owner
+      if env.getModuleIdxFor? name == some idx then seen := seen.insert owner
       decls := decls.insert name info
   checkOwners seen required
-  replay owners decls
+  replay owners decls strict
   for name in names do
     let sig ← signature name
     liftIO <| IO.println s!"EFG_API\t{name}\t{sig.compress}"

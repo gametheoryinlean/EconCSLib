@@ -8,7 +8,7 @@ import EconCSLib
 import EconCSLib.Examples.Online.SingleItemAuction
 import EconCSLib.GameTheory.ExtensiveGame.BehaviorStrategy
 import EconCSLib.Math.Probability.FiniteLaw.Coupling
-import EconCSLib.OpenProblem.New.Complexity.WordRAM.Search
+import EconCSLib.OpenProblem.New.Complexity.WordRAM.Interaction
 
 /-!
 # Exported names from the v4.36 migration table
@@ -72,3 +72,28 @@ example := @interimEnvelopeFormula_and_paymentFormula_of_IC_of_hasInterimEnvelop
 example := @interimExpectedPayment_le_alloc_mul_sub_integral_of_IC_of_IR_onSupport
 
 end
+
+section WordRAM
+
+open EconCSLib.OpenProblem.New.WordRAM
+
+-- Imported definitions reduce on symbolic inputs and concrete instructions.
+example (w : ℕ) (xs : List ℕ) : (MachineState.initial w xs).pc = 0 := rfl
+
+example : (step 3 ⟨#[.constant 1 11]⟩ (MachineState.initial 3 [])).state.registers 1 = 3 :=
+  rfl
+
+example : (step 3 ⟨#[.div 1 0 1]⟩ (MachineState.initial 3 [2])).status = .faulted :=
+  rfl
+
+example : (run 3 ⟨#[.constant 1 11, .div 2 1 3]⟩ 2 []).cost = 2 := rfl
+
+example :
+    (Interaction.step 3 (Interaction.randomOnly fun _ => some true) ⟨#[.randomBit 1]⟩
+      { machine := MachineState.initial 3 [] }).state.randomBits = 1 := rfl
+
+example :
+    (Interaction.step 3 (Interaction.randomOnly fun _ => none) ⟨#[.randomBit 1]⟩
+      { machine := MachineState.initial 3 [] }).status = .faulted := rfl
+
+end WordRAM
