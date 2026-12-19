@@ -135,9 +135,7 @@ def expectedPayoffFrom [DivisionSemiring K] [CharZero K] (policy : Policy N K) :
         (path ++ [(policy path mover arity child).1])
         (child (policy path mover arity child)) i
   | path, Chance _ child law, i =>
-      (law.atoms.map fun atom =>
-        (atom.2 : K) *
-          expectedPayoffFrom policy (path ++ [atom.1.1]) (child atom.1) i).sum
+      law.expect fun j => expectedPayoffFrom policy (path ++ [j.1]) (child j) i
 
 section expectedPayoffFrom
 
@@ -166,9 +164,7 @@ theorem expectedPayoffFrom_Chance (arity : ℕ)
     (child : Fin (arity + 1) → StochasticGameTree N K)
     (law : FiniteLaw (Fin (arity + 1))) :
     expectedPayoffFrom policy path (Chance arity child law) i =
-      (law.atoms.map fun atom =>
-        (atom.2 : K) *
-          expectedPayoffFrom policy (path ++ [atom.1.1]) (child atom.1) i).sum := by
+      law.expect fun j => expectedPayoffFrom policy (path ++ [j.1]) (child j) i := by
   rw [expectedPayoffFrom]
 
 end expectedPayoffFrom
@@ -198,10 +194,8 @@ def expectedPayoffWithFuel [DivisionSemiring K] [CharZero K] (fuel : ℕ) (polic
           expectedPayoffWithFuel n policy
             (path ++ [choice.1]) (child choice) i
       | Chance _ child law =>
-          (law.atoms.map fun atom =>
-            (atom.2 : K) *
-              expectedPayoffWithFuel n policy
-                (path ++ [atom.1.1]) (child atom.1) i).sum
+          law.expect fun j =>
+            expectedPayoffWithFuel n policy (path ++ [j.1]) (child j) i
 
 /-- Expected payoff from the root at an explicit finite horizon.
 
@@ -248,10 +242,10 @@ theorem expectedPayoffWithFuel_eq_expectedPayoffFrom [DivisionSemiring K] [CharZ
       obtain ⟨fuel, rfl⟩ := Nat.exists_eq_add_of_le' (Nat.le_of_add_left_le hfuel)
       simp only [depth, Nat.add_le_add_iff_right] at hfuel
       simp only [expectedPayoffWithFuel, expectedPayoffFrom_Chance]
-      congr 1
-      refine List.map_congr_left fun atom _ => ?_
-      rw [ih atom.1 _ ((Finset.le_sup (f := fun index => depth (child index))
-        (Finset.mem_univ _)).trans hfuel)]
+      apply congrArg law.expect
+      funext j
+      exact ih j _ ((Finset.le_sup (f := fun index => depth (child index))
+        (Finset.mem_univ _)).trans hfuel)
 
 /-- Every horizon of at least `depth g` reaches every leaf, so the truncated
 value no longer depends on the horizon. -/
@@ -350,6 +344,6 @@ theorem fairCoin_expected_player0 :
 payoffs. -/
 theorem fairCoin_expected_player0_real :
     expectedPayoff (headPolicy : Policy (Fin 2) ℝ) fairCoinGame 0 = 1 / 2 := by
-  norm_num [expectedPayoff, fairCoinGame, fairCoinLaw]
+  norm_num [expectedPayoff, fairCoinGame, fairCoinLaw, FiniteLaw.expect]
 
 end StochasticGameTree

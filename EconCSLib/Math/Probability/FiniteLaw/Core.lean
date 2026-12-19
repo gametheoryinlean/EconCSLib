@@ -30,6 +30,7 @@ comparison does not require equality on the outcome carrier.
 * `FiniteLaw.eventMass` and `FiniteLaw.mass`;
 * `FiniteLaw.normalize?` for validated normalization of a nonzero weighted
   list;
+* `FiniteLaw.expect` for characteristic-zero division semirings.
 * `FiniteLaw.expectRat` for exact rational expected values.
 * `FiniteLaw.expectRat_eq_sum_mass_of_mem` and `FiniteLaw.sum_mass` for
   comparison with finite tables.
@@ -507,13 +508,24 @@ def Equivalent (left right : FiniteLaw α) : Prop :=
 def expectRat (law : FiniteLaw α) (value : α → ℚ) : ℚ :=
   (law.atoms.map fun atom => (atom.2 : ℚ) * value atom.1).sum
 
+/-- Expectation over rational weights. Characteristic zero makes the
+result independent of how the law is split into atoms. -/
+def expect {K : Type*} [DivisionSemiring K] [CharZero K]
+    (law : FiniteLaw α) (value : α → K) : K :=
+  (law.atoms.map fun atom => (atom.2 : K) * value atom.1).sum
+
+/-- The rational evaluator is the specialization of `expect` to ℚ. -/
+theorem expect_rat (law : FiniteLaw α) (value : α → ℚ) :
+    law.expect value = law.expectRat value := rfl
+
 private theorem atomsExpectation_eq_finsetSum [DecidableEq α]
+    {K : Type*} [DivisionSemiring K] [CharZero K]
     (atoms : List (α × ℚ≥0)) (support : Finset α)
     (hmem : ∀ atom ∈ atoms, atom.1 ∈ support)
-    (value : α → ℚ) :
-    (atoms.map fun atom => (atom.2 : ℚ) * value atom.1).sum =
+    (value : α → K) :
+    (atoms.map fun atom => (atom.2 : K) * value atom.1).sum =
       ∑ outcome ∈ support,
-        (atomsMass atoms outcome : ℚ) * value outcome := by
+        (atomsMass atoms outcome : K) * value outcome := by
   induction atoms with
   | nil => simp [atomsMass]
   | cons atom atoms ih =>
@@ -535,6 +547,13 @@ private theorem atomsExpectation_eq_finsetSum [DecidableEq α]
         simp [hne.symm]
       · intro hnot
         exact (hnot houtcome).elim
+
+/-- Aggregate repeated atoms over a finite cover before evaluating. -/
+theorem expect_eq_sum_mass_of_mem [DecidableEq α] {K : Type*}
+    [DivisionSemiring K] [CharZero K] (law : FiniteLaw α)
+    (s : Finset α) (hs : ∀ atom ∈ law.atoms, atom.1 ∈ s) (value : α → K) :
+    law.expect value = ∑ x ∈ s, (law.mass x : K) * value x :=
+  atomsExpectation_eq_finsetSum law.atoms s hs value
 
 /-- Group repeated atoms over any finite cover of the stored outcomes.
 The ambient carrier can be infinite. -/
@@ -733,13 +752,10 @@ theorem Equivalent.of_eq {left right : FiniteLaw α}
   subst right
   exact Equivalent.refl left
 
-/-- Pointwise equality of total outcome masses implies semantic equality,
-even when the sparse atom lists use different orders or duplicate outcomes. -/
-theorem Equivalent.of_mass_eq [DecidableEq α]
-    {left right : FiniteLaw α}
-    (hmass : ∀ outcome, left.mass outcome = right.mass outcome) :
-    left.Equivalent right := by
-  intro value
+private theorem expect_eq_of_mass_eq [DecidableEq α] {K : Type*}
+    [DivisionSemiring K] [CharZero K] {left right : FiniteLaw α}
+    (hmass : ∀ outcome, left.mass outcome = right.mass outcome) (value : α → K) :
+    left.expect value = right.expect value := by
   let support : Finset α :=
     (left.atoms.map Prod.fst ++ right.atoms.map Prod.fst).toFinset
   have hleft : ∀ atom ∈ left.atoms, atom.1 ∈ support := by
@@ -752,10 +768,17 @@ theorem Equivalent.of_mass_eq [DecidableEq α]
     simp only [support, List.mem_toFinset, List.mem_append,
       List.mem_map]
     exact Or.inr ⟨atom, hatom, rfl⟩
-  change left.expectRat value = right.expectRat value
-  rw [left.expectRat_eq_sum_mass_of_mem support hleft,
-    right.expectRat_eq_sum_mass_of_mem support hright]
+  rw [left.expect_eq_sum_mass_of_mem support hleft,
+    right.expect_eq_sum_mass_of_mem support hright]
   exact Finset.sum_congr rfl fun x _ => by rw [hmass x]
+
+/-- Pointwise equality of total outcome masses implies semantic equality,
+even when the sparse atom lists use different orders or duplicate outcomes. -/
+theorem Equivalent.of_mass_eq [DecidableEq α]
+    {left right : FiniteLaw α}
+    (hmass : ∀ outcome, left.mass outcome = right.mass outcome) :
+    left.Equivalent right := by
+  exact fun value => expect_eq_of_mass_eq hmass value
 
 theorem Equivalent.map {left right : FiniteLaw α}
     (h : left.Equivalent right) (f : α → β) :
@@ -778,6 +801,13 @@ theorem Equivalent.eventMass {left right : FiniteLaw α}
 theorem Equivalent.mass [DecidableEq α] {left right : FiniteLaw α}
     (h : left.Equivalent right) (outcome : α) : left.mass outcome = right.mass outcome :=
   h.eventMass (fun candidate => decide (candidate = outcome))
+
+/-- Any equivalent sparse presentation gives the same expectation. -/
+theorem Equivalent.expect {K : Type*} [DivisionSemiring K] [CharZero K]
+    {left right : FiniteLaw α} (h : left.Equivalent right) (value : α → K) :
+    left.expect value = right.expect value := by
+  classical
+  exact expect_eq_of_mass_eq h.mass value
 
 /-- Equivalent presentations have the same positive support. The equality
 decision used to compare masses is local to the proof. -/
