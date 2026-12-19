@@ -21,6 +21,17 @@ Constructing this law does not require the prefix to have positive mass.
 For comparison with a regular conditional distribution at a positive atom,
 see the companion module `Continuation.ObservedConditioning`.
 
+## Utility coordinates
+
+Continuation laws are tail-indexed. `continuationExpectedUtility` and the
+designated-root Nash tests use their supplied utility directly on this tail.
+For example, at depth one a rolling payoff at tail coordinate one reads
+absolute coordinate two. `BoundedPathUtility.originalObjectiveAt` restores
+the recorded prefix before evaluating the original objective. Both families
+of lawful subgame perfection predicates use this adapter at every root.
+Restarting a strategy changes its clock, while the payoff retains its original
+clock in these predicates.
+
 ## Comparing the two clocks
 
 * `KernelBehavioralProfile.continuationStatePathMeasure` continues the full
@@ -215,6 +226,47 @@ theorem latestEventState_canonicalContinuationPrefix
     model.latestEventState_canonicalEventPrefixOfHistory
       history
 
+/-- Restore the recorded past before the continuation tail. Its zero coordinate
+is the supplied root almost surely, and its later coordinates resume the
+absolute clock. -/
+def restoreStatePrefix (root : CompleteHistory G) (tail : ℕ → model.toArena.State)
+    (n : ℕ) : model.toArena.State :=
+  if h : n < canonicalContinuationStart root then
+    (model.canonicalContinuationPrefix root ⟨n, Finset.mem_Iic.mpr h.le⟩).1
+  else tail (n - canonicalContinuationStart root)
+
+/-- Every recorded coordinate strictly before the continuation is fixed. -/
+theorem restoreStatePrefix_before (root : CompleteHistory G)
+    (tail : ℕ → model.toArena.State) (n : ℕ) (h : n < canonicalContinuationStart root) :
+    model.restoreStatePrefix root tail n =
+      (model.canonicalContinuationPrefix root ⟨n, Finset.mem_Iic.mpr h.le⟩).1 :=
+  dite_eq_left h
+
+/-- A continuation offset is evaluated at its original absolute time. -/
+@[simp]
+theorem restoreStatePrefix_add (root : CompleteHistory G)
+    (tail : ℕ → model.toArena.State) (n : ℕ) :
+    model.restoreStatePrefix root tail (canonicalContinuationStart root + n) = tail n := by
+  simp [restoreStatePrefix]
+
+/-- The empty initial history leaves the objective unchanged. -/
+@[simp]
+theorem restoreStatePrefix_init (tail : ℕ → model.toArena.State) :
+    model.restoreStatePrefix (Arena.HistoryFrom.nil G.base.toArena G.base.init) tail = tail := by
+  funext n
+  simp [restoreStatePrefix]
+
+/-- Prefix restoration is measurable one coordinate at a time. -/
+theorem measurable_restoreStatePrefix (root : CompleteHistory G) :
+    Measurable (model.restoreStatePrefix root) := by
+  apply Measurable.of_eval
+  intro n
+  by_cases h : n < canonicalContinuationStart root
+  · simp only [restoreStatePrefix, h, ↓reduceDIte]
+    exact measurable_const
+  · simp only [restoreStatePrefix, h, ↓reduceDIte]
+    exact measurable_pi_apply _
+
 end MeasurableHistoryModel
 
 namespace MeasurableKernelPresentation
@@ -397,8 +449,27 @@ variable
   {model : MeasurableHistoryModel G}
   (evaluation : MeasurableHistoryModel.BoundedPathUtility model)
 
-/-- Expected bounded path utility under the absolute-prefix continuation law.
--/
+/-- Pull back the original objective along prefix restoration. For a root at
+depth `d`, original coordinate `d + k` reads tail coordinate `k`. -/
+def originalObjectiveAt (root : CompleteHistory G) :
+    MeasurableHistoryModel.BoundedPathUtility model where
+  utility i tail := evaluation.utility i (model.restoreStatePrefix root tail)
+  utility_measurable i := (evaluation.utility_measurable i).comp
+    (model.measurable_restoreStatePrefix root)
+  bound := evaluation.bound
+  norm_utility_le i _ := evaluation.norm_utility_le i _
+
+/-- Reattaching an empty past leaves every player’s utility unchanged. -/
+@[simp]
+theorem originalObjectiveAt_init_utility (i : N) (tail : ℕ → model.toArena.State) :
+    (evaluation.originalObjectiveAt
+      (Arena.HistoryFrom.nil G.base.toArena G.base.init)).utility i tail =
+        evaluation.utility i tail := by
+  simp [originalObjectiveAt]
+
+/-- Expected utility applied directly to the shifted tail. This is a
+rolling objective. Use `(evaluation.originalObjectiveAt root).continuationExpectedUtility`
+to preserve the original utility clock. -/
 noncomputable def continuationExpectedUtility
     {presentation : G.MeasurableKernelPresentation model}
     (profile : presentation.KernelBehavioralProfile)
@@ -452,8 +523,8 @@ theorem continuationExpectedUtility_le_bound
                 (evaluation.norm_utility_le i path)
     _ = (evaluation.bound : ℝ) := by simp
 
-/-- Constructive Nash optimality under the absolute-prefix continuation from
-one complete history. -/
+/-- Nash optimality for the supplied tail utility. Execution preserves the
+absolute clock. Apply `originalObjectiveAt root` first for a full-path payoff. -/
 def IsNashAtContinuation
     {presentation : G.MeasurableKernelPresentation model}
     (assembly : presentation.ProfileAssembly)
@@ -546,15 +617,16 @@ def IsNashOnPresentation
     assembly roots.IsRoot profile
 
 /-- Measurable-kernel subgame perfection under absolute-prefix continuation
-semantics on an explicit, possibly conservative, lawful subgame system. -/
+semantics on a lawful subgame system. Restore the original objective at
+each root before testing unilateral deviations. -/
 def IsSubgamePerfectOn
     {presentation : G.MeasurableKernelPresentation model}
     (assembly : presentation.ProfileAssembly)
     (system : G.SubgameSystem)
     (profile : assembly.PlayerKernelProfile) :
     Prop :=
-  evaluation.IsNashOnContinuations
-    assembly system.IsRoot profile
+  ∀ root, system.IsRoot root →
+    (evaluation.originalObjectiveAt root).IsNashAtContinuation assembly root profile
 
 /-- Standard measurable-kernel SPE under absolute-prefix continuation
 semantics on every structurally lawful subgame root. -/
@@ -674,16 +746,16 @@ def IsNashOnFreshRestartPresentation
   evaluation.IsNashOnFreshRestarts
     assembly roots.IsRoot profile
 
-/-- Measurable-kernel subgame perfection under fresh-clock restart semantics
-on an explicit, possibly conservative, lawful subgame system. -/
+/-- Restart the strategy clock at each lawful root. The objective still
+receives the original absolute path, including the recorded past. -/
 def IsFreshRestartSubgamePerfectOn
     {presentation : G.MeasurableKernelPresentation model}
     (assembly : presentation.ProfileAssembly)
     (system : G.SubgameSystem)
     (profile : assembly.PlayerKernelProfile) :
     Prop :=
-  evaluation.IsNashOnFreshRestarts
-    assembly system.IsRoot profile
+  ∀ root, system.IsRoot root →
+    (evaluation.originalObjectiveAt root).IsNashAt assembly root profile
 
 /-- Standard measurable-kernel SPE under fresh-clock restart semantics on
 every structurally lawful subgame root. -/

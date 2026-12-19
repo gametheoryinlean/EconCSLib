@@ -14,7 +14,7 @@ This finite one-player game has a root action that immediately earns the
 maximal payoff and an off-path action that enters a second decision node.
 The baseline profile chooses the maximal root action, but chooses the bad
 action at the second node. A certified replacement strategy chooses the good
-action at both nodes.
+action at the second node only when the absolute clock is retained.
 
 The regression proves:
 
@@ -24,10 +24,10 @@ The regression proves:
   history, the certified replacement raises expected payoff from zero to one;
 * consequently the baseline is not measurable-kernel subgame perfect.
 
-Every carrier is finite, every transition is deterministic, and every
-relevant path terminates after one future step. The strict gap is therefore a
-game-theoretic refinement gap, not a measurability, conditioning, or
-nontermination artifact.
+The game has finitely many histories and deterministic transitions. The
+counterexample uses one fixed objective on the original absolute path. It
+also checks that a payoff fixed at coordinate one cannot be improved by a
+deviation at depth one.
 -/
 
 @[expose] public section
@@ -619,13 +619,30 @@ theorem baselineProfile_kernel
   exact Kernel.deterministic_apply (baselineBundle_measurable.comp
     (assembly.playerInput_information_measurable time)) input
 
-/-- Certified replacement strategy choosing the good action at either player
-history. -/
+/-- At time zero the replacement uses the baseline move. At positive times
+it chooses the good move. Restarting at the second decision changes play. -/
+def timedBundle (time : ℕ) (history : History) : AnalyticArena.ActionBundle :=
+  if time = 0 then baselineBundle history else goodBundle history
+
+theorem timedBundle_measurable (time : ℕ) : Measurable (timedBundle time) := by
+  cases time
+  · exact baselineBundle_measurable
+  · exact goodBundle_measurable
+
+theorem timedBundle_mem_actionFiber (time : ℕ) (history : History)
+    (hnonterminal : ¬ base.isTerminal history.1) :
+    timedBundle time history ∈ AnalyticArena.actionFiber history := by
+  cases time
+  · exact baselineBundle_mem_actionFiber history hnonterminal
+  · exact goodBundle_mem_actionFiber history hnonterminal
+
+/-- The replacement uses the absolute event clock to distinguish the
+continuation from a fresh restart. -/
 noncomputable def goodStrategy :
     assembly.PlayerStrategy () where
-  kernel := fun _ =>
-    Kernel.deterministic goodBundle
-      goodBundle_measurable
+  kernel := fun time =>
+    Kernel.deterministic (timedBundle time)
+      (timedBundle_measurable time)
   kernel_isSFinite := by
     intro _
     refine @Kernel.IsFiniteKernel.isSFiniteKernel _ _ _ _ _ ?_
@@ -640,7 +657,7 @@ noncomputable def goodStrategy :
     change
       ∀ᵐ action
           ∂Measure.dirac
-            (goodBundle
+            (timedBundle time
               (latestEventState time events)),
         IsProbabilityMeasure
           (realizationKernel time (events, action))
@@ -652,7 +669,7 @@ noncomputable def goodStrategy :
     change
       ∀ᵐ stateAction
           ∂(Measure.dirac
-              (goodBundle
+              (timedBundle time
                 (latestEventState time events))).bind
             (Kernel.sectR
               (realizationKernel time) events),
@@ -662,7 +679,7 @@ noncomputable def goodStrategy :
     apply
       EventInformation.RealizedActionPolicy.ae_bind_mem_actionFiber_of_ae_mass_one
         (Measure.dirac
-          (goodBundle
+          (timedBundle time
             (latestEventState time events)))
         (Kernel.sectR (realizationKernel time) events)
         (latestEventState time events)
@@ -675,7 +692,7 @@ noncomputable def goodStrategy :
         Kernel.sectR_apply,
         realizationKernel_apply] using
           Measure.dirac_apply_of_mem
-            (goodBundle_mem_actionFiber
+            (timedBundle_mem_actionFiber time
               (latestEventState time events)
               hnonterminal)
 
@@ -684,8 +701,8 @@ theorem goodStrategy_kernel
     (time : ℕ)
     (history : History) :
     goodStrategy.kernel time history =
-      Measure.dirac (goodBundle history) := by
-  exact Kernel.deterministic_apply goodBundle_measurable history
+      Measure.dirac (timedBundle time history) := by
+  exact Kernel.deterministic_apply (timedBundle_measurable time) history
 
 /-- Constructive unilateral replacement by the good strategy. -/
 noncomputable def deviatedProfile :
@@ -760,7 +777,7 @@ theorem assembledBaseline_compiled_kernel_of_player
       (baselineBundle
         (latestEventState time events))
 
-/-- The assembled replacement realizes the good bundle exactly at every
+/-- The assembled replacement realizes its timed bundle exactly at every
 represented player prefix. -/
 theorem assembledDeviation_compiled_kernel_of_player
     (time : ℕ)
@@ -774,7 +791,7 @@ theorem assembledDeviation_compiled_kernel_of_player
         some ()) :
     assembledDeviation.compiledPolicy.kernel time events =
       Measure.dirac
-        (goodBundle
+        (timedBundle time
           (latestEventState time events)) := by
   rw [
     ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile.compiledPolicy_kernel,
@@ -785,7 +802,7 @@ theorem assembledDeviation_compiled_kernel_of_player
         (fun action =>
           realizationKernel time (events, action)) =
       Measure.dirac
-        (goodBundle
+        (timedBundle time
           (latestEventState time events))
   have habstract :=
     assembly.abstractKernel_apply_player
@@ -805,17 +822,17 @@ theorem assembledDeviation_compiled_kernel_of_player
   change
     (realizationKernel time).sectR events ∘ₘ
         Measure.dirac
-          (goodBundle
+          (timedBundle time
             (latestEventState time events)) =
       Measure.dirac
-        (goodBundle
+        (timedBundle time
           (latestEventState time events))
   rw [
     Measure.dirac_bind
       ((realizationKernel time).sectR events).measurable]
   exact
     realizationKernel_apply time events
-      (goodBundle
+      (timedBundle time
         (latestEventState time events))
 
 /-- The canonical second-history prefix is nonterminal. -/
@@ -1019,6 +1036,23 @@ theorem assembledDeviation_continuationCoordinate_one_second :
     intro hempty
     exact hempty.false false
 
+/-- With the same retained second history, restarting the clock selects the
+bad action. The absolute continuation above selects the good one. -/
+theorem assembledDeviation_restartCoordinate_one_second :
+    (assembledDeviation.freshRestartStatePathMeasure secondHistory).map
+      (fun path => path 1) = Measure.dirac secondBadHistory := by
+  change assembledDeviation.compiledPolicy.stateCoordinateMeasure
+    historyModel.toArena_terminalSet_measurable secondHistory 1 = _
+  erw [EventHistoryActionPolicy.stateCoordinateMeasure_one_of_nonterminal]
+  · erw [assembledDeviation_compiled_kernel_of_player]
+    · change AnalyticArena.transition ∘ₘ Measure.dirac (secondBundle false) =
+        Measure.dirac secondBadHistory
+      rw [Measure.dirac_bind AnalyticArena.transition.measurable]
+      exact transition_second_false
+    · exact fun h => h.false false
+    · rfl
+  · exact fun h => h.false false
+
 /-! ## Bounded payoff and strict equilibrium refinement -/
 
 /-- Coordinate-one base payoff as a bounded measurable path utility. -/
@@ -1190,7 +1224,7 @@ theorem baseline_not_isNashAtContinuation_second :
     at himprovement
   norm_num at himprovement
 
-/-- Initial-root Nash does not imply measurable-kernel subgame perfection. -/
+/-- Root Nash can fail the rolling coordinate-one test at a designated root. -/
 theorem baseline_not_isNashOnAllContinuations :
     ¬ evaluation.IsNashOnPresentation
         assembly observedRoots baselineProfile := by
@@ -1199,14 +1233,113 @@ theorem baseline_not_isNashOnAllContinuations :
     baseline_not_isNashAtContinuation_second
       (hspe secondHistory trivial)
 
-/-- Strict refinement witness: the same baseline is initial-root Nash and
-fails absolute-prefix measurable-kernel subgame perfection. -/
+/-! ## One fixed objective at every lawful continuation -/
+
+/-- Test whether the first move entered the second decision. -/
+def entersSecond (node : Node) : Bool := decide (node = .second)
+
+/-- If the first move enters the second decision, read the payoff after
+both moves. Otherwise the first move already determines the payoff. -/
+def originalEvaluation :
+    ObservedGame.MeasurableHistoryModel.BoundedPathUtility historyModel where
+  utility _ path :=
+    if entersSecond (path 1).1 then base.payoff (path 2).1 () else base.payoff (path 1).1 ()
+  utility_measurable := by
+    intro _
+    have hpay : Measurable (fun h : History => base.payoff h.1 ()) := Measurable.of_discrete
+    have hs : MeasurableSet {h : History | entersSecond h.1} := MeasurableSpace.measurableSet_top
+    have hcoord (n : ℕ) : Measurable (fun f : ℕ → History => f n) := measurable_pi_apply n
+    exact Measurable.ite (hcoord 1 hs) (hpay.comp (hcoord 2)) (hpay.comp (hcoord 1))
+  bound := 1
+  norm_utility_le := by
+    intro _ path
+    have hb (h : History) : ‖base.payoff h.1 ()‖ ≤ (1 : ℝ) := by
+      change ‖nodePayoff h.1 ()‖ ≤ _
+      cases h.1 <;> simp [nodePayoff]
+    split <;> exact hb _
+
+private theorem ae_at_second (profile : presentation.KernelBehavioralProfile) :
+    ∀ᵐ path ∂profile.continuationStatePathMeasure secondHistory, path 0 = secondHistory := by
+  apply ae_of_ae_map (f := fun path : ℕ → AnalyticArena.State => path 0)
+    (measurable_pi_apply 0).aemeasurable
+    (p := fun h => h = secondHistory)
+  erw [profile.continuationStatePathMeasure_coordinate_zero]
+  change ∀ᵐ h : History ∂Measure.dirac secondHistory, h = secondHistory
+  exact (ae_dirac_iff (p := fun y : History => y = secondHistory)
+    MeasurableSpace.measurableSet_top).2 rfl
+
+/-- An objective fixed at absolute coordinate one has value zero at depth
+one under every strategy, including the improving replacement. -/
+theorem coordinate_one_fixed (profile : presentation.KernelBehavioralProfile) :
+    (evaluation.originalObjectiveAt secondHistory).continuationExpectedUtility
+      profile secondHistory () = 0 := by
+  unfold ObservedGame.MeasurableHistoryModel.BoundedPathUtility.continuationExpectedUtility
+  rw [← integral_zero (G := ℝ) (μ := profile.continuationStatePathMeasure secondHistory)]
+  apply integral_congr_ae
+  filter_upwards [ae_at_second profile] with path h
+  change base.payoff (path 0).1 () = 0
+  rw [h]
+  rfl
+
+/-- At depth one, the original two-move objective reads the first future
+coordinate because the retained first move entered the second decision. -/
+theorem originalEvaluation_second (profile : presentation.KernelBehavioralProfile) :
+    (originalEvaluation.originalObjectiveAt secondHistory).continuationExpectedUtility
+      profile secondHistory () =
+      evaluation.continuationExpectedUtility profile secondHistory () := by
+  apply integral_congr_ae
+  filter_upwards [ae_at_second profile] with path h
+  change (if entersSecond (path 0).1 then base.payoff (path 1).1 ()
+    else base.payoff (path 0).1 ()) = base.payoff (path 1).1 ()
+  rw [h]
+  rfl
+
+/-- Under baseline play the first move already obtains the maximal payoff. -/
+theorem originalEvaluation_root :
+    originalEvaluation.continuationExpectedUtility assembledBaseline rootHistory () = 1 := by
+  rw [← assembledBaseline_continuationExpectedUtility_root]
+  apply integral_congr_ae
+  have hfirst : ∀ᵐ path ∂assembledBaseline.continuationStatePathMeasure rootHistory,
+      path 1 = rootGoodHistory := by
+    apply ae_of_ae_map (f := fun path : ℕ → AnalyticArena.State => path 1)
+      (measurable_pi_apply 1).aemeasurable
+      (p := fun h => h = rootGoodHistory)
+    rw [assembledBaseline_continuationCoordinate_one_root]
+    change ∀ᵐ h : History ∂Measure.dirac rootGoodHistory, h = rootGoodHistory
+    exact (ae_dirac_iff (p := fun y : History => y = rootGoodHistory)
+      MeasurableSpace.measurableSet_top).2 rfl
+  filter_upwards [hfirst] with path h
+  change (if entersSecond (path 1).1 then base.payoff (path 2).1 ()
+    else base.payoff (path 1).1 ()) = base.payoff (path 1).1 ()
+  rw [h]
+  rfl
+
+/-- Full history observations give singleton information at the second
+decision and prevent a continuation from cutting an information set. -/
+theorem secondHistory_lawful : observed.IsLawfulSubgameRoot secondHistory where
+  root_information_singleton _ _ _ _ _ _ _ heq := heq.symm
+  information_closed current hc _ _ _ other _ _ heq := by
+    change current = other at heq
+    exact heq ▸ hc
+
+/-- Root Nash and failure of standard SPE for the same original objective. -/
 theorem root_nash_and_not_subgamePerfect :
-    evaluation.IsNashAtContinuation
-        assembly rootHistory baselineProfile ∧
-      ¬ evaluation.IsNashOnPresentation
-        assembly observedRoots baselineProfile :=
-  ⟨baseline_isNashAtContinuation_root,
-   baseline_not_isNashOnAllContinuations⟩
+    originalEvaluation.IsNashAtContinuation assembly rootHistory baselineProfile ∧
+      ¬ originalEvaluation.IsStandardSubgamePerfect assembly
+        (ObservedGame.CompleteSubgameSystem.canonical observed) baselineProfile := by
+  constructor
+  · apply originalEvaluation.isNashAtContinuation_of_expectedUtility_eq_bound
+    rintro ⟨⟩
+    exact originalEvaluation_root
+  · intro hspe
+    have h := hspe secondHistory secondHistory_lawful () goodStrategy
+    change (originalEvaluation.originalObjectiveAt secondHistory).continuationExpectedUtility
+        assembledDeviation secondHistory () ≤
+      (originalEvaluation.originalObjectiveAt secondHistory).continuationExpectedUtility
+        assembledBaseline secondHistory () at h
+    rw [originalEvaluation_second, originalEvaluation_second,
+      assembledDeviation_continuationExpectedUtility_second,
+      assembledBaseline_continuationExpectedUtility_second] at h
+    norm_num at h
 
 end Examples.MeasurableKernelContinuationNashBoundary

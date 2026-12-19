@@ -314,7 +314,7 @@
     },
     {
       "declaration": "Examples.MeasurableKernelContinuationNashBoundary.goodStrategy",
-      "reason": "Deterministic favorable bundles are represented by Dirac kernels at the player's information states.",
+      "reason": "The replacement uses a time-indexed Dirac kernel to realize the baseline move at time zero and the favorable move thereafter.",
       "bridge_lemmas": [
         "Examples.MeasurableKernelContinuationNashBoundary.goodStrategy_kernel"
       ]
@@ -511,6 +511,27 @@
       "reason": "The second player's replacement is unit-interval volume, a non-atomic measure on abstract actions.",
       "bridge_lemmas": [
         "Examples.ObservedKernelProfileAssemblyBoundary.secondPlayerStrategy_kernel"
+      ]
+    },
+    {
+      "declaration": "Examples.ObservedMeasurableKernelAlmostSureOutcomeBoundary.analyticProfile",
+      "reason": "The concrete kernel profile embeds the executable chance process into the measurable path model. Its finite coordinates recover exact stopped histories.",
+      "bridge_lemmas": [
+        "Examples.ObservedMeasurableKernelAlmostSureOutcomeBoundary.analytic_finite_state_law"
+      ]
+    },
+    {
+      "declaration": "Examples.ObservedMeasurableKernelAlmostSureOutcomeBoundary.fairMeasurablePresentation",
+      "reason": "The fixed chance kernel interprets the fair finite law on complete histories as a measure and is shared across all profiles.",
+      "bridge_lemmas": [
+        "Examples.ObservedMeasurableKernelAlmostSureOutcomeBoundary.analytic_finite_state_law"
+      ]
+    },
+    {
+      "declaration": "Examples.ObservedMeasurableKernelAlmostSureOutcomeBoundary.fairPresentation",
+      "reason": "The analytic history arena realizes the executable chance kernel by returning each selected action bundle as a Dirac measure.",
+      "bridge_lemmas": [
+        "Examples.ObservedMeasurableKernelAlmostSureOutcomeBoundary.analytic_finite_state_law"
       ]
     },
     {

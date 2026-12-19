@@ -14,7 +14,11 @@ public import EconCSLib.GameTheory.ExtensiveGame.Simulation.Continuation.Observe
 This module lifts the raw positive-prefix conditional compatibility theorem
 to canonical observed-game histories.
 
-For a profile started from `initialHistory`, certified data supplies:
+A canonical prefix always begins with the empty complete history at time zero.
+The conditioning law therefore always starts there too. For nonempty initial
+states use the raw event-prefix API with an explicitly aligned clock.
+
+The certified data supply
 
 * the marginal mass of another complete history's canonical event prefix;
 * the regular conditional shifted event-path law at that prefix;
@@ -58,58 +62,63 @@ certificate that the conditioning prefix has nonzero mass. Null prefixes
 receive no default posterior. -/
 class ConditionalContinuation (profile : presentation.KernelBehavioralProfile) where
   /-- Supplied marginal mass of each canonical prefix. -/
-  prefixMass : CompleteHistory G → CompleteHistory G → ℝ≥0∞
+  prefixMass : CompleteHistory G → ℝ≥0∞
   /-- The supplied masses agree exactly with the execution prefix laws. -/
-  prefixMass_eq : ∀ initialHistory root,
-    prefixMass initialHistory root =
+  prefixMass_eq : ∀ root,
+    prefixMass root =
       profile.compiledPolicy.prefixMeasure model.toArena_terminalSet_measurable
-        initialHistory (MeasurableHistoryModel.canonicalContinuationStart root)
+        (Arena.HistoryFrom.nil G.base.toArena G.base.init)
+        (MeasurableHistoryModel.canonicalContinuationStart root)
         {model.canonicalContinuationPrefix root}
   /-- Supplied conditional event law on the positive-mass domain. -/
   eventLaw : [StandardBorelSpace (ℕ → model.toArena.PathEvent)] →
     [Nonempty (ℕ → model.toArena.PathEvent)] →
-    (initialHistory root : CompleteHistory G) →
-    prefixMass initialHistory root ≠ 0 → Measure (ℕ → model.toArena.PathEvent)
+    (root : CompleteHistory G) →
+    prefixMass root ≠ 0 → Measure (ℕ → model.toArena.PathEvent)
   /-- Agreement with the regular conditional kernel on the admitted domain. -/
   eventLaw_eq : ∀ [StandardBorelSpace (ℕ → model.toArena.PathEvent)]
-    [Nonempty (ℕ → model.toArena.PathEvent)] initialHistory root hpositive,
-    eventLaw initialHistory root hpositive =
+    [Nonempty (ℕ → model.toArena.PathEvent)] root hpositive,
+    eventLaw root hpositive =
       profile.compiledPolicy.conditionalTailKernel model.toArena_terminalSet_measurable
-        initialHistory (MeasurableHistoryModel.canonicalContinuationStart root)
+        (Arena.HistoryFrom.nil G.base.toArena G.base.init)
+        (MeasurableHistoryModel.canonicalContinuationStart root)
         (model.canonicalContinuationPrefix root)
   /-- Supplied conditional state law on the same positive-mass domain. -/
   stateLaw : [StandardBorelSpace (ℕ → model.toArena.PathEvent)] →
     [Nonempty (ℕ → model.toArena.PathEvent)] →
-    (initialHistory root : CompleteHistory G) →
-    prefixMass initialHistory root ≠ 0 → Measure (ℕ → model.toArena.State)
+    (root : CompleteHistory G) →
+    prefixMass root ≠ 0 → Measure (ℕ → model.toArena.State)
   /-- Exact state projection of the supplied conditional event law. -/
   stateLaw_eq : ∀ [StandardBorelSpace (ℕ → model.toArena.PathEvent)]
-    [Nonempty (ℕ → model.toArena.PathEvent)] initialHistory root hpositive,
-    stateLaw initialHistory root hpositive =
-      (eventLaw initialHistory root hpositive).map MeasurableKernelArena.eventPathStates
+    [Nonempty (ℕ → model.toArena.PathEvent)] root hpositive,
+    stateLaw root hpositive =
+      (eventLaw root hpositive).map MeasurableKernelArena.eventPathStates
 
 /-- Conditional laws exist as mathematical data; this proof does not install
 an executable or default conditional-law instance. -/
 theorem ConditionalContinuation.nonempty
     (profile : presentation.KernelBehavioralProfile) :
     Nonempty (ConditionalContinuation profile) := by
-  let mass := fun initialHistory root =>
+  let mass := fun root =>
     profile.compiledPolicy.prefixMeasure model.toArena_terminalSet_measurable
-      initialHistory (MeasurableHistoryModel.canonicalContinuationStart root)
+      (Arena.HistoryFrom.nil G.base.toArena G.base.init)
+      (MeasurableHistoryModel.canonicalContinuationStart root)
       {model.canonicalContinuationPrefix root}
   refine ⟨{
     prefixMass := mass
-    prefixMass_eq := fun _ _ => rfl
+    prefixMass_eq := fun _ => rfl
     eventLaw := by
-      intro _ _ initialHistory root _
+      intro _ _ root _
       exact profile.compiledPolicy.conditionalTailKernel model.toArena_terminalSet_measurable
-        initialHistory (MeasurableHistoryModel.canonicalContinuationStart root)
+        (Arena.HistoryFrom.nil G.base.toArena G.base.init)
+        (MeasurableHistoryModel.canonicalContinuationStart root)
         (model.canonicalContinuationPrefix root)
     eventLaw_eq := by intros; rfl
     stateLaw := by
-      intro _ _ initialHistory root _
+      intro _ _ root _
       exact (profile.compiledPolicy.conditionalTailKernel model.toArena_terminalSet_measurable
-        initialHistory (MeasurableHistoryModel.canonicalContinuationStart root)
+        (Arena.HistoryFrom.nil G.base.toArena G.base.init)
+        (MeasurableHistoryModel.canonicalContinuationStart root)
         (model.canonicalContinuationPrefix root)).map MeasurableKernelArena.eventPathStates
     stateLaw_eq := by intros; rfl }⟩
 
@@ -117,8 +126,20 @@ theorem ConditionalContinuation.nonempty
 def canonicalContinuationPrefixMass
     (profile : presentation.KernelBehavioralProfile)
     [laws : ConditionalContinuation profile]
-    (initialHistory root : CompleteHistory G) : ℝ≥0∞ :=
-  laws.prefixMass initialHistory root
+    (root : CompleteHistory G) : ℝ≥0∞ :=
+  laws.prefixMass root
+
+/-- Self-conditioning at the empty initial history always has unit mass. -/
+@[simp]
+theorem canonicalContinuationPrefixMass_init
+    (profile : presentation.KernelBehavioralProfile)
+    [laws : ConditionalContinuation profile] :
+    profile.canonicalContinuationPrefixMass
+      (Arena.HistoryFrom.nil G.base.toArena G.base.init) = 1 := by
+  rw [canonicalContinuationPrefixMass, laws.prefixMass_eq]
+  erw [profile.compiledPolicy.prefixMeasure_eq_partialTraj, Kernel.partialTraj_self,
+    Kernel.id_apply]
+  exact Measure.dirac_apply_of_mem (Set.mem_singleton _)
 
 /-- Supplied conditional event law, defined only at a positive-mass prefix. -/
 def conditionalContinuationEventPathMeasure
@@ -126,10 +147,10 @@ def conditionalContinuationEventPathMeasure
     [Nonempty (ℕ → model.toArena.PathEvent)]
     (profile : presentation.KernelBehavioralProfile)
     [laws : ConditionalContinuation profile]
-    (initialHistory root : CompleteHistory G)
-    (hpositive : profile.canonicalContinuationPrefixMass initialHistory root ≠ 0) :
+    (root : CompleteHistory G)
+    (hpositive : profile.canonicalContinuationPrefixMass root ≠ 0) :
     Measure (ℕ → model.toArena.PathEvent) :=
-  laws.eventLaw initialHistory root hpositive
+  laws.eventLaw root hpositive
 
 /-- Positive-prefix conditioning equals absolute-prefix continuation. -/
 theorem conditionalContinuationEventPathMeasure_eq_continuation
@@ -137,17 +158,17 @@ theorem conditionalContinuationEventPathMeasure_eq_continuation
     [Nonempty (ℕ → model.toArena.PathEvent)]
     (profile : presentation.KernelBehavioralProfile)
     [laws : ConditionalContinuation profile]
-    (initialHistory root : CompleteHistory G)
-    (hpositive : profile.canonicalContinuationPrefixMass initialHistory root ≠ 0) :
-    profile.conditionalContinuationEventPathMeasure initialHistory root hpositive =
+    (root : CompleteHistory G)
+    (hpositive : profile.canonicalContinuationPrefixMass root ≠ 0) :
+    profile.conditionalContinuationEventPathMeasure root hpositive =
       profile.continuationEventPathMeasure root := by
-  change laws.eventLaw initialHistory root hpositive = _
+  change laws.eventLaw root hpositive = _
   erw [laws.eventLaw_eq]
   apply profile.compiledPolicy.conditionalTailKernel_apply_eq_tailEventPathMeasureFromPrefix
-    model.toArena_terminalSet_measurable initialHistory
+    model.toArena_terminalSet_measurable (Arena.HistoryFrom.nil G.base.toArena G.base.init)
     (MeasurableHistoryModel.canonicalContinuationStart root)
     (model.canonicalContinuationPrefix root)
-  have hmass := laws.prefixMass_eq initialHistory root
+  have hmass := laws.prefixMass_eq root
   exact hmass ▸ hpositive
 
 /-- Supplied conditional state law on the positive-mass domain. -/
@@ -156,10 +177,10 @@ def conditionalContinuationStatePathMeasure
     [Nonempty (ℕ → model.toArena.PathEvent)]
     (profile : presentation.KernelBehavioralProfile)
     [laws : ConditionalContinuation profile]
-    (initialHistory root : CompleteHistory G)
-    (hpositive : profile.canonicalContinuationPrefixMass initialHistory root ≠ 0) :
+    (root : CompleteHistory G)
+    (hpositive : profile.canonicalContinuationPrefixMass root ≠ 0) :
     Measure (ℕ → model.toArena.State) :=
-  laws.stateLaw initialHistory root hpositive
+  laws.stateLaw root hpositive
 
 /-- Conditional state laws retain the exact continuation state projection. -/
 theorem conditionalContinuationStatePathMeasure_eq_continuation
@@ -167,17 +188,29 @@ theorem conditionalContinuationStatePathMeasure_eq_continuation
     [Nonempty (ℕ → model.toArena.PathEvent)]
     (profile : presentation.KernelBehavioralProfile)
     [laws : ConditionalContinuation profile]
-    (initialHistory root : CompleteHistory G)
-    (hpositive : profile.canonicalContinuationPrefixMass initialHistory root ≠ 0) :
-    profile.conditionalContinuationStatePathMeasure initialHistory root hpositive =
+    (root : CompleteHistory G)
+    (hpositive : profile.canonicalContinuationPrefixMass root ≠ 0) :
+    profile.conditionalContinuationStatePathMeasure root hpositive =
       profile.continuationStatePathMeasure root := by
-  change laws.stateLaw initialHistory root hpositive = _
+  change laws.stateLaw root hpositive = _
   erw [laws.stateLaw_eq]
   change (profile.conditionalContinuationEventPathMeasure
-    initialHistory root hpositive).map MeasurableKernelArena.eventPathStates = _
+    root hpositive).map MeasurableKernelArena.eventPathStates = _
   rw [profile.conditionalContinuationEventPathMeasure_eq_continuation
-    initialHistory root hpositive]
+    root hpositive]
   rfl
+
+/-- Conditioning on the singleton initial prefix recovers the entire state law. -/
+theorem conditionalContinuationStatePathMeasure_init
+    [StandardBorelSpace (ℕ → model.toArena.PathEvent)]
+    [Nonempty (ℕ → model.toArena.PathEvent)]
+    (profile : presentation.KernelBehavioralProfile)
+    [ConditionalContinuation profile] :
+    profile.conditionalContinuationStatePathMeasure
+      (Arena.HistoryFrom.nil G.base.toArena G.base.init) (by simp) =
+      profile.statePathMeasure (Arena.HistoryFrom.nil G.base.toArena G.base.init) := by
+  rw [profile.conditionalContinuationStatePathMeasure_eq_continuation,
+    profile.continuationStatePathMeasure_init]
 
 end MeasurableKernelPresentation.KernelBehavioralProfile
 
@@ -198,14 +231,14 @@ class ConditionalEvaluation
   /-- Expected utility for each player at an admitted conditional root. -/
   value : [StandardBorelSpace (ℕ → model.toArena.PathEvent)] →
     [Nonempty (ℕ → model.toArena.PathEvent)] →
-    (initialHistory root : CompleteHistory G) →
-    profile.canonicalContinuationPrefixMass initialHistory root ≠ 0 → N → ℝ
+    (root : CompleteHistory G) →
+    profile.canonicalContinuationPrefixMass root ≠ 0 → N → ℝ
   /-- The supplied utility is exactly the integral under the supplied state law. -/
   value_eq : ∀ [StandardBorelSpace (ℕ → model.toArena.PathEvent)]
-    [Nonempty (ℕ → model.toArena.PathEvent)] initialHistory root hpositive i,
-    value initialHistory root hpositive i =
+    [Nonempty (ℕ → model.toArena.PathEvent)] root hpositive i,
+    value root hpositive i =
       ∫ path, evaluation.utility i path
-        ∂profile.conditionalContinuationStatePathMeasure initialHistory root hpositive
+        ∂profile.conditionalContinuationStatePathMeasure root hpositive
 
 /-- Conditional integrals exist without a runtime selection of their values. -/
 theorem ConditionalEvaluation.nonempty
@@ -215,12 +248,13 @@ theorem ConditionalEvaluation.nonempty
     Nonempty (ConditionalEvaluation evaluation profile) := by
   exact ⟨{
     value := by
-      intro _ _ initialHistory root hpositive i
+      intro _ _ root hpositive i
       exact ∫ path, evaluation.utility i path
-        ∂profile.conditionalContinuationStatePathMeasure initialHistory root hpositive
+        ∂profile.conditionalContinuationStatePathMeasure root hpositive
     value_eq := by intros; rfl }⟩
 
-/-- Supplied expected utility under positive-prefix conditioning. -/
+/-- Supplied expected utility on the shifted tail after conditioning.
+Use `originalObjectiveAt root` for an objective on the original path. -/
 def conditionalContinuationExpectedUtility
     [StandardBorelSpace (ℕ → model.toArena.PathEvent)]
     [Nonempty (ℕ → model.toArena.PathEvent)]
@@ -228,10 +262,10 @@ def conditionalContinuationExpectedUtility
     (profile : presentation.KernelBehavioralProfile)
     [ConditionalContinuation profile]
     [values : ConditionalEvaluation evaluation profile]
-    (initialHistory root : CompleteHistory G)
-    (hpositive : profile.canonicalContinuationPrefixMass initialHistory root ≠ 0)
+    (root : CompleteHistory G)
+    (hpositive : profile.canonicalContinuationPrefixMass root ≠ 0)
     (i : N) : ℝ :=
-  values.value initialHistory root hpositive i
+  values.value root hpositive i
 
 /-- Positive-prefix conditional expected utility equals continuation utility. -/
 theorem conditionalContinuationExpectedUtility_eq_continuation
@@ -241,17 +275,17 @@ theorem conditionalContinuationExpectedUtility_eq_continuation
     (profile : presentation.KernelBehavioralProfile)
     [ConditionalContinuation profile]
     [values : ConditionalEvaluation evaluation profile]
-    (initialHistory root : CompleteHistory G)
-    (hpositive : profile.canonicalContinuationPrefixMass initialHistory root ≠ 0)
+    (root : CompleteHistory G)
+    (hpositive : profile.canonicalContinuationPrefixMass root ≠ 0)
     (i : N) :
     evaluation.conditionalContinuationExpectedUtility
-        profile initialHistory root hpositive i =
+        profile root hpositive i =
       evaluation.continuationExpectedUtility profile root i := by
-  change values.value initialHistory root hpositive i = _
+  change values.value root hpositive i = _
   rw [values.value_eq]
   unfold continuationExpectedUtility
   rw [profile.conditionalContinuationStatePathMeasure_eq_continuation
-    initialHistory root hpositive]
+    root hpositive]
 
 end MeasurableHistoryModel.BoundedPathUtility
 
