@@ -60,6 +60,7 @@ public import EconCSLib.Examples.ExtensiveGame.RandomTermination
 public import EconCSLib.Examples.ExtensiveGame.RealizedInformationBoundary
 public import EconCSLib.Examples.ExtensiveGame.RecallHierarchy
 public import EconCSLib.Examples.ExtensiveGame.RecallImportBoundary
+public import EconCSLib.Examples.ExtensiveGame.RestartEquilibrium
 public import EconCSLib.Examples.ExtensiveGame.RootScopedKuhn
 public import EconCSLib.Examples.ExtensiveGame.SimultaneousBits
 public import EconCSLib.Examples.ExtensiveGame.StochasticCompiler
