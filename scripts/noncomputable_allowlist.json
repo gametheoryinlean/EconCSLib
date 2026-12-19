@@ -41,6 +41,7 @@
     "EconCSLib.GameTheory.ExtensiveGame.Compiler.StochasticGameTreeObserved",
     "EconCSLib.GameTheory.ExtensiveGame.Execution.Discrete.CertifiedPathApproximation",
     "EconCSLib.GameTheory.ExtensiveGame.Execution.Discrete.ConditionalContinuation",
+    "EconCSLib.GameTheory.ExtensiveGame.Execution.Discrete.ContinuationAgreement",
     "EconCSLib.GameTheory.ExtensiveGame.Execution.Discrete.ContinuationTruncation",
     "EconCSLib.GameTheory.ExtensiveGame.Execution.Discrete.DiscountedPathUtility",
     "EconCSLib.GameTheory.ExtensiveGame.Execution.Discrete.EffectiveKernelBehavioralProfile",
@@ -276,6 +277,76 @@
       ]
     },
     {
+      "declaration": "Examples.MeasurableKernelContinuationNashBoundary.AnalyticArena",
+      "reason": "The discrete history model uses measure-valued transitions for the two-decision tree.",
+      "bridge_lemmas": [
+        "Examples.MeasurableKernelContinuationNashBoundary.transition_root_true"
+      ]
+    },
+    {
+      "declaration": "Examples.MeasurableKernelContinuationNashBoundary.assembledBaseline",
+      "reason": "Assembly combines the baseline Boolean choices into a profile of measurable kernels.",
+      "bridge_lemmas": [
+        "Examples.MeasurableKernelContinuationNashBoundary.assembledBaseline_continuationExpectedUtility_root"
+      ]
+    },
+    {
+      "declaration": "Examples.MeasurableKernelContinuationNashBoundary.assembledDeviation",
+      "reason": "Assembly turns the replacement strategy into a profile of measurable kernels evaluated at the second decision.",
+      "bridge_lemmas": [
+        "Examples.MeasurableKernelContinuationNashBoundary.assembledDeviation_continuationExpectedUtility_second"
+      ]
+    },
+    {
+      "declaration": "Examples.MeasurableKernelContinuationNashBoundary.baselineProfile",
+      "reason": "The prescribed baseline bundles are interpreted as point masses at both decisions.",
+      "bridge_lemmas": [
+        "Examples.MeasurableKernelContinuationNashBoundary.baselineProfile_kernel"
+      ]
+    },
+    {
+      "declaration": "Examples.MeasurableKernelContinuationNashBoundary.deviatedProfile",
+      "reason": "Replacing the sole player changes a measure-valued profile, with the new bundles witnessed after assembly.",
+      "bridge_lemmas": [
+        "Examples.MeasurableKernelContinuationNashBoundary.assembledDeviation_compiled_kernel_of_player"
+      ]
+    },
+    {
+      "declaration": "Examples.MeasurableKernelContinuationNashBoundary.goodStrategy",
+      "reason": "Deterministic favorable bundles are represented by Dirac kernels at the player's information states.",
+      "bridge_lemmas": [
+        "Examples.MeasurableKernelContinuationNashBoundary.goodStrategy_kernel"
+      ]
+    },
+    {
+      "declaration": "Examples.MeasurableKernelContinuationNashBoundary.historyModel",
+      "reason": "The discrete history lift turns deterministic append in the two-decision tree into a transition kernel.",
+      "bridge_lemmas": [
+        "Examples.MeasurableKernelContinuationNashBoundary.assembledBaseline_continuationCoordinate_one_root"
+      ]
+    },
+    {
+      "declaration": "Examples.MeasurableKernelContinuationNashBoundary.presentation",
+      "reason": "The presentation combines the two decision histories with a measure-valued realization of player actions.",
+      "bridge_lemmas": [
+        "Examples.MeasurableKernelContinuationNashBoundary.assembledBaseline_compiled_kernel_of_player"
+      ]
+    },
+    {
+      "declaration": "Examples.MeasurableKernelContinuationNashBoundary.realization",
+      "reason": "The presentation's realization stores a deterministic bundle kernel whose action law is read after compilation.",
+      "bridge_lemmas": [
+        "Examples.MeasurableKernelContinuationNashBoundary.assembledBaseline_compiled_kernel_of_player"
+      ]
+    },
+    {
+      "declaration": "Examples.MeasurableKernelContinuationNashBoundary.realizationKernel",
+      "reason": "The history-action pair is turned into a Dirac measure on the legal bundle.",
+      "bridge_lemmas": [
+        "Examples.MeasurableKernelContinuationNashBoundary.realizationKernel_apply"
+      ]
+    },
+    {
       "declaration": "Examples.NonmeasurableFiberLegalityBoundary.arena",
       "reason": "The Boolean arena equips a deterministic transition kernel with trivial measurable spaces.",
       "bridge_lemmas": [
@@ -442,6 +513,184 @@
       ]
     },
     {
+      "declaration": "Examples.ObservedMeasurableKernelAlmostSureOutcomeBoundary.historyModel",
+      "reason": "The discrete history lift turns finite stopping transitions into kernels for comparison with the exact unfinished mass.",
+      "bridge_lemmas": [
+        "Examples.ObservedMeasurableKernelAlmostSureOutcomeBoundary.analytic_unfinished_mass"
+      ]
+    },
+    {
+      "declaration": "Examples.ObservedMeasurableKernelOutcomeBoundary.AnalyticArena",
+      "reason": "The Boolean decision arena inherits the measurable append kernel of its history model.",
+      "bridge_lemmas": [
+        "Examples.ObservedMeasurableKernelOutcomeBoundary.transition_rootBundle"
+      ]
+    },
+    {
+      "declaration": "Examples.ObservedMeasurableKernelOutcomeBoundary.assembledBaseline",
+      "reason": "The assembled baseline stores the point-mass kernel for false and determines the corresponding path integral.",
+      "bridge_lemmas": [
+        "Examples.ObservedMeasurableKernelOutcomeBoundary.assembledBaseline_expectedUtility"
+      ]
+    },
+    {
+      "declaration": "Examples.ObservedMeasurableKernelOutcomeBoundary.assembledDeviation",
+      "reason": "The assembled replacement stores a kernel choosing true, changing the expected payoff.",
+      "bridge_lemmas": [
+        "Examples.ObservedMeasurableKernelOutcomeBoundary.assembledDeviation_expectedUtility"
+      ]
+    },
+    {
+      "declaration": "Examples.ObservedMeasurableKernelOutcomeBoundary.baselineProfile",
+      "reason": "The false choice becomes a deterministic kernel for every player input.",
+      "bridge_lemmas": [
+        "Examples.ObservedMeasurableKernelOutcomeBoundary.baselineProfile_kernel"
+      ]
+    },
+    {
+      "declaration": "Examples.ObservedMeasurableKernelOutcomeBoundary.deviatedProfile",
+      "reason": "The substituted player kernel is measured after assembly at the decision root.",
+      "bridge_lemmas": [
+        "Examples.ObservedMeasurableKernelOutcomeBoundary.assembledDeviation_compiled_kernel_root"
+      ]
+    },
+    {
+      "declaration": "Examples.ObservedMeasurableKernelOutcomeBoundary.historyModel",
+      "reason": "The one-step discrete history model uses a measure-valued transition at the Boolean root.",
+      "bridge_lemmas": [
+        "Examples.ObservedMeasurableKernelOutcomeBoundary.assembledBaseline_stateCoordinate_one"
+      ]
+    },
+    {
+      "declaration": "Examples.ObservedMeasurableKernelOutcomeBoundary.presentation",
+      "reason": "The presentation packages the measurable realization of a Boolean player decision.",
+      "bridge_lemmas": [
+        "Examples.ObservedMeasurableKernelOutcomeBoundary.assembledDeviation_compiled_kernel_root"
+      ]
+    },
+    {
+      "declaration": "Examples.ObservedMeasurableKernelOutcomeBoundary.realization",
+      "reason": "Compilation uses the presentation's realization kernel to turn the baseline choice into a concrete point mass.",
+      "bridge_lemmas": [
+        "Examples.ObservedMeasurableKernelOutcomeBoundary.assembledBaseline_compiled_kernel_root"
+      ]
+    },
+    {
+      "declaration": "Examples.ObservedMeasurableKernelOutcomeBoundary.realizationKernel",
+      "reason": "A deterministic measure-valued kernel places the selected Boolean action in the legal root bundle.",
+      "bridge_lemmas": [
+        "Examples.ObservedMeasurableKernelOutcomeBoundary.realizationKernel_apply"
+      ]
+    },
+    {
+      "declaration": "Examples.ObservedMeasurableKernelOutcomeBoundary.trueStrategy",
+      "reason": "The replacement chooses true through a point-mass kernel.",
+      "bridge_lemmas": [
+        "Examples.ObservedMeasurableKernelOutcomeBoundary.trueStrategy_kernel"
+      ]
+    },
+    {
+      "declaration": "Examples.ObservedNonAtomicKernelBoundary.AnalyticArena",
+      "reason": "The Borel arena supplies measurable transitions for the non-atomic real-action example.",
+      "bridge_lemmas": [
+        "Examples.ObservedNonAtomicKernelBoundary.statePathMeasure_lowerHalfCylinder"
+      ]
+    },
+    {
+      "declaration": "Examples.ObservedNonAtomicKernelBoundary.abstractKernel",
+      "reason": "The active tag selects unit-interval volume and the terminal tag selects the zero measure.",
+      "bridge_lemmas": [
+        "Examples.ObservedNonAtomicKernelBoundary.abstractKernel_false",
+        "Examples.ObservedNonAtomicKernelBoundary.abstractKernel_true"
+      ]
+    },
+    {
+      "declaration": "Examples.ObservedNonAtomicKernelBoundary.abstractMeasure",
+      "reason": "The information-indexed measures use continuous interval volume at the active signal.",
+      "bridge_lemmas": [
+        "Examples.ObservedNonAtomicKernelBoundary.RationalIntervals.abstractProbability_eq"
+      ]
+    },
+    {
+      "declaration": "Examples.ObservedNonAtomicKernelBoundary.chanceHistoryModel",
+      "reason": "The chance comparison uses a measurable append kernel on coded histories.",
+      "bridge_lemmas": [
+        "Examples.ObservedNonAtomicKernelBoundary.compiled_chance_root_kernel_exact"
+      ]
+    },
+    {
+      "declaration": "Examples.ObservedNonAtomicKernelBoundary.chancePresentation",
+      "reason": "The presentation fixes the image of interval volume as the chance kernel.",
+      "bridge_lemmas": [
+        "Examples.ObservedNonAtomicKernelBoundary.compiled_chance_root_kernel_exact"
+      ]
+    },
+    {
+      "declaration": "Examples.ObservedNonAtomicKernelBoundary.chanceProfile",
+      "reason": "The chance profile packages a fixed non-atomic law on realized action bundles.",
+      "bridge_lemmas": [
+        "Examples.ObservedNonAtomicKernelBoundary.compiled_chance_root_kernel_exact"
+      ]
+    },
+    {
+      "declaration": "Examples.ObservedNonAtomicKernelBoundary.concreteRootLaw",
+      "reason": "The measurable bundle embedding pushes forward unit-interval volume to a non-atomic root law.",
+      "bridge_lemmas": [
+        "Examples.ObservedNonAtomicKernelBoundary.compiled_player_root_kernel_exact",
+        "Examples.ObservedNonAtomicKernelBoundary.concreteRootLaw_singleton"
+      ]
+    },
+    {
+      "declaration": "Examples.ObservedNonAtomicKernelBoundary.eventPathMeasure",
+      "reason": "The non-atomic profile generates an infinite joint measure on complete history-action paths.",
+      "bridge_lemmas": [
+        "Examples.ObservedNonAtomicKernelBoundary.statePathMeasure_eq_map_eventPathMeasure"
+      ]
+    },
+    {
+      "declaration": "Examples.ObservedNonAtomicKernelBoundary.policy",
+      "reason": "The realized policy composes an interval-volume kernel with the deterministic legal-bundle realization.",
+      "bridge_lemmas": [
+        "Examples.ObservedNonAtomicKernelBoundary.compiled_player_root_kernel_exact"
+      ]
+    },
+    {
+      "declaration": "Examples.ObservedNonAtomicKernelBoundary.presentation",
+      "reason": "The presentation combines the Borel history model and the measurable real-action realization.",
+      "bridge_lemmas": [
+        "Examples.ObservedNonAtomicKernelBoundary.compiled_player_root_kernel_exact"
+      ]
+    },
+    {
+      "declaration": "Examples.ObservedNonAtomicKernelBoundary.profile",
+      "reason": "The player's admitted profile stores the non-atomic kernel and determines the root bundle distribution.",
+      "bridge_lemmas": [
+        "Examples.ObservedNonAtomicKernelBoundary.compiled_player_root_kernel_exact"
+      ]
+    },
+    {
+      "declaration": "Examples.ObservedNonAtomicKernelBoundary.realization",
+      "reason": "The presentation's restricted realization kernel embeds the interval-valued actions into real-valued bundles.",
+      "bridge_lemmas": [
+        "Examples.ObservedNonAtomicKernelBoundary.compiled_player_root_kernel_exact"
+      ]
+    },
+    {
+      "declaration": "Examples.ObservedNonAtomicKernelBoundary.realizationKernel",
+      "reason": "The restricted deterministic kernel interprets an interval action by its underlying real action.",
+      "bridge_lemmas": [
+        "Examples.ObservedNonAtomicKernelBoundary.realizationKernel_apply_nonterminal",
+        "Examples.ObservedNonAtomicKernelBoundary.realizationKernel_apply_terminal"
+      ]
+    },
+    {
+      "declaration": "Examples.ObservedNonAtomicKernelBoundary.statePathMeasure",
+      "reason": "The state law is a projection of the non-atomic trajectory measure. Rational interval unions give executable cylinder probabilities.",
+      "bridge_lemmas": [
+        "Examples.ObservedNonAtomicKernelBoundary.RationalIntervals.statePathMeasure_cylinder"
+      ]
+    },
+    {
       "declaration": "Examples.RealizedInformationBoundary.unitAbstractKernel",
       "reason": "A Boolean terminal tag selects either the Unit point mass or the zero measure.",
       "bridge_lemmas": [
@@ -501,6 +750,48 @@
       ]
     },
     {
+      "declaration": "ExtensiveGame.ObservedGame.MeasurableHistoryModel.BoundedPathUtility.continuationExpectedUtility",
+      "reason": "The continued expectation integrates a bounded path observable against the law from the canonical history prefix.",
+      "bridge_lemmas": [
+        "ExtensiveGame.ObservedGame.MeasurableHistoryModel.BoundedPathUtility.continuationExpectedUtility_init"
+      ]
+    },
+    {
+      "declaration": "ExtensiveGame.ObservedGame.MeasurableHistoryModel.BoundedPathUtility.expectedUtility",
+      "reason": "Bounded path expectation is a real integral, reducible to a state marginal under bounded termination.",
+      "bridge_lemmas": [
+        "ExtensiveGame.ObservedGame.MeasurableHistoryModel.BoundedTerminalPayoffExtension.expectedUtility_eq_integral_stateCoordinate_of_terminatesBy"
+      ]
+    },
+    {
+      "declaration": "ExtensiveGame.ObservedGame.MeasurableHistoryModel.BoundedTerminalPayoffExtension.continuationExpectedEventualUtility",
+      "reason": "The eventual continuation value is a real integral obtained as a limit of stopped payoffs under the stated absorption hypotheses.",
+      "bridge_lemmas": [
+        "ExtensiveGame.ObservedGame.MeasurableHistoryModel.BoundedTerminalPayoffExtension.continuationExpectedUtility_tendsto_expectedEventualUtility"
+      ]
+    },
+    {
+      "declaration": "ExtensiveGame.ObservedGame.MeasurableHistoryModel.BoundedTerminalPayoffExtension.eventualUtility",
+      "reason": "Classical selection of the first absorbing time reads the terminal payoff on paths that absorb.",
+      "bridge_lemmas": [
+        "ExtensiveGame.ObservedGame.MeasurableHistoryModel.BoundedTerminalPayoffExtension.eventualUtility_eq_of_absorbs"
+      ]
+    },
+    {
+      "declaration": "ExtensiveGame.ObservedGame.MeasurableHistoryModel.BoundedTerminalPayoffExtension.expectedEventualUtility",
+      "reason": "The eventual payoff integral is the limit of stopped expected utilities under almost-sure absorption.",
+      "bridge_lemmas": [
+        "ExtensiveGame.ObservedGame.MeasurableHistoryModel.BoundedTerminalPayoffExtension.expectedUtility_tendsto_expectedEventualUtility"
+      ]
+    },
+    {
+      "declaration": "ExtensiveGame.ObservedGame.MeasurableHistoryModel.PathUtility.expectedUtility",
+      "reason": "Integrating a measurable path payoff under a profile requires a state-path measure. Equal laws give equal expected payoffs.",
+      "bridge_lemmas": [
+        "ExtensiveGame.ObservedGame.MeasurableHistoryModel.PathUtility.expectedUtility_eq_of_statePathMeasure_eq"
+      ]
+    },
+    {
       "declaration": "ExtensiveGame.ObservedGame.MeasurableHistoryModel.discrete",
       "reason": "The discrete observed model turns deterministic history append into a measure-valued transition.",
       "bridge_lemmas": [
@@ -516,6 +807,20 @@
       ]
     },
     {
+      "declaration": "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile.continuationEventPathMeasure",
+      "reason": "The canonical event prefix supplies the absolute clock and recorded actions to the tail trajectory measure.",
+      "bridge_lemmas": [
+        "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile.continuationStatePathMeasure_eq_map_eventPathMeasure"
+      ]
+    },
+    {
+      "declaration": "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile.continuationStatePathMeasure",
+      "reason": "Projecting the continuation measure to states recovers the law from a concrete one-step transition at nonterminal roots.",
+      "bridge_lemmas": [
+        "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile.continuationStatePathMeasure_coordinate_one_of_nonterminal"
+      ]
+    },
+    {
       "declaration": "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile.eventPathMeasure",
       "reason": "The profile generates a joint measure on complete history-action paths from the supplied initial history.",
       "bridge_lemmas": [
@@ -523,10 +828,24 @@
       ]
     },
     {
+      "declaration": "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile.freshRestartStatePathMeasure",
+      "reason": "The time-zero trajectory measure starts again at the supplied history, giving a Dirac initial marginal.",
+      "bridge_lemmas": [
+        "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile.freshRestartStateCoordinateMeasure_zero"
+      ]
+    },
+    {
       "declaration": "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile.statePathMeasure",
       "reason": "The profile's state measure is the pushforward of the joint trajectory measure under the executable event-state projection.",
       "bridge_lemmas": [
         "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile.statePathMeasure_eq_map_eventPathMeasure"
+      ]
+    },
+    {
+      "declaration": "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile.unfinishedMass",
+      "reason": "Evaluating the trajectory measure on unfinished paths gives a mass whose vanishing characterizes termination by the horizon.",
+      "bridge_lemmas": [
+        "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile.terminatesBy_iff_unfinishedMass_eq_zero"
       ]
     },
     {
@@ -736,6 +1055,20 @@
       "bridge_lemmas": [
         "MeasurableKernelArena.EventHistoryActionPolicy.actionStepKernel_map_action",
         "MeasurableKernelArena.EventHistoryActionPolicy.actionStepKernel_map_state"
+      ]
+    },
+    {
+      "declaration": "MeasurableKernelArena.EventHistoryActionPolicy.conditionalTailKernel",
+      "reason": "Regular conditioning constructs a kernel from the joint prefix-tail law, agreeing with continuation at positive atoms.",
+      "bridge_lemmas": [
+        "MeasurableKernelArena.EventHistoryActionPolicy.conditionalTailKernel_eq_continuationTailKernel_of_prefix_ne_zero"
+      ]
+    },
+    {
+      "declaration": "MeasurableKernelArena.EventHistoryActionPolicy.continuationTailKernel",
+      "reason": "Shifting the trajectory kernel yields a tail kernel whose composition with the prefix law recovers the joint measure.",
+      "bridge_lemmas": [
+        "MeasurableKernelArena.EventHistoryActionPolicy.pathMeasure_map_prefix_tail_eq_compProd"
       ]
     },
     {

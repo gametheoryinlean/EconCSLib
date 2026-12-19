@@ -34,6 +34,7 @@ public import EconCSLib.Examples.ExtensiveGame.HiddenChoice
 public import EconCSLib.Examples.ExtensiveGame.HistoryDependentKernelBoundary
 public import EconCSLib.Examples.ExtensiveGame.HistoryDiamond
 public import EconCSLib.Examples.ExtensiveGame.LegacyApiMigration
+public import EconCSLib.Examples.ExtensiveGame.MeasurableKernelContinuationNashBoundary
 public import EconCSLib.Examples.ExtensiveGame.NonmeasurableFiberLegalityBoundary
 public import EconCSLib.Examples.ExtensiveGame.ObservableTerminal
 public import EconCSLib.Examples.ExtensiveGame.ObservedChanceCountablePresentationBoundary
@@ -44,6 +45,9 @@ public import EconCSLib.Examples.ExtensiveGame.ObservedChanceRealizedPresentatio
 public import EconCSLib.Examples.ExtensiveGame.ObservedEventKernelBoundary
 public import EconCSLib.Examples.ExtensiveGame.ObservedInfoRealization
 public import EconCSLib.Examples.ExtensiveGame.ObservedKernelProfileAssemblyBoundary
+public import EconCSLib.Examples.ExtensiveGame.ObservedMeasurableKernelAlmostSureOutcomeBoundary
+public import EconCSLib.Examples.ExtensiveGame.ObservedMeasurableKernelOutcomeBoundary
+public import EconCSLib.Examples.ExtensiveGame.ObservedNonAtomicKernelBoundary
 public import EconCSLib.Examples.ExtensiveGame.OccurrenceNonIso
 public import EconCSLib.Examples.ExtensiveGame.PositionalSolver
 public import EconCSLib.Examples.ExtensiveGame.PreservationImportBoundary
@@ -58,6 +62,7 @@ public import EconCSLib.Examples.ExtensiveGame.StochasticWinningImportBoundary
 public import EconCSLib.Examples.ExtensiveGame.StructuralCoreImportBoundary
 public import EconCSLib.Examples.ExtensiveGame.StructuralTermination
 public import EconCSLib.Examples.ExtensiveGame.SubgameImportBoundary
+public import EconCSLib.Examples.ExtensiveGame.TerminalAgreement
 public import EconCSLib.Examples.ExtensiveGame.TerminalKernelBoundary
 public import EconCSLib.Examples.ExtensiveGame.TerminalMoverIgnored
 public import EconCSLib.Examples.ExtensiveGame.TerminalStoppedExecution
