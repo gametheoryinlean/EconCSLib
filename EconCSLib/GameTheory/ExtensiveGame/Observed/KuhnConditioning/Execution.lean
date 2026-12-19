@@ -16,6 +16,8 @@ the bounded complete-history law of a finite mixture of plans with that of
 the behavioral profile obtained by conditioning. At a player step, condition
 only the acting player's plan on the observed action. At a chance step the
 product law stays fixed. The payoff result follows by mapping histories.
+For finite decision presentations, pruning impossible plan branches
+preserves the bounded payoff law at every history.
 -/
 
 @[expose] public section
@@ -621,6 +623,50 @@ theorem mixedToBehavioral_stoppedPayoffLawFrom
         profile current fuel)
   exact (G.finiteLawMixedToBehavioral_boundedHistoryLaw
     certificate profile offPath current fuel).map G.stoppedPayoffAtHistory
+
+/-- Pruning zero-weight plans before recursive execution leaves the payoff
+distribution unchanged. Both profiles are constructed at the same fixed
+root, even when their action laws are evaluated at a later history. -/
+theorem prunedMixedToBehavioral_stoppedPayoffLawFrom
+    [DecidableEq N]
+    [(state : G.observed.base.State) → Decidable (G.observed.base.isTerminal state)]
+    (h : G.observed.FiniteKuhnHypotheses)
+    (profile : G.observed.MixedProfile) (offPath : G.observed.BehavioralProfile)
+    (root current : G.observed.base.toArena.HistoryFrom G.observed.base.init)
+    (fuel : ℕ) :
+    (G.behavioralStoppedPayoffLawFrom
+       (h.prunedMixedToBehavioralProfileAt G.observed root profile offPath) current fuel).Equivalent
+      (G.behavioralStoppedPayoffLawFrom
+       (h.mixedToBehavioralProfileAt G.observed root profile offPath) current fuel) := by
+  let left := h.prunedMixedToBehavioralProfileAt G.observed root profile offPath
+  let right := h.mixedToBehavioralProfileAt G.observed root profile offPath
+  have step (history : G.observed.base.toArena.HistoryFrom G.observed.base.init)
+      (live : ¬ G.observed.base.isTerminal history.1) :
+      (BehavioralProfile.toHistoryPolicy G left history live).Equivalent
+        (BehavioralProfile.toHistoryPolicy G right history live) := by
+    cases hm : G.observed.base.mover history.1 with
+    | none =>
+      rw [BehavioralProfile.toHistoryPolicy_of_chance G left history live hm,
+          BehavioralProfile.toHistoryPolicy_of_chance G right history live hm]
+      exact .refl _
+    | some i =>
+      rw [BehavioralProfile.toHistoryPolicy_of_mover G left history live i hm,
+          BehavioralProfile.toHistoryPolicy_of_mover G right history live i hm]
+      let hd := G.observed.base.toArena.isDecision_of_not_isTerminal history.1 live
+      exact (h.prunedMixedToBehavioralProfileAt_equivalent G.observed root profile offPath i
+        (G.observed.representedInfoAt history i hm hd)).map (G.observed.actionEquiv history i hm hd)
+  unfold behavioralStoppedPayoffLawFrom
+  apply FiniteLaw.Equivalent.map
+  induction fuel generalizing current with
+  | zero => exact .refl _
+  | succ fuel ih =>
+    by_cases ht : G.observed.base.isTerminal current.1
+    · rw [Arena.stochasticHistoryLawFrom_succ_of_terminal _ _ _ ht,
+          Arena.stochasticHistoryLawFrom_succ_of_terminal _ _ _ ht]
+      exact .refl _
+    · rw [Arena.stochasticHistoryLawFrom_succ_of_not_terminal _ _ _ ht,
+          Arena.stochasticHistoryLawFrom_succ_of_not_terminal _ _ _ ht]
+      exact (step current ht).bind fun action => ih _
 
 
 end ExtensiveGame.ObservedChanceGame

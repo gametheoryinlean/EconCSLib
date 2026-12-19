@@ -7,12 +7,16 @@ module
 
 public import EconCSLib.Math.Probability.FiniteLaw.Conditioning
 public import EconCSLib.Math.Probability.FiniteLaw.Product
+public import EconCSLib.Math.Probability.FiniteLaw.Prune
 public import EconCSLib.GameTheory.ExtensiveGame.Observed.Kuhn
 
 /-!
 # EconCSLib.GameTheory.ExtensiveGame.Observed.KuhnConditioning.Posterior
 
 Batch and sequential posterior conditioning of complete pure plans.
+`prunedPosteriorAfterDecisions` discards plans of weight zero before each
+observation and before the next action is read. It fails on exactly the same
+decision sequences and preserves the posterior distribution on success.
 -/
 
 @[expose] public section
@@ -225,6 +229,51 @@ def posteriorAfterDecisions {i : N}
           pureStrategy decision.1)
         decision.2)
     strategy
+
+/-- Discard zero weights before evaluating the next remembered action.
+Even on an empty sequence the resulting plan law is ready for projection. -/
+def prunedPosteriorAfterDecisions {i : N}
+    [∀ information : G.RepresentedInfo i,
+      DecidableEq (G.InfoAction i information.1)] :
+    G.MixedStrategy i → List (G.PersonalDecision i) → Option (G.MixedStrategy i)
+  | strategy, [] => some strategy.dropZeroWeights
+  | strategy, decision :: tail =>
+      (strategy.dropZeroWeights.conditionOnFiber (fun plan => plan decision.1) decision.2).bind
+        fun post => prunedPosteriorAfterDecisions post tail
+
+/-- Pruning after each conditioning step preserves the posterior distribution
+and the distinction between possible and impossible observations. -/
+theorem prunedPosteriorAfterDecisions_equivalent {i : N}
+    [∀ information : G.RepresentedInfo i,
+      DecidableEq (G.InfoAction i information.1)]
+    (strategy : G.MixedStrategy i) (decisions : List (G.PersonalDecision i)) :
+    Option.Rel FiniteLaw.Equivalent
+      (strategy.prunedPosteriorAfterDecisions G decisions)
+      (strategy.posteriorAfterDecisions G decisions) := by
+  suffices ∀ left right : G.MixedStrategy i, left.Equivalent right →
+      Option.Rel FiniteLaw.Equivalent
+        (left.prunedPosteriorAfterDecisions G decisions)
+        (right.posteriorAfterDecisions G decisions) from
+    this strategy strategy (.refl _)
+  induction decisions with
+  | nil =>
+    intro left right h
+    exact .some (left.dropZeroWeights_equivalent.trans h)
+  | cons decision tail ih =>
+    intro left right h
+    have step := (left.dropZeroWeights_equivalent.trans h).conditionOnFiber
+      (fun plan => plan decision.1) decision.2
+    rw [prunedPosteriorAfterDecisions]
+    change Option.Rel FiniteLaw.Equivalent _
+      ((right.conditionOnFiber (fun plan => plan decision.1) decision.2).bind
+        fun post => posteriorAfterDecisions G post tail)
+    generalize left.dropZeroWeights.conditionOnFiber (fun plan => plan decision.1)
+      decision.2 = x at step ⊢
+    generalize right.conditionOnFiber (fun plan => plan decision.1)
+      decision.2 = y at step ⊢
+    cases step with
+    | none => exact .none
+    | some he => exact ih _ _ he
 
 private theorem posteriorAfterDecisions_congr {i : N}
     [∀ information : G.RepresentedInfo i,
