@@ -388,7 +388,9 @@ def toKernelBehavioralProfile
           profile time events hnonterminal hmover).symm
 
 /-- This embedding uses one original information-action law across all
-occurrences and preserves each concrete player choice after realization. -/
+occurrences and preserves the induced action-bundle measures. Recovering
+concrete finite laws from those measures requires separation, as in
+`RepresentsPlayerActions.actionLawAt_equivalent`. -/
 theorem toKernelBehavioralProfile_representsPlayerActions
     (presentation : MeasurablePresentation G model)
     (profile : G.observed.BehavioralProfile) :

@@ -521,6 +521,14 @@
       ]
     },
     {
+      "declaration": "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile.absoluteEventPathMeasureFromPrefix",
+      "reason": "The compiled kernel trajectory is a measure on paths extending the supplied finite joint event prefix at its original time.",
+      "bridge_lemmas": [
+        "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile.absoluteEventPathMeasureFromPrefix_map_frestrictLe",
+        "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile.absoluteEventPathMeasureFromPrefix_initial"
+      ]
+    },
+    {
       "declaration": "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile.eventPathMeasure",
       "reason": "The profile generates a joint measure on complete history-action paths from the supplied initial history.",
       "bridge_lemmas": [
