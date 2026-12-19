@@ -126,6 +126,14 @@ def HasPathwiseWinningStrategy
     G.IsCompatibleWithPlayerStrategy i strategy play →
       play ∈ W i
 
+/-- Forgetting endpoint payoffs preserves pathwise winning for the same strategy. -/
+theorem hasPathwiseWinningStrategy_iff_toControlled
+    (W : G.base.toArena.WinningCondition G.base.init N)
+    (i : N) (strategy : G.PureStrategy i) :
+    G.HasPathwiseWinningStrategy W i strategy ↔
+      G.toControlledObservedGame.HasPathwiseWinningStrategy W i strategy :=
+  Iff.rfl
+
 /-- The selected strategy extends to at least one complete pure profile. -/
 def HasPureProfileExtension
     (G : ObservedGame N U)

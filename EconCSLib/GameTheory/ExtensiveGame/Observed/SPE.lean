@@ -24,7 +24,7 @@ primitive is termination of every pure profile from one accumulated history:
 G.PureTerminatingAt hNoChance current
 ```
 
-`PureTerminating` quantifies that condition over every
+`PureTerminatingOnRoots` quantifies that condition over every
 presentation-designated continuation root, while `PureTerminatingOn`
 restricts it to an explicit lawful subgame system. Both relative-system and
 standard SPE use `PureTerminatingOn`; standard SPE additionally requires a
@@ -43,7 +43,7 @@ directions.
 
 * `ObservedGame.PureTerminatesFrom` — one profile eventually terminates from
   one accumulated history.
-* `ObservedGame.PureTerminating` — all pure profiles terminate from every
+* `ObservedGame.PureTerminatingOnRoots` — all pure profiles terminate from every
   presentation-designated continuation root.
 * `ObservedGame.terminalContinuationGameForm` — total `N → U` continuation
   outcome semantics.
@@ -56,7 +56,7 @@ directions.
 
 ## Main results
 
-* `Iso.pureTerminatesFrom_iff` and `pureTerminating_iff` — termination
+* `Iso.pureTerminatesFrom_iff` and `pureTerminatingOnRoots_iff` — termination
   invariance.
 * `Iso.map_terminalHistoryFrom` and `map_terminalPayoffFrom` — exact total
   outcome preservation.

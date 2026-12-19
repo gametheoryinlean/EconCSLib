@@ -34,10 +34,16 @@ jobs:
         with:
           path: |
             ~/.elan
-            .lake
-          key: ${{ runner.os }}-lake-${{ hashFiles('lean-toolchain', 'lakefile.toml', 'lake-manifest.json', 'scripts/ci/EconCSLibLinters.lean') }}-${{ github.sha }}
+            .lake/packages
+          key: ${{ runner.os }}-lake-packages-${{ hashFiles('lean-toolchain', 'lakefile.toml', 'lake-manifest.json') }}
+
+      - name: Cache project outputs and matching timing receipts
+        uses: actions/cache@v4
+        with:
+          path: .lake/build
+          key: ${{ runner.os }}-lake-build-${{ hashFiles('lean-toolchain', 'lakefile.toml', 'lake-manifest.json', 'scripts/ci/EconCSLibLinters.lean') }}-${{ github.sha }}
           restore-keys: |
-            ${{ runner.os }}-lake-${{ hashFiles('lean-toolchain', 'lakefile.toml', 'lake-manifest.json', 'scripts/ci/EconCSLibLinters.lean') }}-
+            ${{ runner.os }}-lake-build-${{ hashFiles('lean-toolchain', 'lakefile.toml', 'lake-manifest.json', 'scripts/ci/EconCSLibLinters.lean') }}-
 
       - name: Fetch Mathlib cache
         run: lake exe cache get
@@ -49,8 +55,14 @@ jobs:
         run: |
           set -euo pipefail
           base="${PR_BASE:-${PUSH_BASE:-}}"
-          if [[ -z "$base" || "$base" == 0000000000000000000000000000000000000000 ]]; then
-            base="$(git rev-parse HEAD^)"
+          if [[ -z "$base" ]]; then
+            base="$(git rev-parse --verify --quiet HEAD^ || true)"
+          fi
+          # A force push can leave the previous tip outside the checkout. In
+          # that case check every module, including the new-file memory cap.
+          if [[ -z "$PR_BASE" ]] && ! git merge-base "$base" HEAD >/dev/null 2>&1; then
+            echo "::notice::No reachable push base. Checking every library module."
+            base=:all
           fi
           log="$RUNNER_TEMP/econcslib-build.log"
           python3 scripts/build_time_limits.py prepare --base "$base"
@@ -95,11 +107,12 @@ jobs:
 
       - name: Validate extensive-game execution and relations
         run: |
-          python3 scripts/check_lean_placeholders.py tests/ExtensiveGameClients.lean
+          python3 scripts/check_lean_placeholders.py tests/ExtensiveGameClients.lean tests/WinningChoice.lean
           lake build EconCSLib.GameTheory.ExtensiveGame.Execution.Objective \
             EconCSLib.GameTheory.ExtensiveGame.Relations.Discrete.KernelWeakSimulation \
             EconCSLib.GameTheory.ExtensiveGame.Relations.Discrete.StochasticNaturality
           lake env lean -DwarningAsError=true tests/ExtensiveGameClients.lean
+          lake env lean -DwarningAsError=true tests/WinningChoice.lean
 
       - name: Check extensive-game contracts and replay proofs
         run: |

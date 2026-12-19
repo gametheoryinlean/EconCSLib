@@ -394,7 +394,7 @@ theorem sequentialPrefixProbability_succ {n k : ℕ}
 /-- Initially the unique empty accepted history has probability one. -/
 theorem acceptedPrefixProbability_empty {n : ℕ}
     (L : Lottery ℝ (Finset (Fin n))) : acceptedPrefixProbability L ∅ ∅ = 1 := by
-  simpa [acceptedPrefixProbability] using L.property.2
+  simp [acceptedPrefixProbability]
 
 /-- After all labels have arrived, a prefix mass is exactly its outcome mass. -/
 theorem acceptedPrefixProbability_full {n : ℕ}

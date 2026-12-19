@@ -54,6 +54,7 @@ public import EconCSLib.Examples.ExtensiveGame.RecallHierarchy
 public import EconCSLib.Examples.ExtensiveGame.RecallImportBoundary
 public import EconCSLib.Examples.ExtensiveGame.RootScopedKuhn
 public import EconCSLib.Examples.ExtensiveGame.SimultaneousBits
+public import EconCSLib.Examples.ExtensiveGame.StochasticCompiler
 public import EconCSLib.Examples.ExtensiveGame.StochasticWinningImportBoundary
 public import EconCSLib.Examples.ExtensiveGame.StructuralCoreImportBoundary
 public import EconCSLib.Examples.ExtensiveGame.StructuralTermination
