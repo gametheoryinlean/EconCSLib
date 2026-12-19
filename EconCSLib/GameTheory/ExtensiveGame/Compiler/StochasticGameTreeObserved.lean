@@ -19,7 +19,10 @@ decisions. The public observation is trivial.
 The compiler preserves the source tree's finite child-occurrence type and
 chance `FiniteLaw` definitionally. A source pure policy induces a Dirac behavioral
 profile. Bounded execution then has exactly the same endpoint-subtree law as
-the source recursive execution.
+the source recursive execution. Here `fuel` counts transitions. The source
+payoff evaluator also charges one unit to read a leaf. Thus the compiled
+expected payoff after `fuel` transitions equals `expectedPayoffWithFuel` at
+`fuel + 1`, including when the current node is already a leaf.
 
 The structural arena, history paths and source endpoint laws are defined for
 any payoff type `K`. The total payoff field required by `ExtensiveGame` uses
@@ -37,6 +40,7 @@ any payoff type `K`. The total payoff field required by `ExtensiveGame` uses
 * `policyHistoryPolicy_player` and `policyHistoryPolicy_chance`
 * `stochasticHistoryLawFrom_map_endpoint`
 * `stochasticHistoryLawFrom_map_payoff`
+* `stochasticHistoryLawFrom_expect_payoff`
 * `policyToBehavioralProfile_deviate`
 -/
 
@@ -373,7 +377,8 @@ theorem policyHistoryPolicy_chance
   rfl
 
 /-- Source-side bounded endpoint law.  It stops at leaves and otherwise uses
-the same pure player choice and chance bind as the compiled execution. -/
+the same pure player choice and chance bind as the compiled execution.
+Zero fuel retains the current node, including any terminal payoff. -/
 def endpointLawWithFuel :
     ℕ → Policy N K → List ℕ → StochasticGameTree N K →
       FiniteLaw (StochasticGameTree N K)
@@ -529,6 +534,58 @@ theorem stochasticHistoryLawFrom_map_payoff
           (historyPath current.2) current.1).map statePayoff := by
       rw [stochasticHistoryLawFrom_map_endpoint
         root policy current fuel]
+
+section ExpectedPayoff
+
+variable {V : Type*} [DivisionSemiring V] [CharZero V]
+
+private theorem expect_bind {α β : Type*}
+    (law : FiniteLaw α) (next : α → FiniteLaw β) (v : β → V) :
+    (law.bind next).expect v = law.expect fun i => (next i).expect v := by
+  unfold FiniteLaw.expect
+  rw [FiniteLaw.bind_atoms]
+  induction law.atoms with
+  | nil => rfl
+  | cons a l ih =>
+    simp only [List.flatMap_cons, List.map_append, List.sum_append,
+      List.map_cons, List.sum_cons, ih,
+      List.map_map, Function.comp_def, map_mul, mul_assoc, List.sum_map_mul_left]
+
+/-- Reading an endpoint payoff costs one extra unit of source fuel.
+An unfinished endpoint contributes zero under both conventions. -/
+theorem endpointLawWithFuel_expect_statePayoff
+    (policy : Policy N V) (path : List ℕ) (tree : StochasticGameTree N V) (fuel : ℕ) (i : N) :
+    (endpointLawWithFuel fuel policy path tree).expect (fun t => statePayoff t i) =
+      expectedPayoffWithFuel (fuel + 1) policy path tree i := by
+  induction fuel generalizing path tree with
+  | zero =>
+    cases tree <;>
+      simp [endpointLawWithFuel, expectedPayoffWithFuel, FiniteLaw.expect, statePayoff]
+  | succ fuel ih =>
+    cases tree with
+    | Leaf => simp [endpointLawWithFuel, expectedPayoffWithFuel, FiniteLaw.expect, statePayoff]
+    | Player => exact ih _ _
+    | Chance =>
+      rw [endpointLawWithFuel, expect_bind, expectedPayoffWithFuel]
+      simp only [ih]
+
+/-- Compiled play for `fuel` transitions and source evaluation with
+`fuel + 1` units give the same expected payoff at any retained history. -/
+theorem stochasticHistoryLawFrom_expect_payoff
+    (root : StochasticGameTree N V) (policy : Policy N V)
+    (current : (toExtensiveGame root).toArena.HistoryFrom root) (fuel : ℕ) (i : N) :
+    ((toExtensiveGame root).toArena.stochasticHistoryLawFrom
+        (ExtensiveGame.ObservedChanceGame.BehavioralProfile.toHistoryPolicy
+          (toObservedChanceGame root)
+          (policyToBehavioralProfile root policy))
+        current fuel).expect (fun history => (toExtensiveGame root).payoff history.1 i) =
+      expectedPayoffWithFuel (fuel + 1) policy (historyPath current.2) current.1 i := by
+  erw [← endpointLawWithFuel_expect_statePayoff, ← stochasticHistoryLawFrom_map_endpoint]
+  unfold FiniteLaw.expect
+  erw [FiniteLaw.map_atoms, List.map_map]
+  rfl
+
+end ExpectedPayoff
 
 /-! ### Unilateral source deviations -/
 
