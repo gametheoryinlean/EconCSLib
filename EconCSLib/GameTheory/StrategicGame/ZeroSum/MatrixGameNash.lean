@@ -101,14 +101,28 @@ theorem value_eq_maximin {𝕜 : Type} [Field 𝕜] [ConditionallyCompleteLinear
 
 theorem value_eq_minimax : A.value = A.minimax := A.minimax_theorem
 
-/-- **Point-wise duality gap** at a strategy pair: the column player's
-realised loss-cap minus the row player's realised guarantee.
-Always nonnegative, zero exactly at optimal pairs.
-
-Field-generic: just the difference of two L2 guarantees, no sup/inf. -/
+/-- **Pointwise duality gap** between the column player's loss cap and
+the row player's guarantee. The subtraction only needs a linear order to
+select the two extrema. When the order respects the field operations,
+`dualityGap_nonneg` bounds it below by zero. -/
 noncomputable def dualityGap {𝕜 : Type} [Field 𝕜] [LinearOrder 𝕜]
     (A : MatrixGame I J 𝕜) (xx : simplexWeights 𝕜 I) (yy : simplexWeights 𝕜 J) : 𝕜 :=
   A.guaranteeII yy - A.guaranteeI xx
+
+/-- Over a linearly ordered field the expected payoff lies between the
+pure-response guarantees, so the duality gap is nonnegative. -/
+theorem dualityGap_nonneg {𝕜 : Type} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
+    (A : MatrixGame I J 𝕜) (x : simplexWeights 𝕜 I) (y : simplexWeights 𝕜 J) :
+    0 ≤ A.dualityGap x y := by
+  apply sub_nonneg.mpr
+  calc
+    A.guaranteeI x = wsum y (fun _ => A.guaranteeI x) := (wsum_const y _).symm
+    _ ≤ wsum y (fun j => A.Ej x j) :=
+      wsum_le_wsum y fun j => Finset.inf'_le _ (Finset.mem_univ j)
+    _ = wsum x (fun i => A.Ei i y) := (wsum_wsum_comm x y A.g).symm
+    _ ≤ wsum x (fun _ => A.guaranteeII y) :=
+      wsum_le_wsum x fun i => Finset.le_sup' (fun i => A.Ei i y) (Finset.mem_univ i)
+    _ = A.guaranteeII y := wsum_const x _
 
 /-- The set of **optimal row strategies**: mixed strategies that achieve the
 maximin value. -/

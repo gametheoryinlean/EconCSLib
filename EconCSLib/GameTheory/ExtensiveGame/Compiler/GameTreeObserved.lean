@@ -20,24 +20,25 @@ public observations reveal the current subtree, while a decision information
 state stores the full node context `(mover, head, tail)`.  Its indexed abstract
 action type is definitionally the old `GameTree` child-choice type.
 
-This compiler deliberately inherits the historical endpoint/global strategy
-semantics: structurally equal subtree values have equal observations and node
-information even when they occur at different complete histories. It is not
-the canonical occurrence-sensitive perfect-information presentation. Use
-`GameTreeOccurrenceObserved` when distinct history occurrences must be
-distinguishable.
+Both structural compilers use child values as actions. List membership is
+a proof, so duplicate siblings yield the same action and the same extended
+history. Equal subtrees reached through different structural histories also
+have equal observations here. `GameTreeOccurrenceObserved` distinguishes those
+histories but still shares the duplicate-sibling quotient. For decisions at
+each list index use `GameTree.PositionalStrategy`.
 
-This module supplies validation targets for the observed-game design:
+## Main results
 
-* one player's observed pure strategies are equivalent to
-  `GameTree.PlayerStrategy`;
-* stopped execution of a translated strategy reaches the same terminal payoff
-  as `GameTree.outcome`;
-* compiled histories correspond to `GameTree.Subtree` occurrences;
-* the compiled game is pure terminating from every history root; and
-* termination-certified observed Nash on presentation-designated
-  continuations is equivalent to the existing root-scoped
-  `GameTree.IsSubgamePerfectOn`.
+* `playerStrategyToObservedStrategy` restricts structural plans to represented
+  decisions below the chosen root. Unreachable coordinates are discarded.
+* Stopped execution of a translated strategy reaches the same terminal payoff
+  as `GameTree.outcome` with sufficient fuel.
+* A subtree is reachable exactly when a compiled history to it exists.
+* `endpointTerminationPlanOnAllContinuations` supplies termination from every
+  history root.
+* `toGameForm_isNash_iff_toStrategicGame` identifies the two structural Nash
+  predicates. It makes no claim about equivalence of observed and structural
+  subgame perfection.
 -/
 
 @[expose] public section
@@ -48,7 +49,8 @@ variable {N U : Type*}
 
 /-! ### Base extensive game -/
 
-/-- Legal actions in the Arena presentation of a tree. -/
+/-- A legal action selects a child value. Equal siblings give one action
+because evidence of list membership is proof-irrelevant. -/
 def arenaAction : GameTree N U → Type _
   | .Leaf _ => PEmpty
   | .Node _ head tail => {child : GameTree N U // child ∈ head :: tail}
@@ -181,7 +183,7 @@ theorem arenaHistory_subtree {root : GameTree N U} :
           exact
             (Subtree.child_mem mover head tail action.2).trans ih
 
-/-- Every subtree occurrence has at least one corresponding compiled Arena
+/-- Every subtree value has at least one corresponding compiled Arena
 history from the original root. -/
 theorem Subtree.arenaHistory_nonempty {subtree root : GameTree N U}
     (hsubtree : Subtree subtree root) :
@@ -291,9 +293,8 @@ instance toObservedGame.instTerminalDecidable (root : GameTree N U) :
 /-! ### Strategy correspondence -/
 
 /-- Restrict a structural endpoint plan to node contexts represented by a
-genuine decision history from `root`.  Unlike the former API, this is not
-claimed to be an equivalence: an unrestricted `PlayerStrategy` also contains
-irrelevant coordinates at node values that never occur below `root`. -/
+genuine decision history from `root`.  An unrestricted `PlayerStrategy` also
+contains coordinates at node values that never occur below `root`. -/
 def playerStrategyToObservedStrategy (root : GameTree N U) (i : N)
     (strategy : PlayerStrategy N U) :
     (toObservedGame root).PureStrategy i :=

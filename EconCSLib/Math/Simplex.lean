@@ -181,6 +181,12 @@ theorem stdSimplex.mix_apply (α : 𝕜) (hα₀ : 0 ≤ α) (hα₁ : α ≤ 1)
     (x y : simplexWeights 𝕜 I) (i : I) :
     (stdSimplex.mix α hα₀ hα₁ x y).val i = α * x.val i + (1 - α) * y.val i := rfl
 
+@[simp]
+theorem stdSimplex.coe_mix_apply (α : 𝕜) (hα₀ : 0 ≤ α) (hα₁ : α ≤ 1)
+    (x y : simplexWeights 𝕜 I) (i : I) :
+    stdSimplex.mix α hα₀ hα₁ x y i = α * x i + (1 - α) * y i :=
+  stdSimplex.mix_apply α hα₀ hα₁ x y i
+
 /-- Bilinearity of `wsum` over `stdSimplex.mix`:
 `wsum (mix α x y) f = α · wsum x f + (1-α) · wsum y f`. -/
 theorem wsum_mix (α : 𝕜) (hα₀ : 0 ≤ α) (hα₁ : α ≤ 1)
@@ -319,6 +325,11 @@ def stdSimplex.pure [DecidableEq I] (i₀ : I) : simplexWeights 𝕜 I where
 @[simp]
 theorem stdSimplex.pure_apply [DecidableEq I] (i₀ i : I) :
     (stdSimplex.pure (𝕜 := 𝕜) i₀).val i = if i = i₀ then 1 else 0 := rfl
+
+@[simp]
+theorem stdSimplex.coe_pure_apply [DecidableEq I] (i₀ i : I) :
+    stdSimplex.pure (𝕜 := 𝕜) i₀ i = if i = i₀ then 1 else 0 :=
+  stdSimplex.pure_apply i₀ i
 
 /-- Weighted sum at a point mass evaluates the chosen coordinate. -/
 @[simp]

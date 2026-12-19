@@ -536,6 +536,19 @@ def mapProfile
     (profile : S.Profile) : T.Profile :=
   fun i => R.mapStrategy i (profile i)
 
+/-- A compiler must also preserve the initial history. General continuation
+comparisons need only preserve the supplied starting history. -/
+def PreservesRoot (R : CrossGameCompletePathLawRealization S T) : Prop :=
+  R.mapHistory ⟨G.base.init, Arena.History.nil⟩ = ⟨H.base.init, Arena.History.nil⟩
+
+/-- Rooted execution commutes with the measurable path map. -/
+theorem pathLaw_map_root (R : CrossGameCompletePathLawRealization S T)
+    (h : R.PreservesRoot) (profile : S.Profile) :
+    (S.pathLaw profile ⟨G.base.init, Arena.History.nil⟩).map R.mapPath =
+      T.pathLaw (R.mapProfile profile) ⟨H.base.init, Arena.History.nil⟩ := by
+  rw [R.pathLaw_map_eq, show R.mapHistory ⟨G.base.init, Arena.History.nil⟩ = _ from h]
+  rfl
+
 /-- Cross-game playerwise strategy mapping commutes with unilateral update. -/
 theorem mapProfile_update
     [DecidableEq N]

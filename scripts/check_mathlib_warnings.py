@@ -24,9 +24,12 @@ OPEN_PROBLEM = re.compile(
 FORBIDDEN = {
     "set_option", "nolint", "native_decide", "withOptions", "modifyOptions",
     "withCurrHeartbeats", "withRecDepth", "maxHeartbeats", "maxRecDepth",
-    "maxSynthPendingDepth",
+    "maxSynthPendingDepth", "withOptionsUnrestricted", "withAtLeastMaxRecDepth",
+    "withSetOption", "withSetOptionByName",
 }
-OPTION_SETTER = re.compile(r"(?:^|\.)(?:Options|KVMap|Option)\.set\w*$")
+OPTION_SETTER = re.compile(
+    r"(?:Lean\.)?(?:Options|KVMap|Option)\.set(?:Bool|Int|Nat|Name|String|Syntax|IfNotSet)?"
+)
 CODE_LINE_LIMIT = 10_000
 DIAGNOSTICS = {"check", "eval", "print", "reduce", "guard_msgs", "lint"}
 
@@ -41,7 +44,10 @@ def source_violations(path: Path, root: Path) -> list[str]:
     relative = path.relative_to(root)
     try:
         text = path.read_text(encoding="utf-8")
-        tokens = lean.tokenize(text)
+        spans = []
+        tokens = lean.tokenize(text, interpolations=spans)
+        # Interpolated terms are elaborated even when their final value is just a string.
+        expressions = [(start, lean.tokenize(text[start:end])) for start, end in spans]
     except (OSError, UnicodeError, lean.LexError) as exc:
         return [f"{relative}: {exc}"]
     errors = []
@@ -57,18 +63,21 @@ def source_violations(path: Path, root: Path) -> list[str]:
             line += len(parts) - 1
         if len(code_lines) > CODE_LINE_LIMIT:
             errors.append(f"{relative}: exceeds {CODE_LINE_LIMIT} non-comment code lines")
-    previous = ""
-    for token in tokens:
-        value = token.value
-        name = value.rsplit(".", 1)[-1]
-        if (name in FORBIDDEN or value.startswith("linter.")
-                or value in {"axiom", "axioms", "unsafe", "opaque", "partial", "extern"}
-                or OPTION_SETTER.search(value)
-                or (previous == "import" and value == "Mathlib")
-                or (previous == "#" and value in DIAGNOSTICS)):
-            line, column = lean.line_col(text, token.start)
-            errors.append(f"{relative}:{line}:{column}: disallowed Lean token {value}")
-        previous = value
+    for offset, stream in [(0, tokens), *expressions]:
+        previous = ""
+        for token in stream:
+            value = token.value.removeprefix("_root_.")
+            # Lean APIs may be opened or fully qualified. A domain namespace can
+            # legitimately contain an unrelated option setter or heartbeat field.
+            name = value.rsplit(".", 1)[-1] if value.startswith("Lean.") else value
+            if (name in FORBIDDEN or value.startswith("linter.")
+                    or value in {"axiom", "axioms", "unsafe", "opaque", "partial", "extern"}
+                    or OPTION_SETTER.fullmatch(value)
+                    or (previous == "import" and value == "Mathlib")
+                    or (previous == "#" and value in DIAGNOSTICS)):
+                line, column = lean.line_col(text, offset + token.start)
+                errors.append(f"{relative}:{line}:{column}: disallowed Lean token {value}")
+            previous = value
     # Use the same scoped proof-hole rules as the standalone placeholder audit.
     if any(marker in text for marker in ("sorry", "admit")):
         errors.extend(lean.check_file(path, root))

@@ -41,6 +41,11 @@ instance : FunLike (simplexWeights R I) I R where
 
 @[simp] theorem sum_eq_one (p : simplexWeights R I) : ∑ i, p i = 1 := p.2.2
 
+-- `simp` indexes projections and `FunLike` applications under distinct head symbols.
+@[simp] theorem val_nonneg (p : simplexWeights R I) (i : I) : 0 ≤ p.val i := nonneg p i
+
+@[simp] theorem sum_val_eq_one (p : simplexWeights R I) : ∑ i, p.val i = 1 := sum_eq_one p
+
 /-- The coordinate view of a finitely supported probability vector. -/
 def ofStdSimplex (p : StdSimplex R I) : simplexWeights R I :=
   ⟨p.weights, p.weights_nonneg, p.total_of_fintype⟩
@@ -49,8 +54,8 @@ def ofStdSimplex (p : StdSimplex R I) : simplexWeights R I :=
 noncomputable def equiv : simplexWeights R I ≃ StdSimplex R I where
   toFun p :=
     { weights := Finsupp.equivFunOnFinite.symm p.val
-      nonneg := fun i => by simpa using p.2.1 i
-      total := by simpa [Finsupp.sum_fintype] using p.2.2 }
+      nonneg := fun i => by simp
+      total := by simp [Finsupp.sum_fintype] }
   invFun := ofStdSimplex
   left_inv p := Subtype.ext (by simp [ofStdSimplex])
   right_inv p := StdSimplex.ext (by ext; simp [ofStdSimplex])
