@@ -396,19 +396,15 @@ def backwardAction
         some (backwardWinner h data history))
     (hdecision : G.base.toArena.IsDecision history.1) :
     G.base.Action history.1 :=
-  let candidates :=
-    (data.actions history).filter fun action =>
-      backwardWinner h data
-          ⟨G.base.next history.1 action,
-            history.2.snoc action⟩ =
-        backwardWinner h data history
-  candidates.head (by
+  let winner := backwardWinner h data history
+  let matchesWinner := fun action : G.base.Action history.1 =>
+    decide (backwardWinner h data
+      ⟨G.base.next history.1 action, history.2.snoc action⟩ = winner)
+  ((data.actions history).find? matchesWinner).get (by
     obtain ⟨action, haction⟩ :=
       exists_action_backwardWinner_eq h data history hmover hdecision
-    exact List.ne_nil_of_mem
-      (List.mem_filter.mpr
-        ⟨data.actions_complete history action,
-          decide_eq_true haction⟩))
+    exact List.find?_isSome.mpr
+      ⟨action, data.actions_complete history action, decide_eq_true haction⟩)
 
 /-- The selected backward action preserves the winner. -/
 theorem backwardWinner_backwardAction
@@ -427,20 +423,17 @@ theorem backwardWinner_backwardAction
           history.2.snoc
             (backwardAction h data history hmover hdecision)⟩ =
       backwardWinner h data history := by
-  have hmem := List.head_mem
-    (l := (data.actions history).filter fun action =>
-      backwardWinner h data
-          ⟨G.base.next history.1 action,
-            history.2.snoc action⟩ =
-        backwardWinner h data history)
-    (by
-      obtain ⟨action, haction⟩ :=
-        exists_action_backwardWinner_eq h data history hmover hdecision
-      exact List.ne_nil_of_mem
-        (List.mem_filter.mpr
-          ⟨data.actions_complete history action,
-            decide_eq_true haction⟩))
-  exact of_decide_eq_true (List.mem_filter.mp hmem).2
+  let winner := backwardWinner h data history
+  let matchesWinner := fun action : G.base.Action history.1 =>
+    decide (backwardWinner h data
+      ⟨G.base.next history.1 action, history.2.snoc action⟩ = winner)
+  have found : ((data.actions history).find? matchesWinner).isSome := by
+    obtain ⟨action, haction⟩ :=
+      exists_action_backwardWinner_eq h data history hmover hdecision
+    exact List.find?_isSome.mpr
+      ⟨action, data.actions_complete history action, decide_eq_true haction⟩
+  have good := List.find?_some (Option.some_get found).symm
+  exact of_decide_eq_true good
 
 /-- Transporting an abstract action from an equal representative history and
 then realizing it returns the representative's concrete action, up to the
