@@ -4,7 +4,8 @@ Developer-facing design notes for the two extensive-game representations in
 `EconCSLib/GameTheory/ExtensiveGame/`: the general state-space `Arena` model
 and the finite perfect-information, no-chance inductive `GameTree` model.
 
-See the [migration guide](efg-api-migration.md) for execution,
+Start with the [worked example and import guide](efg-entry-points.md) or
+the [module directory](efg-module-status.md). See the [migration guide](efg-api-migration.md) for execution,
 representation maps and changed tree interfaces.
 
 Part of the [design documentation set](README.md). Complements, does not replace:
@@ -275,8 +276,9 @@ implies NE for position-indexed strategies,
 `Strategy.RealizedBy.isNashEquilibrium_iff` is the corresponding Nash bridge,
 and `Kuhn_exists_standardNE` gives pure standard NE existence. Structural
 subgame-perfect strategies form a subset of the standard ones: a standard
-equilibrium that chooses differently at two equal subtrees is not structural,
-and with ties this can exclude equilibrium outcomes.
+equilibrium that selects different child **values** at two equal subtrees
+cannot be structural. Different indices selecting equal children can still
+realize one structural strategy.
 
 ## 5. Zero-sum specialization — Zermelo determinacy
 

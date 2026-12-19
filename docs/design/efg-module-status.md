@@ -225,3 +225,5 @@ the source tree, including modules outside the root import.
 | `EconCSLib.Math.Probability.PMF.ToMeasure` | Internal | PMF/Giry bridge for analytic consumers |
 | `EconCSLib.Math.Probability.RationalIntervalUnion` | Internal | Pure exact inclusion-exclusion evaluator for finite rational interval-union descriptions |
 | `EconCSLib.Math.Probability.RationalIntervalUnion.Volume` | Internal | Set and unit-interval volume semantics of the rational event evaluator, including probability bounds |
+| `EconCSLib.GameTheory.ExtensiveGame.Execution.Discrete.ContinuationAgreement` | Internal | Comparing stopped payoffs across continuation horizons |
+| `EconCSLib.GameTheory.ExtensiveGame.Execution.Discrete.PrefixLawCongruence` | Internal | Congruence of finite event-prefix execution |

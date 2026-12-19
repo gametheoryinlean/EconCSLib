@@ -181,6 +181,8 @@ claim about infinite play.
 | [WinningChoice](../../EconCSLib/Examples/ExtensiveGame/WinningChoice.lean) | Compute the winner of a two-action game and check finite determinacy. |
 | [RandomTermination](../../EconCSLib/Examples/ExtensiveGame/RandomTermination.lean) | Compare policies with immediate and delayed rewards. |
 | [FiniteHorizonError](../../EconCSLib/Examples/ExtensiveGame/FiniteHorizonError.lean) | Check a signed-payoff search whose radius is attained at the next step. |
+| [TerminalAgreement](../../EconCSLib/Examples/ExtensiveGame/TerminalAgreement.lean) | Compare finite cutoffs under a certificate that absorbing steps preserve the terminal payoff. |
+| [PrunedConditionalContinuation](../../EconCSLib/Examples/ExtensiveGame/PrunedConditionalContinuation.lean) | Drop zero-weight atoms before running continuation policies. |
 | [FiniteConditionalContinuation](../../EconCSLib/Examples/ExtensiveGame/FiniteConditionalContinuation.lean) | Condition on a possible observation and continue from the retained history. |
 | [FiniteCompletePath](../../EconCSLib/Examples/ExtensiveGame/FiniteCompletePath.lean) | Replay bounded terminal histories and hold their final value. |
 | [FiniteTruncation](../../EconCSLib/Examples/ExtensiveGame/FiniteTruncation.lean) | Relate an exact radius and positive-tolerance search to an eventual payoff. |

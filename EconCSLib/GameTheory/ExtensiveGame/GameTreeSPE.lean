@@ -26,7 +26,8 @@ root, subgame perfection in this module is ordinary subgame perfection:
 `σ` is a standard subgame-perfect equilibrium of `g`, against arbitrary
 history-dependent deviations. The structural subgame-perfect strategies are
 therefore a subset of the standard ones; a standard equilibrium that chooses
-differently at two equal subtrees has no structural counterpart.
+different child values at two equal subtrees has no structural counterpart.
+Different indices that select equal child values can realize the same strategy.
 
 `IsSubgamePerfect σ` asks for the same optimality at every tree simultaneously,
 which is the uniform form produced by backward induction.
