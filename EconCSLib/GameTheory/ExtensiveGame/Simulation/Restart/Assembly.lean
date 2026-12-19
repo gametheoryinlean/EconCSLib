@@ -207,6 +207,7 @@ def FreshRestartDeviationPartialStepCompatibleOn
 
 /-- Every admitted deviation is compatible at a terminal history, at arbitrary depth. -/
 theorem freshRestartDeviationCompatibleAt_of_terminal
+    [MeasurableSingletonClass model.toArena.State]
     (assembly : presentation.ProfileAssembly) (profile : assembly.PlayerKernelProfile)
     {root : CompleteHistory G} (terminal : G.base.isTerminal root.1) :
     assembly.FreshRestartDeviationCompatibleAt root profile :=

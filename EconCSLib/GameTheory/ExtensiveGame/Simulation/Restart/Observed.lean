@@ -748,6 +748,7 @@ def IsFreshRestartStateCompatibleAt
 
 /-- At a terminal history both clocks preserve the same constant state path. -/
 theorem isFreshRestartStateCompatibleAt_of_terminal
+    [MeasurableSingletonClass model.toArena.State]
     (profile : presentation.KernelBehavioralProfile) {root : CompleteHistory G}
     (terminal : G.base.isTerminal root.1) :
     profile.IsFreshRestartStateCompatibleAt root := by

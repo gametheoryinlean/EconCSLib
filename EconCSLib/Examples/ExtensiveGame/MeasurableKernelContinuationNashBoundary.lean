@@ -203,10 +203,13 @@ local instance historyMeasurable : MeasurableSpace History :=
 local instance historyMeasurableSingletonClass :
     MeasurableSingletonClass History where
   measurableSet_singleton :=
-    historyModel.singleton_measurable
+    fun _ => MeasurableSpace.measurableSet_top
 
 /-- Measurable arena of the supplied history model. -/
 noncomputable abbrev AnalyticArena := historyModel.toArena
+
+local instance : MeasurableSingletonClass AnalyticArena.State :=
+  historyMeasurableSingletonClass
 
 local instance actionBundleMeasurableSingletonClass :
     MeasurableSingletonClass AnalyticArena.ActionBundle where
