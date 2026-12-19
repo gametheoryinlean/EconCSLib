@@ -106,16 +106,19 @@ unused labels. `AllDecisionInfoRepresented.nonempty_pureProfile` concerns
 the raw space. `ControlledObservedGame.nonempty_pureProfile` instead
 provides a represented profile without a no-junk hypothesis. Use
 `ActionPresentation.firstProfile` to execute the first available choice
-given an explicit ordering of abstract actions. A finite list of reachable actions does not supply the
-global terminal test required by the general discrete executor.
+given an explicit ordering of abstract actions. A finite list of reachable
+actions does not supply the global terminal test required by the general discrete executor.
 
 A compiler should supply `PreservesRootAndTerminality` on its history
 map in addition to the law equations. `PreservesRoot` alone admits a map
 from an infinite loop to a single terminal state. Terminal mover labels
-are ignored in execution but retained by strict structural isomorphisms.
-Normalize them to `none` before requesting strict structural comparison.
+are ignored in execution. Strict structural isomorphisms compare the
+entire stored mover field on histories, including terminal histories.
+Use `normalizeTerminalMovers` to clear them before comparison.
+With decidable terminality, `normalizePureProfileEquiv` reindexes pure plans
+without changing the action chosen at any live decision.
 
 Use `CrossGameBoundedCompleteHistoryDistributionRealization` to transport
 distributions. Exact realizations convert via `toDistribution`. For one
-same-game cutoff use `SameDistributionAt`. The exact-law interfaces also constrain the atom list,
-so splitting or reordering a positive atom can invalidate them.
+same-game cutoff use `SameDistributionAt`. The exact-law interfaces also
+constrain the atom list, so splitting or reordering a positive atom can invalidate them.
