@@ -12,7 +12,9 @@ Player 0 moves left or right. Player 1 cannot tell which move was made and
 then stops. Both of player 1's states lie in one information set, so the game
 supplies the same abstract action type there and an equivalence to each
 state's concrete actions. The checks below verify the information-set
-well-formedness package.
+well-formedness package. The root is deliberately unlabeled, so the raw
+strategy records only player 1’s response. A full profile also needs a
+choice for the root.
 -/
 
 namespace Examples.HiddenChoice
@@ -106,10 +108,11 @@ theorem tiny_infoWellFormed : tiny.InfoWellFormed :=
 /-- Player 1's prescribed actions at the two hidden states agree. -/
 example (σ : tiny.PureStrategy .P1) :
     FiniteImperfectGame.PureStrategy.actionAt tiny σ
-        (s := State.left) (k := Info.hiddenChoice) rfl rfl =
+        (s := State.left) (k := Info.hiddenChoice) rfl rfl (fun h => h.false P1Action.Stop) =
       FiniteImperfectGame.PureStrategy.actionAt tiny σ
-        (s := State.right) (k := Info.hiddenChoice) rfl rfl :=
+        (s := State.right) (k := Info.hiddenChoice) rfl rfl (fun h => h.false P1Action.Stop) :=
   tiny.actionAt_same_info σ (s := State.left) (t := State.right)
     (k := Info.hiddenChoice) rfl rfl rfl rfl
+    (fun h => h.false P1Action.Stop) (fun h => h.false P1Action.Stop)
 
 end Examples.HiddenChoice

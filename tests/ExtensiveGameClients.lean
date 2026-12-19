@@ -45,15 +45,34 @@ private abbrev game : FiniteImperfectGame Unit Unit where
 private def choose : game.PureStrategy () := fun _ => true
 
 example : FiniteImperfectGame.PureStrategy.actionAt game choose
-    (s := false) (k := ()) rfl rfl = true := rfl
+    (s := false) (k := ()) rfl rfl (fun h => h.false true) = true := rfl
 
 example : FiniteImperfectGame.PureStrategy.actionAt game choose
-    (s := true) (k := ()) rfl rfl = false := rfl
+    (s := true) (k := ()) rfl rfl (fun h => h.false true) = false := rfl
 
 example (σ : game.PureStrategy ()) :
-    FiniteImperfectGame.PureStrategy.actionAt game σ (s := false) (k := ()) rfl rfl =
-      !(FiniteImperfectGame.PureStrategy.actionAt game σ (s := true) (k := ()) rfl rfl) :=
+    FiniteImperfectGame.PureStrategy.actionAt game σ (s := false) (k := ()) rfl rfl (fun h => h.false true) =
+      !(FiniteImperfectGame.PureStrategy.actionAt game σ (s := true) (k := ()) rfl rfl (fun h => h.false true)) :=
   game.actionAt_same_info σ (s := false) (t := true) (k := ()) rfl rfl rfl rfl
+    (fun h => h.false true) (fun h => h.false true)
+
+/-- A labeled terminal with a mover requires no impossible action. -/
+private abbrev terminal : FiniteImperfectGame Unit Unit where
+  State := Unit
+  InfoSet := Unit
+  InfoAction := fun _ => Empty
+  Action := fun _ => Empty
+  next := fun _ => Empty.elim
+  init := ()
+  mover := fun _ => some ()
+  info := fun _ => some ()
+  actionEquiv := fun _ _ _ => Equiv.refl _
+  payoff := fun _ _ => ()
+
+example : Nonempty terminal.PureStrategyProfile := by
+  refine ⟨fun _ k => False.elim ?_⟩
+  obtain ⟨s, _, _, h⟩ := k.property
+  exact h (inferInstanceAs (IsEmpty Empty))
 
 example {A B C : Arena} (f : A.Hom B) (g : B.Hom C) {s t : A.State}
     (h : A.History s t) :
@@ -238,5 +257,22 @@ example {τ : GameTree.PositionalStrategy (Fin 2) ℚ}
   have hspe := hτ.isSubgamePerfectOn_iff.mp
     (GameTree.optStrategy_isSubgamePerfect.toSubgamePerfectOn twoLevel)
   ⟨hspe, hspe.toStandardNashEquilibrium⟩
+
+/-- The same continuation occurs twice. Its policy observes the chance index. -/
+private def repeated : StochasticGameTree Unit ℚ :=
+  .Chance 1 (fun _ => .Player () 1 fun j => .Leaf fun _ => if j = 0 then 0 else 2)
+    StochasticGameTree.fairCoinLaw
+
+private def followCoin : StochasticGameTree.Policy Unit ℚ :=
+  fun path _ n _ => if path = [1] then Fin.last n else 0
+
+example : StochasticGameTree.expectedPayoff followCoin repeated () = 1 := by
+  decide +kernel
+
+example : StochasticGameTree.expectedPayoffAtFuel 2 followCoin repeated () = 0 := by
+  decide +kernel
+
+example : StochasticGameTree.expectedPayoffAtFuel 3 followCoin repeated () = 1 := by
+  decide +kernel
 
 end ExtensiveGameClients

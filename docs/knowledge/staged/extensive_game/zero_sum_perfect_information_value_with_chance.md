@@ -53,12 +53,14 @@ set.
 
 ## Lean status
 
-Implemented in `EconCSLib.GameTheory.ExtensiveGame.ZeroSumGameTreeWithChance` (EG-L6, #220).
+The Lean proof covers binary trees with rational payoffs and probabilities
+and structural strategies in
+`EconCSLib.GameTheory.ExtensiveGame.ZeroSumGameTreeWithChance`.
 The key declarations are:
 
 - `ZeroSumChance.GameTree` — binary game tree with `Leaf`, `Pnode`, `Nnode`.
 - `ZeroSumChance.GameTree.value` — backward-induction value (computable).
-- `ZeroSumChance.GameTree.DStrategy` — A's dominant strategy.
+- `ZeroSumChance.GameTree.DStrategy` — A's maximin strategy.
 - `ZeroSumChance.GameTree.outcome` — payoff under a strategy pair.
 - `ZeroSumChance.GameTree.value_prop` — `t.value ≤ t.outcome DStrategy SB`.
 - `ZeroSumChance.GameTree.MinStrategy` — B's strategy that holds A to the value.

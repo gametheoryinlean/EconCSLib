@@ -24,9 +24,8 @@ different choices.
 
 Payoffs live in an arbitrary carrier `K`. The tree, `Policy`, `depth` and
 `ofGameTree` need no structure on `K`; the evaluators need
-`[DivisionSemiring K]` to weight children by the rational chance
-probabilities. The weights are cast into `K`, so the value is an expectation
-only when `K` has characteristic zero. Use `K := ℚ` for decidable payoffs that
+`[DivisionSemiring K] [CharZero K]` to weight children by the rational chance
+probabilities. Characteristic zero keeps rational denominators invertible. Use `K := ℚ` for decidable payoffs that
 the kernel can evaluate, and `K := ℝ` for analytic use.
 
 ## Main definitions
@@ -128,7 +127,7 @@ occurrence-sensitive pure policy, by structural recursion on the tree.
 A player node follows the policy's choice; a chance node takes the finite
 expectation under the constructor's normalized law. The path records the
 child index at every player or chance transition. -/
-def expectedPayoffFrom [DivisionSemiring K] (policy : Policy N K) :
+def expectedPayoffFrom [DivisionSemiring K] [CharZero K] (policy : Policy N K) :
     List ℕ → StochasticGameTree N K → N → K
   | _, Leaf p, i => p i
   | path, Player mover arity child, i =>
@@ -142,7 +141,7 @@ def expectedPayoffFrom [DivisionSemiring K] (policy : Policy N K) :
 
 section expectedPayoffFrom
 
-variable [DivisionSemiring K] (policy : Policy N K) (path : List ℕ) (i : N)
+variable [DivisionSemiring K] [CharZero K] (policy : Policy N K) (path : List ℕ) (i : N)
 
 /-- `expectedPayoffFrom` at a leaf is its payoff. -/
 @[simp]
@@ -177,7 +176,7 @@ end expectedPayoffFrom
 /-- Expected payoff from the root under an occurrence-sensitive pure policy.
 This is the untruncated value; `expectedPayoffAtFuel` evaluates it at a
 bounded horizon. -/
-def expectedPayoff [DivisionSemiring K] (policy : Policy N K)
+def expectedPayoff [DivisionSemiring K] [CharZero K] (policy : Policy N K)
     (g : StochasticGameTree N K) (i : N) : K :=
   expectedPayoffFrom policy [] g i
 
@@ -187,7 +186,7 @@ This is the bridge to bounded execution: each player or chance transition and
 each leaf consumes one unit of fuel, and the value is zero when fuel runs out
 before a leaf is reached. With at least `depth g` fuel it equals
 `expectedPayoffFrom` (`expectedPayoffWithFuel_eq_expectedPayoffFrom`). -/
-def expectedPayoffWithFuel [DivisionSemiring K] (fuel : ℕ) (policy : Policy N K)
+def expectedPayoffWithFuel [DivisionSemiring K] [CharZero K] (fuel : ℕ) (policy : Policy N K)
     (path : List ℕ) (g : StochasticGameTree N K) (i : N) : K :=
   match fuel with
   | 0 => 0
@@ -210,7 +209,7 @@ The horizon specifies the truncation, with zero payoff when fuel runs out
 before a leaf. An arbitrary supplied horizon need not reach every leaf;
 `expectedPayoffAtFuel_eq_expectedPayoff` shows that every horizon of at least
 `depth g` gives the untruncated value `expectedPayoff`. -/
-def expectedPayoffAtFuel [DivisionSemiring K] (fuel : ℕ) (policy : Policy N K)
+def expectedPayoffAtFuel [DivisionSemiring K] [CharZero K] (fuel : ℕ) (policy : Policy N K)
     (g : StochasticGameTree N K) (i : N) : K :=
   expectedPayoffWithFuel fuel policy [] g i
 
@@ -225,7 +224,7 @@ def depth : StochasticGameTree N K → ℕ
 
 /-- Every horizon of at least `depth g` reaches every leaf, so the fuel-bounded
 evaluator agrees with the untruncated one. -/
-theorem expectedPayoffWithFuel_eq_expectedPayoffFrom [DivisionSemiring K]
+theorem expectedPayoffWithFuel_eq_expectedPayoffFrom [DivisionSemiring K] [CharZero K]
     (policy : Policy N K) (i : N) :
     ∀ (g : StochasticGameTree N K) {fuel : ℕ} (path : List ℕ),
       depth g ≤ fuel →
@@ -256,7 +255,7 @@ theorem expectedPayoffWithFuel_eq_expectedPayoffFrom [DivisionSemiring K]
 
 /-- Every horizon of at least `depth g` reaches every leaf, so the truncated
 value no longer depends on the horizon. -/
-theorem expectedPayoffWithFuel_eq_of_depth_le [DivisionSemiring K]
+theorem expectedPayoffWithFuel_eq_of_depth_le [DivisionSemiring K] [CharZero K]
     (policy : Policy N K) (i : N) (g : StochasticGameTree N K) {fuel fuel' : ℕ}
     (path : List ℕ) (hfuel : depth g ≤ fuel) (hfuel' : depth g ≤ fuel') :
     expectedPayoffWithFuel fuel policy path g i =
@@ -265,7 +264,7 @@ theorem expectedPayoffWithFuel_eq_of_depth_le [DivisionSemiring K]
     expectedPayoffWithFuel_eq_expectedPayoffFrom policy i g path hfuel']
 
 /-- A horizon of at least `depth g` computes the untruncated expected payoff. -/
-theorem expectedPayoffAtFuel_eq_expectedPayoff [DivisionSemiring K]
+theorem expectedPayoffAtFuel_eq_expectedPayoff [DivisionSemiring K] [CharZero K]
     (policy : Policy N K) {g : StochasticGameTree N K} {fuel : ℕ}
     (hfuel : depth g ≤ fuel) (i : N) :
     expectedPayoffAtFuel fuel policy g i = expectedPayoff policy g i :=
@@ -314,7 +313,7 @@ def Policy.toPositional (policy : Policy N K) : GameTree.PositionalStrategy N K 
 /-- **Embedding correctness.** On an embedded no-chance tree, the expected
 payoff under a policy is the outcome of the policy read as a position-indexed
 strategy, from every position. -/
-theorem expectedPayoffFrom_ofGameTree [DivisionSemiring K] (policy : Policy N K)
+theorem expectedPayoffFrom_ofGameTree [DivisionSemiring K] [CharZero K] (policy : Policy N K)
     (g : GameTree N K) (path : List ℕ) (i : N) :
     expectedPayoffFrom policy path (ofGameTree g) i =
       GameTree.positionalOutcome policy.toPositional path g i := by
@@ -326,7 +325,7 @@ theorem expectedPayoffFrom_ofGameTree [DivisionSemiring K] (policy : Policy N K)
       exact ih _ (List.get_mem _ _) _
 
 /-- **Embedding correctness at the root.** -/
-theorem expectedPayoff_ofGameTree [DivisionSemiring K] (policy : Policy N K)
+theorem expectedPayoff_ofGameTree [DivisionSemiring K] [CharZero K] (policy : Policy N K)
     (g : GameTree N K) (i : N) :
     expectedPayoff policy (ofGameTree g) i =
       GameTree.positionalOutcome policy.toPositional [] g i :=

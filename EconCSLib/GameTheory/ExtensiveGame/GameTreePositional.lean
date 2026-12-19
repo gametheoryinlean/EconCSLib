@@ -67,7 +67,8 @@ this at every position of `g`; only weak inequalities are used.
 
 The SPE bridge shows that structural subgame-perfect strategies are standard
 subgame-perfect equilibria. The converse fails: a standard equilibrium that
-chooses differently at two equal subtrees is not structural, and with ties
+selects unequal child trees at two equal subtrees cannot be structural.
+Distinct indices carrying the same child are allowed. With ties
 this can exclude equilibrium outcomes. For an informal example with players
 `1, 2, 3` and payoff vectors written in that order, let
 `S = Node 2 (Leaf (2,0,0)) [Leaf (0,0,2)]`, `T = Node 3 S [Leaf (1,0,1)]` and

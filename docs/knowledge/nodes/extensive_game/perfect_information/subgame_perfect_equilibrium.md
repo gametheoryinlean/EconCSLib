@@ -44,8 +44,8 @@ and `GameTree.IsSubgamePerfectOn` use structural strategies, which choose by
 the value of the continuation tree, so equal continuation trees share a
 choice. `GameTree.Strategy.RealizedBy.isSubgamePerfectOn_iff` shows that
 `IsSubgamePerfectOn` is the standard definition read for such strategies.
-Standard equilibria that choose differently at equal continuation trees have
-no structural counterpart.
+Standard equilibria that choose unequal child trees at equal continuation trees
+have no structural counterpart. Different indices can denote the same child.
 
 ## References
 

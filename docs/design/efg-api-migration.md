@@ -58,8 +58,7 @@ For `StochasticGameTree`, index children by `Fin (arity + 1)`, give each
 chance node a normalized `FiniteLaw` on these indices, and use a path-aware
 `Policy`. The tree is `StochasticGameTree N K` with payoffs in `K`, and
 `Policy N K` carries the same parameter. The evaluators require
-`[DivisionSemiring K]` and cast the chance weights into `K`, so they compute
-an expectation when `K` has characteristic zero: use `ℚ` for values the
+`[DivisionSemiring K] [CharZero K]` for rational chance weights. Use `ℚ` for values the
 kernel can evaluate and `ℝ` for analytic work. Clients of the earlier rational tree keep their payoffs
 with `K := ℚ`; `fairCoin_expected_player0` is the rational statement and
 `fairCoin_expected_player0_real` its real counterpart.
@@ -78,12 +77,18 @@ the first two, and the chance law is normalized by construction.
 
 For `FiniteImperfectGame`, supply `InfoAction` and an `actionEquiv` at
 each labeled state. A strategy chooses a single abstract action per
-witnessed information set. `actionAt_same_info` compares actions after
+witnessed nonterminal information set. Pass nonterminality to
+`PureStrategy.actionAt` and for both nodes to `actionAt_same_info`. `actionAt_same_info` compares actions after
 inverse transport through the two state-specific equivalences.
-`SameActionsOnInfo` is now the theorem `sameActionsOnInfo`, so
+The predicate `SameActionsOnInfo` is always proved by `sameActionsOnInfo`, so
 `InfoWellFormed` keeps only the mover and no-chance conditions. The
 [hidden-choice example](../../EconCSLib/Examples/ExtensiveGame/HiddenChoice.lean)
 checks both on a small game.
+
+Pass a path after the policy in `expectedPayoffWithFuel`. At the root use
+`expectedPayoffAtFuel`, which supplies the empty path.
+`ExtensiveGame.TreeShapedFrom` now requires uniqueness of action-bearing
+histories. Proof irrelevance of reachability alone cannot establish it.
 
 ## Scope
 

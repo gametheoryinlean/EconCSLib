@@ -124,12 +124,13 @@ theorem subgameAt_infoWellFormed {s : G.State} (h : G.InfoWellFormed) :
 def PlayerInfoSet (i : N) :=
   { k : G.InfoSet //
     ∃ s : G.State,
-      G.info s = some k ∧ G.mover s = some i }
+      G.info s = some k ∧ G.mover s = some i ∧ ¬ G.IsTerminal s }
 
 /-- A pure strategy chooses one abstract action at each information set at
 which player `i` can move.
 
-The domain contains only information sets witnessed for that player. Most
+The domain contains only information sets witnessed at nonterminal nodes for
+that player. Unlabeled nodes are outside this interface. Most
 importantly, the strategy cannot inspect a concrete state after receiving the
 information-set label. -/
 def PureStrategy (i : N) : Type _ :=
@@ -142,10 +143,11 @@ def PureStrategyProfile : Type _ :=
 /-- The action prescribed at a concrete player-controlled state in an
     information set. -/
 def PureStrategy.actionAt {i : N} (σ : G.PureStrategy i) {s : G.State}
-    {k : G.InfoSet} (hinfo : G.info s = some k) (hmover : G.mover s = some i) :
+    {k : G.InfoSet} (hinfo : G.info s = some k) (hmover : G.mover s = some i)
+    (hactive : ¬ G.IsTerminal s) :
     G.Action s :=
   G.actionEquiv s k hinfo
-    (σ ⟨k, ⟨s, hinfo, hmover⟩⟩)
+    (σ ⟨k, ⟨s, hinfo, hmover, hactive⟩⟩)
 
 /-- Actions prescribed at two nodes in the same information set become equal
 after transporting them back to that information set's abstract action
@@ -153,11 +155,12 @@ type. This is the actual information-consistency property. -/
 theorem actionAt_same_info {i : N} (σ : G.PureStrategy i)
     {s t : G.State} {k : G.InfoSet}
     (hs : G.info s = some k) (ht : G.info t = some k)
-    (hms : G.mover s = some i) (hmt : G.mover t = some i) :
+    (hms : G.mover s = some i) (hmt : G.mover t = some i)
+    (hsActive : ¬ G.IsTerminal s) (htActive : ¬ G.IsTerminal t) :
     (G.actionEquiv s k hs).symm
-        (PureStrategy.actionAt G σ hs hms) =
+        (PureStrategy.actionAt G σ hs hms hsActive) =
       (G.actionEquiv t k ht).symm
-        (PureStrategy.actionAt G σ ht hmt) := by
+        (PureStrategy.actionAt G σ ht hmt htActive) := by
   simp only [PureStrategy.actionAt, Equiv.symm_apply_apply]
 
 end FiniteImperfectGame
