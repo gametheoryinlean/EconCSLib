@@ -299,6 +299,23 @@ structure CompleteHistoryLawRealization
           (fun i => mapStrategy i (profile i))
           current fuel
 
+/-- Playerwise realization up to distribution, allowing different atom lists. -/
+structure CompleteHistoryDistributionRealization
+    (S T : G.BoundedHistoryLawFamily) where
+  /-- Playerwise strategy map. -/
+  mapStrategy : (i : N) → S.Strategy i → T.Strategy i
+  /-- Agreement of every bounded distribution after strategy translation. -/
+  sameDistribution : ∀ (profile : S.Profile) (current : G.observed.base.History) (fuel : ℕ),
+    S.SameDistributionAt T profile (fun i => mapStrategy i (profile i)) current fuel
+
+/-- Exact realization implies realization up to distribution. -/
+def CompleteHistoryLawRealization.toDistribution
+    {S T : G.BoundedHistoryLawFamily} (R : S.CompleteHistoryLawRealization T) :
+    S.CompleteHistoryDistributionRealization T where
+  mapStrategy := R.mapStrategy
+  sameDistribution profile current fuel :=
+    FiniteLaw.Equivalent.of_eq (R.historyLaw_eq profile current fuel)
+
 /-- Map a complete source profile player by player. -/
 def CompleteHistoryLawRealization.mapProfile
     {S T : G.BoundedHistoryLawFamily}
@@ -342,6 +359,30 @@ def CompleteHistoryLawRealization.TargetDeviationsCoveredAt
         S.historyLaw
           (Function.update profile who sourceDeviation)
           current fuel
+
+/-- Coverage of target deviations needs only the induced distribution when
+the utility is invariant under equivalent atom lists. -/
+def CompleteHistoryDistributionRealization.TargetDeviationsCoveredAt
+    [DecidableEq N]
+    {S T : G.BoundedHistoryLawFamily}
+    (R : S.CompleteHistoryDistributionRealization T)
+    (profile : S.Profile) (current : G.observed.base.History) (fuel : ℕ) : Prop :=
+  ∀ (i : N) (target : T.Strategy i), ∃ source : S.Strategy i,
+    T.SameDistributionAt S
+      (Function.update (fun j => R.mapStrategy j (profile j)) i target)
+      (Function.update profile i source) current fuel
+
+/-- Exact deviation coverage implies distributional coverage. -/
+theorem CompleteHistoryLawRealization.TargetDeviationsCoveredAt.toDistribution
+    [DecidableEq N]
+    {S T : G.BoundedHistoryLawFamily}
+    {R : S.CompleteHistoryLawRealization T}
+    {profile : S.Profile} {current : G.observed.base.History} {fuel : ℕ}
+    (h : R.TargetDeviationsCoveredAt profile current fuel) :
+    R.toDistribution.TargetDeviationsCoveredAt profile current fuel := by
+  intro i target
+  obtain ⟨source, heq⟩ := h i target
+  exact ⟨source, FiniteLaw.Equivalent.of_eq heq⟩
 
 /-- A strategy-space isomorphism preserving bounded complete-history laws.
 
@@ -497,6 +538,29 @@ structure CrossGameBoundedCompleteHistoryLawRealization
           (fun i => mapStrategy i (profile i))
           (mapHistory current) fuel
 
+/-- Distributional cross-game realization. Reordering or splitting atoms is
+allowed, and history pushforward is still required at every cutoff. -/
+structure CrossGameBoundedCompleteHistoryDistributionRealization
+    {G H : DiscreteControlledObservedChanceGame N}
+    (S : G.BoundedHistoryLawFamily) (T : H.BoundedHistoryLawFamily) where
+  /-- Playerwise strategy map. -/
+  mapStrategy : (i : N) → S.Strategy i → T.Strategy i
+  /-- Map complete histories across games. -/
+  mapHistory : G.observed.base.History → H.observed.base.History
+  /-- Pushforward agrees as a distribution. -/
+  historyLaw_map_equivalent :
+    ∀ (profile : S.Profile) (current : G.observed.base.History) (fuel : ℕ),
+      ((S.historyLaw profile current fuel).map mapHistory).Equivalent
+        (T.historyLaw (fun i => mapStrategy i (profile i)) (mapHistory current) fuel)
+
+/-- Compiler certificate for distributional execution. -/
+abbrev CrossGameBoundedCompleteHistoryDistributionRealization.PreservesRootAndTerminality
+    {G H : DiscreteControlledObservedChanceGame N}
+    {S : G.BoundedHistoryLawFamily} {T : H.BoundedHistoryLawFamily}
+    (R : CrossGameBoundedCompleteHistoryDistributionRealization S T) : Prop :=
+  ControlledObservedGame.PreservesRootAndTerminality
+    (G := G.observed) (H := H.observed) R.mapHistory
+
 namespace CrossGameBoundedCompleteHistoryLawRealization
 
 variable {G H : DiscreteControlledObservedChanceGame N}
@@ -514,6 +578,19 @@ A continuation comparison alone can start after a target-side prelude. -/
 def PreservesRoot (R : CrossGameBoundedCompleteHistoryLawRealization S T) : Prop :=
   R.mapHistory ⟨G.observed.base.init, Arena.History.nil⟩ =
     ⟨H.observed.base.init, Arena.History.nil⟩
+
+/-- Exact pushforward implies distributional pushforward with the same maps. -/
+def toDistribution (R : CrossGameBoundedCompleteHistoryLawRealization S T) :
+    CrossGameBoundedCompleteHistoryDistributionRealization S T where
+  mapStrategy := R.mapStrategy
+  mapHistory := R.mapHistory
+  historyLaw_map_equivalent profile current fuel :=
+    FiniteLaw.Equivalent.of_eq (R.historyLaw_map_eq profile current fuel)
+
+/-- Compiler certificate for exact bounded execution. -/
+abbrev PreservesRootAndTerminality
+    (R : CrossGameBoundedCompleteHistoryLawRealization S T) : Prop :=
+  R.toDistribution.PreservesRootAndTerminality
 
 /-- A rooted realization transports the initial distribution at every fuel. -/
 theorem historyLaw_map_root (R : CrossGameBoundedCompleteHistoryLawRealization S T)

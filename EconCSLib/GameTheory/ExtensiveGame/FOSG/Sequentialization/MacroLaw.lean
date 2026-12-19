@@ -467,6 +467,7 @@ def macroExecutionAction
     (target :
       (game G rootPayoff).toArena.HistoryFrom
         (game G rootPayoff).init)
+    (_related : Rel G source target)
     (htarget :
       ¬ (game G rootPayoff).isTerminal target.1) :
     (macroExecutionKernelArena G D rootPayoff
@@ -539,7 +540,7 @@ def serializedMacroPolicy
               sourceDeclaredRoot).terminal_iff hrelated).mp hterminal)
       (sourcePolicy source hsource).map fun jointAction =>
         macroExecutionAction G D rootPayoff data.micro sourceDeclaredRoot
-          source jointAction target
+          source jointAction target hrelated
             (macroTargetNonterminal G D rootPayoff
               sourceDeclaredRoot target htarget)
     | none => data.fallback target htarget
@@ -569,7 +570,7 @@ theorem serializedMacroPolicy_eq_map
         sourcePolicy target htarget =
       (sourcePolicy source hsource).map fun jointAction =>
         macroExecutionAction G D rootPayoff data.micro sourceDeclaredRoot
-          source jointAction target
+          source jointAction target hrelated
             (macroTargetNonterminal G D rootPayoff
               sourceDeclaredRoot target htarget) := by
   have hresolve : boundarySource G target.1 = some source :=

@@ -237,6 +237,18 @@ namespace DecisionModel
 
 variable {G : FOSG N U}
 
+/-- A public or private observation trace can be supplemented by a specified
+personal memory. The frontend must show that no unobserved world data are
+encoded in decision information beyond these inputs. For a memoryless
+presentation take `memory` constant. This is additional to `infoAt_observe`. -/
+def RespectsMemory (D : G.DecisionModel) {M : N → Type*}
+    (memory : ∀ i, G.HistoryState → M i) : Prop :=
+  ∀ i (left right : G.HistoryState) hl hr,
+    G.privateObservations i left.2 = G.privateObservations i right.2 →
+    memory i left = memory i right →
+    D.infoAt left hl i = D.infoAt right hr i
+
+
 /-- Equal FOSG decision information states force equal public observation
 histories. -/
 theorem publicObservations_eq_of_infoAt_eq
