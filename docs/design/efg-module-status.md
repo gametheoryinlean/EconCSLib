@@ -84,7 +84,7 @@ the source tree, including modules outside the root import.
 | `EconCSLib.GameTheory.ExtensiveGame.Observed.Behavior` | Canonical | Information-indexed behavioral profiles and history policies |
 | `EconCSLib.GameTheory.ExtensiveGame.Observed.Chance` | Canonical | Normalized chance kernels and chance isomorphisms |
 | `EconCSLib.GameTheory.ExtensiveGame.Observed.Continuation` | Canonical | Pure/behavioral compilation to continuation forms |
-| `EconCSLib.GameTheory.ExtensiveGame.Observed.Controlled.Compat.AnalyticLaw` | Internal | Payoff-aware observed kernel adapter to controlled complete-history path semantics |
+| `EconCSLib.GameTheory.ExtensiveGame.Observed.Controlled.Compat.AnalyticLaw` | Internal | Fresh-clock and absolute-prefix controlled path-law adapters |
 | `EconCSLib.GameTheory.ExtensiveGame.Observed.Controlled.Compat.DiscreteLaw` | Internal | Forget-payoff adapter from `ObservedChanceGame` to discrete controlled chance |
 | `EconCSLib.GameTheory.ExtensiveGame.Observed.Controlled.Compat.Infrastructure` | Internal | `ObservedGame` projection and legacy recall/quasistrategy compatibility lemmas |
 | `EconCSLib.GameTheory.ExtensiveGame.Observed.Controlled.Compat.Morphism` | Internal | Payoff-aware strict-isomorphism commuting square and legacy-Iso projection |
@@ -145,7 +145,7 @@ the source tree, including modules outside the root import.
 | `EconCSLib.GameTheory.ExtensiveGame.Relations.Preservation` | Experimental | Comparison of relation strengths and candidate coupling and compiler certificates |
 | `EconCSLib.GameTheory.ExtensiveGame.Simulation.Continuation.Conditioning` | Internal | Constructive continuation-kernel finite marginals and raw positive-prefix conditional-law bridge |
 | `EconCSLib.GameTheory.ExtensiveGame.Simulation.Continuation.FiniteConditioning` | Internal | Semantic compatibility for exact finite-posterior continuation, analytic partial trajectories, and absolute-path marginals |
-| `EconCSLib.GameTheory.ExtensiveGame.Simulation.Continuation.ObservedConditioning` | Internal | Supplied positive-prefix conditional laws and expectations |
+| `EconCSLib.GameTheory.ExtensiveGame.Simulation.Continuation.ObservedConditioning` | Internal | Conditional path laws and expectations for positive-mass prefixes |
 | `EconCSLib.GameTheory.ExtensiveGame.Simulation.Continuation.Observed` | Internal | Absolute/fresh continuation outcomes and equilibrium |
 | `EconCSLib.GameTheory.ExtensiveGame.Simulation.Continuation.Path` | Internal | Absolute-prefix analytic continuation paths |
 | `EconCSLib.GameTheory.ExtensiveGame.Simulation.Equilibrium.EffectivePathUtility` | Internal | Effective simple-observable expectation certificates for the existing analytic path-utility integral |
