@@ -371,8 +371,11 @@ theorem abstractKernel_eq_of_player_infoAt_eq
 abstract decision law is unchanged at every represented decision prefix.
 
 Chance consistency is structural because both profiles already agree with the
-fixed `presentation.chanceKernel`.  No equality between concrete laws at
-different histories is asserted. -/
+fixed `presentation.chanceKernel`. The deviating player may use a different
+law each time an information set recurs. An equilibrium over this space
+therefore tests time-dependent deviations. For original behavioral strategies
+also check the deviator's concrete law at every occurrence, as in
+`IsUnilateralDeviation.representsPlayerActions`. -/
 def IsUnilateralDeviation
     (who : N)
     (before after : presentation.KernelBehavioralProfile) :
@@ -389,6 +392,37 @@ def IsUnilateralDeviation
           (presentation.information.informationAt time events) =
         after.policy.abstractKernel time
           (presentation.information.informationAt time events)
+
+/-- When the original strategies of all other players are unchanged,
+representation after a deviation only needs checking at the deviator's
+own decisions. The same replacement profile must work at every time. -/
+theorem IsUnilateralDeviation.representsPlayerActions
+    {who : N} {before after : presentation.KernelBehavioralProfile}
+    {original replacement : G.BehavioralProfile}
+    (deviation : before.IsUnilateralDeviation who after)
+    (represented : before.RepresentsPlayerActions original)
+    (unchanged : ∀ i, i ≠ who → replacement i = original i)
+    (consistent : ∀ (time : ℕ) (events : model.toArena.EventPrefix time)
+      (live : ¬ G.base.isTerminal (MeasurableKernelArena.latestEventState time events).1)
+      (mover : G.base.mover (MeasurableKernelArena.latestEventState time events).1 = some who),
+      let history := MeasurableKernelArena.latestEventState time events
+      after.compiledPolicy.kernel time events =
+        μ[((replacement.actionLawAt G history who mover live).map
+          fun action => (⟨history, action⟩ : model.toArena.ActionBundle)).atoms]) :
+    after.RepresentsPlayerActions replacement := by
+  intro time events live i mover
+  by_cases h : i = who
+  · subst i
+    exact consistent time events live mover
+  · have heq : after.compiledPolicy.kernel time events =
+        before.compiledPolicy.kernel time events := by
+      rw [compiledPolicy_kernel, compiledPolicy_kernel,
+        MeasurableKernelArena.EventInformation.RealizedActionPolicy.realizedKernel_apply,
+        MeasurableKernelArena.EventInformation.RealizedActionPolicy.realizedKernel_apply,
+        deviation time events i mover h]
+    rw [heq, represented time events live i mover]
+    unfold BehavioralProfile.actionLawAt
+    rw [unchanged i h]
 
 /-- A profile is a unilateral deviation from itself. -/
 theorem isUnilateralDeviation_refl
