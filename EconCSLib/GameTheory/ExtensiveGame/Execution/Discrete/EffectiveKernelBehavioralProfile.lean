@@ -22,7 +22,11 @@ model while replacing both stages by exact rational finite laws:
 realization, executable terminal test, chance classifier, and concrete chance
 law.  `EffectiveKernelBehavioralProfile` supplies only the abstract strategy
 laws and proves that their concrete realization agrees with the fixed chance
-law at chance prefixes.
+law at chance prefixes. Terminal status must be observable. A terminal and
+a nonterminal prefix cannot share an information value, because the former
+requires `none` and the latter requires `some`. A frontend can expose the
+terminal bit without revealing the entire state. See the opt-in
+`ObservableTerminal` example for both cases.
 
 The profile compiles through `EventInformation.RealizedActionPolicy`, then
 reuses the ordinary finite event-history executor and coherent effective path

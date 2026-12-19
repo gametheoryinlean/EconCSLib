@@ -262,8 +262,9 @@ theorem NoChance.noChanceOnHistories
 /-- Unroll a payoff-free controlled game into its complete-history tree.
 
 Movers are read from endpoint world states, while histories with a shared
-endpoint remain distinct unfolding states. -/
-def unfold (G : ControlledGame N) : ControlledGame N where
+endpoint remain distinct unfolding states. The abbreviation keeps the state
+and action types transparent when transporting dependent histories. -/
+abbrev unfold (G : ControlledGame N) : ControlledGame N where
   State := G.toArena.HistoryFrom G.init
   Action := fun history => G.Action history.1
   next := fun history action =>

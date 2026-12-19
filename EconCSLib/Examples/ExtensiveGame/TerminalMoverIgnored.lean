@@ -38,12 +38,13 @@ label. -/
 theorem infoState_isEmpty : IsEmpty (observed.InfoState ()) := by
   constructor
   intro information
-  exact information.2.2 ⟨fun action => nomatch action⟩
+  obtain ⟨action⟩ := information.2.2
+  nomatch action
 
 /-- Consequently, a pure strategy exists without selecting an action at the
 terminal state. -/
 def pureStrategy : observed.PureStrategy () :=
-  fun information => (infoState_isEmpty.false information).elim
+  fun information => (infoState_isEmpty.false information.val).elim
 
 /-- The corresponding one-player profile exists as well. -/
 def pureProfile : observed.PureProfile :=

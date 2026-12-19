@@ -10,19 +10,15 @@ public import EconCSLib.GameTheory.ExtensiveGame.Observed.Controlled
 /-!
 # General payoff-free controlled well-formedness
 
-Optional represented-information certificates for `ControlledObservedGame`.
-They are deliberately separate from the carrier:
-applications that allow abstract or as-yet-unrealized information coordinates
-can use the raw data, while standard EFG models can state explicitly that every
-strategy coordinate is a real decision coordinate.
+Represented-information and optional mover-normalization certificates that require neither
+finite action/information carriers nor a structural history-length bound.
+`Finite` and `Recall` depend on this leaf without acquiring each other's
+assumptions or execution infrastructure.
 
-No certificate in this module adds finiteness, payoff, probability, recall, or
-termination.
-
-## Main definitions
-
-* `ControlledObservedGame.DecisionInfoWitness`
-* `ControlledObservedGame.AllDecisionInfoRepresented`
+Pure strategies themselves need no availability assumption: their coordinates
+are `RepresentedInfo` values and therefore carry a concrete decision witness.
+`PureStrategyAvailabilityCertificate` is retained as the stronger assertion
+that every raw information value is represented.
 -/
 
 @[expose] public section
@@ -31,44 +27,124 @@ namespace ExtensiveGame.ControlledObservedGame
 
 variable {N : Type*} {G : ControlledObservedGame N}
 
-/-- A concrete nonterminal player decision representing an abstract
-information state. -/
-structure DecisionInfoWitness
-    (G : ControlledObservedGame N) (i : N)
-    (information : G.InfoState i) where
-  /-- Representing complete history. -/
-  history : G.base.History
-  /-- Player `i` controls the endpoint. -/
-  mover : G.base.mover history.1 = some i
-  /-- The endpoint is a genuine decision rather than a terminal mover label. -/
-  nonterminal : ¬ G.base.isTerminal history.1
-  /-- The history represents the requested information state. -/
-  infoAt_eq : G.infoAt history i mover nonterminal = information
-
-/-- Every declared decision-information state is represented by a concrete
-nonterminal player decision.
-
-This is the explicit no-junk-coordinate assumption for the general carrier. -/
+/-- Every declared information state is represented by a player decision. -/
 def AllDecisionInfoRepresented
     (G : ControlledObservedGame N) : Prop :=
   ∀ (i : N) (information : G.InfoState i),
     Nonempty (G.DecisionInfoWitness i information)
 
+/-- Every player-labelled history has a nonempty legal-action type. -/
+def DecisionMoverCoherent
+    (G : ControlledObservedGame N) : Prop :=
+  ∀ (history : G.base.History) (i : N),
+    G.base.mover history.1 = some i →
+      Nonempty (G.base.Action history.1)
+
+/-- Optional certificate asserting that every declared raw information value
+is represented by a decision.
+
+Pure strategies are already inhabited without this certificate because their
+domain is `RepresentedInfo`. The certificate remains useful to APIs that need
+to quantify over the full raw `InfoState` carrier. -/
+structure PureStrategyAvailabilityCertificate
+    (G : ControlledObservedGame N) : Prop where
+  /-- Every declared decision-information state has a concrete witness. -/
+  allDecisionInfoRepresented : G.AllDecisionInfoRepresented
+
+/-- Optional higher-level certificate for models that need both inhabited pure
+profiles and chance-free execution on reachable histories.
+
+The bundle is deliberately narrow: consumers needing only one component
+should state that component instead of requiring this certificate. -/
+structure ReachablePureStrategyModelCertificate
+    (G : ControlledObservedGame N) : Prop
+    extends G.PureStrategyAvailabilityCertificate where
+  /-- Every reachable nonterminal history has a strategic mover. -/
+  noChanceOnHistories : G.base.NoChanceOnHistories
+
+/-- The legacy availability bundle is exactly full raw-information
+representation. -/
+theorem pureStrategyAvailabilityCertificate_iff
+    (G : ControlledObservedGame N) :
+    G.PureStrategyAvailabilityCertificate ↔
+      G.AllDecisionInfoRepresented := by
+  constructor
+  · intro certificate
+    exact certificate.allDecisionInfoRepresented
+  · intro hrepresented
+    exact ⟨hrepresented⟩
+
+/-- The reachable pure-model bundle projects to exactly the two independent
+predicates it packages. -/
+theorem reachablePureStrategyModelCertificate_iff
+    (G : ControlledObservedGame N) :
+    G.ReachablePureStrategyModelCertificate ↔
+      G.AllDecisionInfoRepresented ∧
+        G.base.NoChanceOnHistories := by
+  constructor
+  · intro certificate
+    exact
+      ⟨certificate.allDecisionInfoRepresented,
+        certificate.noChanceOnHistories⟩
+  · rintro ⟨hrepresented, hNoChance⟩
+    exact ⟨⟨hrepresented⟩, hNoChance⟩
+
+/-- Mover coherence is exactly terminal-mover normalization on complete
+histories reachable from `G.base.init`.
+
+This theorem does not normalize every ambient Arena state: `G.base.History`
+contains precisely the occurrence-sensitive histories reachable from the
+controlled game's initial state. -/
+theorem decisionMoverCoherent_iff_terminal_mover_eq_none_on_histories
+    (G : ControlledObservedGame N) :
+    G.DecisionMoverCoherent ↔
+      ∀ history : G.base.History,
+        G.base.isTerminal history.1 →
+          G.base.mover history.1 = none := by
+  constructor
+  · intro hcoherent history hterminal
+    cases hmover : G.base.mover history.1 with
+    | none => rfl
+    | some i =>
+        have haction := hcoherent history i hmover
+        exact ((not_nonempty_iff.mpr hterminal) haction).elim
+  · intro hnormalized history i hmover
+    classical
+    by_contra hnonempty
+    have hterminal : G.base.isTerminal history.1 :=
+      not_nonempty_iff.mp hnonempty
+    have hnone := hnormalized history hterminal
+    rw [hmover] at hnone
+    simp at hnone
+
+/-- A plan on all declared coordinates, including those with no decision witness. -/
+abbrev RawPureStrategy (G : ControlledObservedGame N) (i : N) :=
+  (information : G.InfoState i) → G.InfoAction i information
+
+/-- A profile on all declared coordinates, as in the original carrier. -/
+abbrev RawPureProfile (G : ControlledObservedGame N) :=
+  (i : N) → G.RawPureStrategy i
+
+/-- If every coordinate occurs, restriction to represented information is a bijection. -/
+def rawPureStrategyEquiv (h : G.AllDecisionInfoRepresented) (i : N) :
+    G.RawPureStrategy i ≃ G.PureStrategy i where
+  toFun strategy information := strategy information.val
+  invFun strategy information := strategy ⟨information, h i information⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+
 namespace AllDecisionInfoRepresented
 
-/-- Every represented information coordinate has a legal abstract action. -/
+/-- Represented information has a legal abstract action. -/
 theorem nonempty_infoAction
     (hrepresented : G.AllDecisionInfoRepresented)
     (i : N) (information : G.InfoState i) :
     Nonempty (G.InfoAction i information) := by
   rcases hrepresented i information with ⟨witness⟩
-  have haction :
-      Nonempty (G.base.Action witness.history.1) :=
-    not_isEmpty_iff.mp witness.nonterminal
   have habstract :=
-    haction.map
+    witness.decision.map
       (G.actionEquiv witness.history i witness.mover
-        witness.nonterminal).symm
+        witness.decision).symm
   simpa [witness.infoAt_eq] using habstract
 
 /-- Represented information makes each raw pure-strategy carrier
@@ -76,7 +152,7 @@ inhabited. -/
 theorem nonempty_pureStrategy
     (hrepresented : G.AllDecisionInfoRepresented)
     (i : N) :
-    Nonempty (G.PureStrategy i) := by
+    Nonempty (G.RawPureStrategy i) := by
   classical
   exact
     ⟨fun information =>
@@ -88,7 +164,7 @@ theorem nonempty_pureStrategy
 inhabited. -/
 theorem nonempty_pureProfile
     (hrepresented : G.AllDecisionInfoRepresented) :
-    Nonempty G.PureProfile := by
+    Nonempty G.RawPureProfile := by
   classical
   exact
     ⟨fun i =>
@@ -106,7 +182,29 @@ theorem completeInformation_allDecisionInfoRepresented
   exact
     ⟨{ history := information.1
        mover := information.2.1
-       nonterminal := information.2.2
+       decision := information.2.2
        infoAt_eq := rfl }⟩
+
+/-- Each pure-strategy carrier is inhabited without a global mover-coherence
+or raw-information representation assumption. -/
+theorem nonempty_pureStrategy
+    (i : N) :
+    Nonempty (G.PureStrategy i) := by
+  classical
+  exact
+    ⟨fun information =>
+      Classical.choice
+        (G.toControlledDecisionGame.representedInfo_nonempty_infoAction
+          i information)⟩
+
+/-- The pure-profile carrier is inhabited without extra well-formedness
+assumptions. -/
+theorem nonempty_pureProfile
+    : Nonempty G.PureProfile := by
+  classical
+  exact
+    ⟨fun i =>
+      Classical.choice
+        (nonempty_pureStrategy i)⟩
 
 end ExtensiveGame.ControlledObservedGame

@@ -46,8 +46,9 @@ theorem unfold_toControlledGame (G : ExtensiveGame N U) :
   rfl
 
 /-- Forgetting both payoff and control from the historical unfolding recovers
-the canonical Arena history unfolding. -/
-@[simp]
+the canonical Arena history unfolding. Simplify this projection before the
+inner controlled-game projection unfolds the state and action fields. -/
+@[simp↓]
 theorem unfold_toArena (G : ExtensiveGame N U) :
     G.unfold.toArena = G.toArena.unfoldFrom G.init :=
   rfl
