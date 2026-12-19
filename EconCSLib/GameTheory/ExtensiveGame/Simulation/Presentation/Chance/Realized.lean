@@ -336,10 +336,6 @@ the existing stationary complete-history analytic path law. -/
 theorem compiled_statePathMeasure
     (presentation : AnalyticPresentation G)
     (profile : G.observed.BehavioralProfile)
-    [MeasurableKernelArena.ActionPolicy.PathExecution
-      (BehavioralProfile.toHistoryKernelPolicy G profile).toMeasurable
-      (G.observed.base.toArena.historyKernelArena
-        G.observed.base.init).toMeasurable_measurableSet_terminalSet]
     (initialHistory :
       G.observed.base.toArena.HistoryFrom G.observed.base.init) :
     (presentation.toPolicy profile).toEventHistoryActionPolicy.statePathMeasure
@@ -378,25 +374,7 @@ theorem compiled_finite_state_law
         G.observed.base.toArena.stochasticHistoryLawFrom
           (BehavioralProfile.toHistoryPolicy G profile)
           initialHistory horizon) := by
-  obtain ⟨paths⟩ :=
-    MeasurableKernelArena.ActionPolicy.PathExecution.nonempty
-      (BehavioralProfile.toHistoryKernelPolicy G profile).toMeasurable
-      (G.observed.base.toArena.historyKernelArena
-        G.observed.base.init).toMeasurable_measurableSet_terminalSet
-  let := paths
-  obtain ⟨execution⟩ :=
-    MeasurableKernelArena.ActionPolicy.EndpointExecution.nonempty
-      (BehavioralProfile.toHistoryKernelPolicy G profile).toMeasurable
-      (G.observed.base.toArena.historyKernelArena
-        G.observed.base.init).toMeasurable_measurableSet_terminalSet
-  let := execution
   rw [presentation.compiled_statePathMeasure profile initialHistory]
-  change (Measure.map (fun path => path horizon)
-    (MeasurableKernelArena.ActionPolicy.PathExecution.path
-      (BehavioralProfile.toHistoryKernelPolicy G profile).toMeasurable
-      (G.observed.base.toArena.historyKernelArena
-        G.observed.base.init).toMeasurable_measurableSet_terminalSet initialHistory)) = _
-  erw [← MeasurableKernelArena.ActionPolicy.PathExecution.coordinate_eq]
   change
     (BehavioralProfile.toHistoryKernelPolicy G profile).toMeasurable.coordinateMeasure
           (G.observed.base.toArena.historyKernelArena

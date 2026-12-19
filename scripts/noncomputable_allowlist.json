@@ -137,6 +137,9 @@
     "EconCSLib.GameTheory.ExtensiveGame.Observed.WellFormed",
     "EconCSLib.GameTheory.ExtensiveGame.PositionalSolver",
     "EconCSLib.GameTheory.ExtensiveGame.Relations.Preservation",
+    "EconCSLib.GameTheory.ExtensiveGame.Simulation.Presentation.Chance.Countable",
+    "EconCSLib.GameTheory.ExtensiveGame.Simulation.Presentation.Chance.FiniteExecution",
+    "EconCSLib.GameTheory.ExtensiveGame.Simulation.Presentation.Kernel.EffectiveBehavioralProfile",
     "EconCSLib.GameTheory.ExtensiveGame.StochasticGameTree",
     "EconCSLib.GameTheory.ExtensiveGame.Structural.History",
     "EconCSLib.GameTheory.ExtensiveGame.Winning.Basic",
@@ -187,6 +190,21 @@
       "declaration": "CoalitionalGame.shapleyWeight",
       "reason": "baseline",
       "bridge_lemmas": []
+    },
+    {
+      "declaration": "EconCSLib.Examples.ExtensiveGame.ContinuousKernelBoundary.continuousArena",
+      "reason": "The single legal action produces unit-interval volume as the transition measure at every state.",
+      "bridge_lemmas": [
+        "EconCSLib.Examples.ExtensiveGame.ContinuousKernelBoundary.continuousArena_nextMeasure"
+      ]
+    },
+    {
+      "declaration": "EconCSLib.Examples.ExtensiveGame.ContinuousKernelBoundary.continuousPolicy",
+      "reason": "The unique action defines a measurable deterministic kernel on legal bundles whose stopped step yields unit-interval volume.",
+      "bridge_lemmas": [
+        "EconCSLib.Examples.ExtensiveGame.ContinuousKernelBoundary.continuousPolicy_stepKernel",
+        "EconCSLib.Examples.ExtensiveGame.ContinuousKernelBoundary.continuousPolicy_coordinateMeasure_succ"
+      ]
     },
     {
       "declaration": "EconCSLib.Examples.ExtensiveGame.EventHistoryKernelBoundary.eventArena",
@@ -1050,10 +1068,49 @@
       ]
     },
     {
+      "declaration": "MeasurableKernelArena.ActionPolicy.coordinateMeasure",
+      "reason": "Evaluation at a finite time pushes the trajectory measure to the state law computed by the discrete executor for embedded policies.",
+      "bridge_lemmas": [
+        "MeasurableKernelArena.ActionPolicy.coordinateMeasure_eq_endpointMeasure",
+        "KernelArena.Policy.toMeasurable_coordinateMeasure"
+      ]
+    },
+    {
+      "declaration": "MeasurableKernelArena.ActionPolicy.endpointKernel",
+      "reason": "Iterating the stopped step uses composition of measurable kernels. For embedded policies the endpoint agrees with the executable finite state law.",
+      "bridge_lemmas": [
+        "MeasurableKernelArena.ActionPolicy.endpointKernel_succ",
+        "KernelArena.Policy.toMeasurable_endpointMeasure"
+      ]
+    },
+    {
+      "declaration": "MeasurableKernelArena.ActionPolicy.endpointMeasure",
+      "reason": "Evaluating the iterated kernel produces a state measure at the selected horizon, recovering the executable stopped endpoint for discrete policies.",
+      "bridge_lemmas": [
+        "KernelArena.Policy.toMeasurable_endpointMeasure"
+      ]
+    },
+    {
+      "declaration": "MeasurableKernelArena.ActionPolicy.pathMeasure",
+      "reason": "The Ionescu–Tulcea trajectory is an infinite measure built from the stopped latest-state kernel. Its discrete-policy marginals agree with finite execution.",
+      "bridge_lemmas": [
+        "MeasurableKernelArena.ActionPolicy.pathMeasure_eq_trajMeasure",
+        "KernelArena.Policy.toMeasurable_coordinateMeasure"
+      ]
+    },
+    {
       "declaration": "MeasurableKernelArena.ActionPolicy.pathStepKernel",
       "reason": "The stopped kernel is composed with latest-state evaluation to act on measurable history prefixes.",
       "bridge_lemmas": [
         "MeasurableKernelArena.ActionPolicy.pathStepKernel_comp"
+      ]
+    },
+    {
+      "declaration": "MeasurableKernelArena.ActionPolicy.prefixMeasure",
+      "reason": "The joint finite-prefix measure is a pushforward of the trajectory and agrees with the corresponding partial trajectory kernel.",
+      "bridge_lemmas": [
+        "MeasurableKernelArena.ActionPolicy.prefixMeasure_eq_partialTraj",
+        "Arena.pathLaw_eq_of_executable_jointPrefixes"
       ]
     },
     {

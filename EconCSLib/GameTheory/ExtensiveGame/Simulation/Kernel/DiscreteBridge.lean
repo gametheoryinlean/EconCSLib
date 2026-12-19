@@ -53,35 +53,36 @@ namespace Arena
 
 variable {A : Arena} {start : A.State}
 
-/-- Use the discrete sigma algebra of the history-kernel lift. -/
-local instance historyMeasurableSpace :
-    MeasurableSpace (A.HistoryFrom start) :=
-  ⊤
-
 section Realization
 
-variable (policy : A.StochasticHistoryPolicy start)
-  [MeasurableKernelArena.ActionPolicy.PathExecution
-    policy.toKernelPolicy.toMeasurable
-    (A.historyKernelArena start).toMeasurable_measurableSet_terminalSet]
+variable [m : MeasurableSpace (A.HistoryFrom start)]
+  [DiscreteMeasurableSpace (A.HistoryFrom start)]
+  (policy : A.StochasticHistoryPolicy start)
   (current : A.HistoryFrom start)
   (supplied : ProbabilityMeasure (ℕ → A.HistoryFrom start))
 
 /-- Identify the supplied law with the analytic history process exactly when
-their joint prefix laws agree at every horizon. -/
+their joint prefix laws agree at every horizon. The identity map transfers
+the canonical discrete history law to the caller's discrete space. -/
 theorem pathLaw_eq_historyKernelArena_toMeasurable_pathMeasure_iff :
     Arena.pathLaw policy current supplied =
-      policy.toKernelPolicy.toMeasurable.pathMeasure
-        (A.historyKernelArena start).toMeasurable_measurableSet_terminalSet current ↔
+      (policy.toKernelPolicy.toMeasurable.pathMeasure
+        (A.historyKernelArena start).toMeasurable_measurableSet_terminalSet current).map
+          (α := ℕ → (A.historyKernelArena start).toMeasurable.State)
+          (β := ℕ → A.HistoryFrom start) (fun path => path) ↔
       ∀ n, (supplied : Measure (ℕ → A.HistoryFrom start)).map (Preorder.frestrictLe n) =
         (policy.toKernelPolicy.toMeasurable.pathMeasure
           (A.historyKernelArena start).toMeasurable_measurableSet_terminalSet
-          current).map (Preorder.frestrictLe n) := by
+          current).map (fun path =>
+            (Preorder.frestrictLe n path : Finset.Iic n → A.HistoryFrom start)) := by
+  have hm : m = ⊤ := top_unique fun _ _ => DiscreteMeasurableSpace.forall_measurableSet _
+  subst m
+  erw [Measure.map_id]
   have : IsProbabilityMeasure (policy.toKernelPolicy.toMeasurable.pathMeasure
       (A.historyKernelArena start).toMeasurable_measurableSet_terminalSet current) :=
     MeasurableKernelArena.ActionPolicy.pathMeasure_isProbability _ _ _
   exact @MeasurableKernelArena.probabilityMeasure_eq_iff_map_frestrictLe_eq
-    (A.HistoryFrom start) _ _ _ supplied.property this
+    (A.HistoryFrom start) ⊤ _ _ supplied.property this
 
 /-- The lift computes emptiness by inspecting the endpoint of the history. -/
 local instance decisionOnHistory
@@ -98,20 +99,23 @@ theorem pathLaw_eq_of_executable_jointPrefixes
     (marginals : ∀ n,
       (supplied : Measure (ℕ → A.HistoryFrom start)).map (Preorder.frestrictLe (0 + n)) =
         μ[((policy.toKernelPolicy.toStateHistoryPolicy.prefixLawFrom 0
-          (KernelArena.StatePrefix.initial current) n).map fun h => h.toAnalytic).atoms]) :
+          (KernelArena.StatePrefix.initial current) n).map fun h =>
+            (h.toAnalytic : Finset.Iic (0 + n) → A.HistoryFrom start)).atoms]) :
     Arena.pathLaw policy current supplied =
-      policy.toKernelPolicy.toMeasurable.pathMeasure
-        (A.historyKernelArena start).toMeasurable_measurableSet_terminalSet current := by
+      (policy.toKernelPolicy.toMeasurable.pathMeasure
+        (A.historyKernelArena start).toMeasurable_measurableSet_terminalSet current).map
+          (α := ℕ → (A.historyKernelArena start).toMeasurable.State)
+          (β := ℕ → A.HistoryFrom start) (fun path => path) := by
   apply (pathLaw_eq_historyKernelArena_toMeasurable_pathMeasure_iff policy current supplied).mpr
   intro n
+  have hm : m = ⊤ := top_unique fun _ _ => DiscreteMeasurableSpace.forall_measurableSet _
+  subst m
   have h := policy.toKernelPolicy.toStateHistoryPolicy.measure_prefixLawFrom_eq_partialTraj
     _ policy.toKernelPolicy.toStateHistoryPolicy_analyticallyRealizedBy
     0 (KernelArena.StatePrefix.initial current) n
   have hp := policy.toKernelPolicy.toMeasurable.prefixMeasure_eq_partialTraj
     (A.historyKernelArena start).toMeasurable_measurableSet_terminalSet current (0 + n)
   unfold MeasurableKernelArena.ActionPolicy.prefixMeasure at hp
-  erw [
-    MeasurableKernelArena.ActionPolicy.PathExecution.prefix_eq] at hp
   erw [show policy.toKernelPolicy.toMeasurable.toHistoryActionPolicy.pathStepKernel
         (A.historyKernelArena start).toMeasurable_measurableSet_terminalSet =
       policy.toKernelPolicy.toMeasurable.pathStepKernel
@@ -120,22 +124,6 @@ theorem pathLaw_eq_of_executable_jointPrefixes
   have eq := (marginals n).trans (h.trans hp.symm)
   rw [Nat.zero_add] at eq
   exact eq
-
-/-- This compatibility lemma takes full path equality as a premise.
-`pathLaw_eq_historyKernelArena_toMeasurable_pathMeasure_iff` gives
-that premise from agreement of all joint prefixes. Agreement of individual
-time marginals alone would be insufficient. -/
-theorem pathLaw_eq_historyKernelArena_toMeasurable_pathMeasure
-    (realizes :
-      (supplied : Measure (ℕ → A.HistoryFrom start)) =
-        policy.toKernelPolicy.toMeasurable.pathMeasure
-          (A.historyKernelArena start).toMeasurable_measurableSet_terminalSet
-          current) :
-    Arena.pathLaw policy current supplied =
-      policy.toKernelPolicy.toMeasurable.pathMeasure
-        (A.historyKernelArena start).toMeasurable_measurableSet_terminalSet
-        current :=
-  realizes
 
 end Realization
 
