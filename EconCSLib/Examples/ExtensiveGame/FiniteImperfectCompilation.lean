@@ -6,6 +6,9 @@ Authors: EconCSLib contributors
 module
 
 public import EconCSLib.GameTheory.ExtensiveGame.Compiler.FiniteImperfectObserved
+public import EconCSLib.GameTheory.ExtensiveGame.Execution.Discrete.ObservedChance
+public import EconCSLib.GameTheory.ExtensiveGame.Observed.Mixed
+import Mathlib.Tactic.NormNum
 public import Lean.Elab.Tactic.Omega
 
 /-!
@@ -103,6 +106,14 @@ theorem tiny_infoWellFormed : tiny.InfoWellFormed :=
 theorem tinyObservedCompiler : tiny.ObservedCompiler :=
   ObservedCompiler.ofInfoWellFormed
     tiny_infoWellFormed
+
+local instance (s : tiny.toExtensiveGame.State) :
+    Decidable (tiny.toExtensiveGame.isTerminal s) := by
+  cases s
+  · exact isFalse fun h => h.false RootAction.L
+  · exact isFalse fun h => h.false P1Action.Stop
+  · exact isFalse fun h => h.false P1Action.Stop
+  · exact isTrue ⟨PEmpty.elim⟩
 
 /-- The tiny finite imperfect game compiled to the canonical observed-EFG
 interface. -/
@@ -297,3 +308,151 @@ theorem tinyObserved_perfectRecall :
   tinyObservedRecallCertificate.perfectRecall
 
 end Examples.ImperfectInformation
+
+/-! ## A hidden repeated visit behind an asymmetric chance gate
+
+The gate opens with probability `1/3`. To win, the player must enter and then
+exit at the same information set. Abstract `false` realizes concrete `true`.
+Both terminal states retain stale player labels and no information label.
+-/
+
+namespace Examples.ImperfectInformation.Gate
+
+open ExtensiveGame.ObservedChanceGame
+
+inductive Stage | toss | first | second | win | lose
+  deriving DecidableEq
+
+local instance : Fintype Stage :=
+  ⟨⟨[Stage.toss, Stage.first, Stage.second, Stage.win, Stage.lose], by decide⟩,
+    fun x => by cases x <;> decide⟩
+
+def flip : Bool ≃ Bool :=
+  ⟨(!·), (!·), Bool.not_not, Bool.not_not⟩
+
+def source : FiniteImperfectGame Unit Bool where
+  State := Stage
+  InfoSet := Unit
+  InfoAction _ := Bool
+  Action
+    | .win | .lose => Empty
+    | _ => Bool
+  next
+    | .toss, b => if b then .first else .lose
+    | .first, b => if b then .second else .lose
+    | .second, b => if b then .lose else .win
+  init := .toss
+  mover
+    | .toss => none
+    | _ => some ()
+  info
+    | .first | .second => some ()
+    | _ => none
+  actionEquiv
+    | .first, _, _ => flip
+    | .second, _, _ => flip
+    | .toss, _, h | .win, _, h | .lose, _, h => by cases h
+  payoff s _ := s == .win
+
+local instance terminal (s : source.toExtensiveGame.State) :
+    Decidable (source.toExtensiveGame.isTerminal s) := by
+  cases s
+  · exact isFalse fun h => h.false true
+  · exact isFalse fun h => h.false true
+  · exact isFalse fun h => h.false true
+  · exact isTrue ⟨Empty.elim⟩
+  · exact isTrue ⟨Empty.elim⟩
+
+def compiler : source.ObservedChanceCompiler where
+  infoWellFormed := by
+    constructor
+    · intro x y k hx hy
+      cases x <;> cases y <;> simp [source] at hx hy ⊢
+    · intro x k hx
+      cases x <;> simp [source] at hx ⊢
+  chanceLaw := by
+    intro s h
+    cases s
+    · exact ⟨[(true, 1 / 3), (false, 2 / 3)], by norm_num⟩
+    all_goals cases h.1
+
+abbrev game := compiler.toObservedChanceGame
+
+abbrev History := game.observed.base.toArena.HistoryFrom game.observed.base.init
+
+def root : History := ⟨Stage.toss, Arena.History.nil⟩
+def lost : History := ⟨Stage.lose, root.2.snoc false⟩
+def won : History := ⟨Stage.win, ((root.2.snoc true).snoc true).snoc false⟩
+
+example : game.observed.observe () lost = none := rfl
+example : game.observed.observe () won = none := rfl
+
+def plan (b : Bool) : game.observed.PureStrategy () := by
+  intro coordinate
+  have live := game.observed.representedInfo_nonempty_infoAction () coordinate
+  obtain ⟨label, _⟩ := coordinate
+  cases label with
+  | inl => exact b
+  | inr singleton =>
+    obtain ⟨s, _⟩ := singleton
+    cases s
+    · exact b
+    · exact b
+    · exact b
+    · exact (not_nonempty_iff.mpr (inferInstanceAs (IsEmpty Empty)) live).elim
+    · exact (not_nonempty_iff.mpr (inferInstanceAs (IsEmpty Empty)) live).elim
+
+def fair : FiniteLaw Bool := ⟨[(false, 1 / 2), (true, 1 / 2)], by norm_num⟩
+
+def behavioral : game.observed.BehavioralProfile :=
+  fun _ information => fair.map fun b => plan b information
+
+def mixed : game.observed.MixedProfile := fun _ => fair.map plan
+
+def prefixes (steps : ℕ) :=
+  BehavioralProfile.finitePrefixLawFrom (G := game) terminal behavioral 0
+    (KernelArena.EventPrefix.initial (A := game.finiteHistoryArena) root) steps
+
+def latest (steps : ℕ) := (prefixes steps).map fun pre => pre.latestState
+
+def isWin (h : History) := game.observed.base.payoff h.1 ()
+
+example : (latest 1).eventMass (fun h => Stage.first == h.1) = 1 / 3 := by decide +kernel
+example : (latest 2).eventMass (fun h => Stage.second == h.1) = 1 / 6 := by decide +kernel
+example : (latest 3).eventMass isWin = 1 / 12 := by decide +kernel
+
+-- The event clock advances even when the last legal action has already occurred.
+example : latest 4 = latest 3 := by
+  apply FiniteLaw.ext
+  rfl'
+
+local instance (s : game.observed.base.State) : Decidable (game.observed.base.isTerminal s) :=
+  terminal s
+
+example : latest 3 = game.observed.base.toArena.stochasticHistoryLawFrom
+    (BehavioralProfile.toHistoryPolicy game behavioral) root 3 := by
+  apply FiniteLaw.ext
+  rfl'
+
+-- A mixed plan commits to the same action at both visits, preventing a win.
+example : (game.mixedStoppedPayoffLawFrom mixed root 3).eventMass
+    (fun payoff => payoff.any (· ())) = 0 := by
+  let run := fun p : game.observed.PureProfile =>
+    game.behavioralStoppedPayoffLawFrom (p.toBehavioral game.observed) root 3
+  have marginal := FiniteLaw.fintypePi_map_apply mixed ()
+  have joint : (mixed.pureProfileLaw game.observed).Equivalent
+      ((mixed ()).map fun s _ => s) := by
+    have h := marginal.map (fun s (_ : Unit) => s)
+    have recover : ((fun s (_ : Unit) => s) ∘
+        (fun outcome : game.observed.PureProfile => outcome ())) = id := by
+      funext p i
+      cases i
+      rfl
+    rw [FiniteLaw.map_comp, recover, FiniteLaw.map_id] at h
+    exact h
+  have dist := joint.bind (leftNext := run) (rightNext := run)
+    (fun _ => FiniteLaw.Equivalent.refl _)
+  refine (dist.eventMass (fun payoff => payoff.any (· ()))).trans ?_
+  decide +kernel
+
+end Examples.ImperfectInformation.Gate

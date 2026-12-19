@@ -56,6 +56,23 @@ structure FiniteEFGHypotheses
         (∀ information : G.RepresentedInfo i,
           DecidableEq (G.InfoAction i information.1))
 
+/-- Optional runtime order on abstract actions. Concrete action enumerations
+alone do not supply this order, as the witness for a represented coordinate
+is stored in `Prop`. Every represented coordinate has at least one action. -/
+abbrev ActionPresentation (G : ControlledObservedGame N) :=
+  (i : N) → (information : G.RepresentedInfo i) →
+    Σ n : ℕ, G.InfoAction i information.1 ≃ Fin (n + 1)
+
+/-- Decode one action index per represented decision. -/
+def ActionPresentation.pureProfile (P : G.ActionPresentation)
+    (table : (i : N) → (information : G.RepresentedInfo i) → Fin ((P i information).1 + 1)) :
+    G.PureProfile :=
+  fun i information => (P i information).2.symm (table i information)
+
+/-- Index zero supplies a computable initial profile without classical choice. -/
+def ActionPresentation.firstProfile (P : G.ActionPresentation) : G.PureProfile :=
+  P.pureProfile fun _ _ => 0
+
 namespace FiniteEFGHypotheses
 
 /-- A finite-EFG certificate makes the history unfolding well-founded. -/
