@@ -1,10 +1,12 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.SocialChoice.FairDivision.Indivisible.Fairness
-import Mathlib.Tactic.FinCases
+public import EconCSLib.SocialChoice.FairDivision.Indivisible.Fairness
+public import Mathlib.Tactic.FinCases
 
 /-!
 # EconCSLib.SocialChoice.FairDivision.Indivisible.ImpossibilityEF
@@ -29,6 +31,8 @@ cut-and-choose), but fails even for the simplest indivisible instance.
 
 * Nisan et al., *Algorithmic Game Theory*, Chapter 11
 -/
+
+@[expose] public section
 
 open Finset
 

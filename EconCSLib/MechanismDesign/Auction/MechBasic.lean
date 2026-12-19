@@ -1,9 +1,11 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.GameTheory.StrategicGame.NashEquilibrium
+public import EconCSLib.GameTheory.StrategicGame.NashEquilibrium
 
 /-!
 # EconCSLib.MechanismDesign.Auction.MechBasic
@@ -46,6 +48,8 @@ MultipleParameterMechanism I A V P               -- valuation reports `A → V`
 * [Nisan, Roughgarden, Tardos, Vazirani, *Algorithmic Game Theory*]
 * [Maschler, Solan, Zamir, *Game Theory*, Ch. 11–12]
 -/
+
+@[expose] public section
 
 /-- A (direct revelation) mechanism.
 

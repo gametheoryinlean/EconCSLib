@@ -1,14 +1,18 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.MechanismDesign.Auction.BayesianSingleItem
-import EconCSLib.MechanismDesign.Auction.Myerson
-import Mathlib.Data.Prod.Lex
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
-import Mathlib.MeasureTheory.Integral.Prod
-import Mathlib.Tactic.Ring
+public import EconCSLib.MechanismDesign.Auction.BayesianSingleItem
+public import EconCSLib.MechanismDesign.Auction.Myerson
+public import Mathlib.Order.Prod.Lex.Basic
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
+public import Mathlib.MeasureTheory.Integral.Prod
+public import Mathlib.Tactic.Ring
+
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
 
 /-!
 # EconCSLib.MechanismDesign.Auction.OptimalSingleItem
@@ -56,6 +60,8 @@ References:
 * Maschler, Solan, Zamir, *Game Theory*, Section 12.10.
 * Nisan, Roughgarden, Tardos, Vazirani, *Algorithmic Game Theory*, Chapter 13.
 -/
+
+@[expose] public section
 
 open scoped BigOperators
 open MeasureTheory
@@ -148,16 +154,17 @@ def IsSingleItemAllocationRule [Fintype I]
 
 /-- A feasible single-item allocation gives each bidder probability at most `1`. -/
 theorem IsSingleItemAllocationRule.le_one
-    [Fintype I] [DecidableEq I] {x : (I → ℝ) → I → ℝ}
+    [Fintype I] {x : (I → ℝ) → I → ℝ}
     (hx : IsSingleItemAllocationRule x) (b : I → ℝ) (i : I) :
     x b i ≤ 1 := by
+  classical
   have hle_sum : x b i ≤ ∑ j, x b j := by
     exact Finset.single_le_sum (fun j _ => hx.1 b j) (Finset.mem_univ i)
   exact le_trans hle_sum (hx.2 b)
 
 /-- A feasible single-item allocation rule satisfies `IsAllocFeasible` with any payment rule. -/
 theorem withPayment_isAllocFeasible_of_isSingleItemAllocationRule
-    [Fintype I] [DecidableEq I] {x p : (I → ℝ) → I → ℝ}
+    [Fintype I] {x p : (I → ℝ) → I → ℝ}
     (hx : IsSingleItemAllocationRule x) :
     ({ allocationRule := x, paymentRule := p } :
       SingleParameterMechanism I ℝ).IsAllocFeasible := by
@@ -174,7 +181,7 @@ def IsVirtualSurplusOptimalAllocationRule [Fintype I]
 /-! ## Deterministic virtual-surplus maximization -/
 
 /-- Lexicographic score used to break ties among virtual values. -/
-noncomputable def virtualScore [LinearOrder I]
+noncomputable def virtualScore
     (A : BayesianSingleItemAuction I) (b : I → ℝ) (i : I) : ℝ ×ₗ I :=
   toLex (A.virtualValue i (b i), i)
 
@@ -255,28 +262,28 @@ noncomputable def virtualSurplusMaximizingAuction
   prob_opponentPrior := A.prob_opponentPrior
   typeData := A.typeData
 
-@[simp] theorem virtualSurplusMaximizingMechanism_allocationRule
+theorem virtualSurplusMaximizingMechanism_allocationRule
     [Fintype I] [Nontrivial I] [DecidableEq I] [LinearOrder I]
     (A : BayesianSingleItemAuction I) :
     (A.virtualSurplusMaximizingMechanism).allocationRule =
       A.virtualSurplusMaximizingAllocationRule := by
   rfl
 
-@[simp] theorem virtualSurplusMaximizingMechanism_paymentRule
+theorem virtualSurplusMaximizingMechanism_paymentRule
     [Fintype I] [Nontrivial I] [DecidableEq I] [LinearOrder I]
     (A : BayesianSingleItemAuction I) :
     (A.virtualSurplusMaximizingMechanism).paymentRule =
       A.virtualSurplusMaximizingPaymentRule := by
   rfl
 
-@[simp] theorem virtualSurplusMaximizingAuction_allocationRule
+theorem virtualSurplusMaximizingAuction_allocationRule
     [Fintype I] [Nontrivial I] [DecidableEq I] [LinearOrder I]
     (A : BayesianSingleItemAuction I) :
     (A.virtualSurplusMaximizingAuction).allocationRule =
       A.virtualSurplusMaximizingAllocationRule := by
   rfl
 
-@[simp] theorem virtualSurplusMaximizingAuction_paymentRule
+theorem virtualSurplusMaximizingAuction_paymentRule
     [Fintype I] [Nontrivial I] [DecidableEq I] [LinearOrder I]
     (A : BayesianSingleItemAuction I) :
     (A.virtualSurplusMaximizingAuction).paymentRule =
@@ -574,22 +581,26 @@ theorem exists_reserveThreshold_le_bid_of_exists_virtualSurplusMaximizingAllocat
 
 /-- A positive virtual-value winner reaches her reserve threshold. -/
 theorem reserveThreshold_le_winner_bid_of_winningVirtualValue_pos
-    [Fintype I] [Nontrivial I] [DecidableEq I] [LinearOrder I]
+    [Fintype I] [Nontrivial I] [LinearOrder I]
     (A : BayesianSingleItemAuction I) {reserve b : I → ℝ}
     (hreserve : ∀ i, A.IsReserveThreshold i (reserve i))
     (hpos : 0 < A.winningVirtualValue b) :
-    reserve (A.virtualSurplusMaximizingWinner b) ≤ b (A.virtualSurplusMaximizingWinner b) :=
+    reserve (A.virtualSurplusMaximizingWinner b) ≤ b (A.virtualSurplusMaximizingWinner b) := by
+  classical
+  exact
   A.reserveThreshold_le_bid_of_virtualSurplusMaximizingAllocationRule_eq_one
     (hreserve (A.virtualSurplusMaximizingWinner b))
     (A.virtualSurplusMaximizingAllocationRule_winner_eq_one_of_winningVirtualValue_pos b hpos)
 
 /-- Positive winning virtual value implies some report reaches reserve. -/
 theorem exists_reserveThreshold_le_bid_of_winningVirtualValue_pos
-    [Fintype I] [Nontrivial I] [DecidableEq I] [LinearOrder I]
+    [Fintype I] [Nontrivial I] [LinearOrder I]
     (A : BayesianSingleItemAuction I) {reserve b : I → ℝ}
     (hreserve : ∀ i, A.IsReserveThreshold i (reserve i))
     (hpos : 0 < A.winningVirtualValue b) :
-    ∃ i, reserve i ≤ b i :=
+    ∃ i, reserve i ≤ b i := by
+  classical
+  exact
   ⟨A.virtualSurplusMaximizingWinner b,
     A.reserveThreshold_le_winner_bid_of_winningVirtualValue_pos hreserve hpos⟩
 
@@ -745,8 +756,7 @@ theorem virtualSurplusMaximizingAuction_isFeasible
   constructor
   · simpa using A.virtualSurplusMaximizingMechanism_isAllocFeasible
   · intro b
-    simpa [virtualSurplusMaximizingAuction] using
-      A.virtualSurplusMaximizingAllocationRule_respectsSingleItemCapacity b
+    exact A.virtualSurplusMaximizingAllocationRule_respectsSingleItemCapacity b
 
 /-- Auction feasibility gives allocation-rule feasibility. -/
 theorem IsFeasible.isSingleItemAllocationRule
@@ -761,10 +771,11 @@ section Measurability
 /-! ## Measurability helpers -/
 
 private lemma measurable_virtualScore_le_of_measurable_virtualValues
-    [Fintype I] [LinearOrder I] {X : Type*} [MeasurableSpace X]
+    [Finite I] [LinearOrder I] {X : Type*} [MeasurableSpace X]
     (A : BayesianSingleItemAuction I) (b : X → I → ℝ)
     (hb : ∀ j, Measurable fun t => A.virtualValue j (b t j)) (i j : I) :
     MeasurableSet {t | A.virtualScore (b t) j ≤ A.virtualScore (b t) i} := by
+  let := Fintype.ofFinite I
   have hset :
       {t | A.virtualScore (b t) j ≤ A.virtualScore (b t) i} =
         {t | A.virtualValue j (b t j) < A.virtualValue i (b t i) ∨
@@ -798,7 +809,7 @@ private lemma measurable_winner_eq_of_measurable_virtualValues
     (hb : ∀ j, Measurable fun t => A.virtualValue j (b t j)) (i : I) :
     MeasurableSet {t | A.virtualSurplusMaximizingWinner (b t) = i} := by
   classical
-  haveI : Countable I := inferInstance
+  have : Countable I := inferInstance
   have hset :
       {t | A.virtualSurplusMaximizingWinner (b t) = i} =
         ⋂ j, {t | A.virtualScore (b t) j ≤ A.virtualScore (b t) i} := by
@@ -814,7 +825,7 @@ private lemma measurable_winningVirtualValue_pos_of_measurable_virtualValues
     (hb : ∀ j, Measurable fun t => A.virtualValue j (b t j)) :
     MeasurableSet {t | 0 < A.winningVirtualValue (b t)} := by
   classical
-  haveI : Countable I := inferInstance
+  have : Countable I := inferInstance
   have hset :
       {t | 0 < A.winningVirtualValue (b t)} =
         ⋃ j, {t | 0 < A.virtualValue j (b t j)} := by
@@ -887,7 +898,7 @@ private lemma measurable_reportProfile_prod (i : I) :
       ((measurable_pi_apply (⟨j, hji⟩ : {j // j ≠ i})).comp
         (measurable_fst : Measurable fun p : OpponentTypeProfile I i × ℝ => p.1))
 
-private lemma measurable_virtualSurplusMaximizingAllocationRule_reportProfile_prod_of_measurable_virtualValue
+private lemma measurable_virtualSurplusMaximizingAllocationRule_reportProfile_prod_of_measurable
     [Fintype I] [Nontrivial I] [DecidableEq I] [LinearOrder I]
     (A : BayesianSingleItemAuction I)
     (hvirt : ∀ j, Measurable (A.virtualValue j)) (i k : I) :
@@ -899,7 +910,7 @@ private lemma measurable_virtualSurplusMaximizingAllocationRule_reportProfile_pr
       (fun j => (hvirt j).comp ((measurable_pi_apply j).comp (measurable_reportProfile_prod i)))
       k
 
-private lemma aestronglyMeasurable_virtualSurplusMaximizingAuction_interimAllocationIntegrand_of_measurable_virtualValue
+private lemma aestronglyMeasurable_virtualAuction_interimAllocationIntegrand_of_measurable
     [Fintype I] [Nontrivial I] [DecidableEq I] [LinearOrder I]
     (A : BayesianSingleItemAuction I)
     (hvirt : ∀ j, Measurable (A.virtualValue j)) :
@@ -911,7 +922,7 @@ private lemma aestronglyMeasurable_virtualSurplusMaximizingAuction_interimAlloca
   A.aestronglyMeasurable_virtualSurplusMaximizingAuction_interimAllocationIntegrand
     (A.measurable_virtualValue_reportProfile_of_measurable_virtualValue hvirt)
 
-private lemma aestronglyMeasurable_virtualSurplusMaximizingAuction_interimPaymentIntegrand_of_measurable_virtualValue
+private lemma aestronglyMeasurable_virtualAuction_interimPaymentIntegrand_of_measurable
     [Fintype I] [Nontrivial I] [DecidableEq I] [LinearOrder I]
     (A : BayesianSingleItemAuction I)
     (hvirt : ∀ j, Measurable (A.virtualValue j)) :
@@ -941,7 +952,7 @@ private lemma aestronglyMeasurable_virtualSurplusMaximizingAuction_interimPaymen
       StronglyMeasurable
         (fun p : OpponentTypeProfile I i × ℝ =>
           A.virtualSurplusMaximizingAllocationRule (reportProfile i p.2 p.1) i) :=
-    (A.measurable_virtualSurplusMaximizingAllocationRule_reportProfile_prod_of_measurable_virtualValue
+    (A.measurable_virtualSurplusMaximizingAllocationRule_reportProfile_prod_of_measurable
       hvirt i i).stronglyMeasurable
   have hleft :
       AEStronglyMeasurable
@@ -1104,7 +1115,7 @@ section MonotonicityAndDSIC
 /-! ## Monotonicity and Myerson implementation -/
 
 private lemma virtualScore_update_ne
-    [DecidableEq I] [LinearOrder I]
+    [DecidableEq I]
     (A : BayesianSingleItemAuction I) (b : I → ℝ) {i j : I} (hji : j ≠ i) (r : ℝ) :
     A.virtualScore (Function.update b i r) j = A.virtualScore b j := by
   simp [virtualScore, Function.update_of_ne hji]
@@ -1359,9 +1370,9 @@ theorem virtualSurplusMaximizingAuction_hasIntegrableInterimObjects_of_isRegular
     (A : BayesianSingleItemAuction I) (hA : A.IsRegular) :
     A.virtualSurplusMaximizingAuction.HasIntegrableInterimObjects :=
   A.virtualSurplusMaximizingAuction_hasIntegrableInterimObjects_of_aestronglyMeasurable
-    (A.aestronglyMeasurable_virtualSurplusMaximizingAuction_interimAllocationIntegrand_of_measurable_virtualValue
+    (A.aestronglyMeasurable_virtualAuction_interimAllocationIntegrand_of_measurable
       (A.measurable_virtualValue_of_isRegular hA))
-    (A.aestronglyMeasurable_virtualSurplusMaximizingAuction_interimPaymentIntegrand_of_measurable_virtualValue
+    (A.aestronglyMeasurable_virtualAuction_interimPaymentIntegrand_of_measurable
       (A.measurable_virtualValue_of_isRegular hA))
 
 theorem virtualSurplusMaximizingPaymentRule_zeroNormalized
@@ -1443,7 +1454,8 @@ theorem virtualSurplusMaximizingMechanism_isVirtualSurplusOptimal_and_isDSIC_of_
 Bayesian single-item auction has a virtual-surplus-optimal allocation rule, is
 feasible, and is DSIC after forgetting to the underlying single-parameter
 mechanism. -/
-theorem virtualSurplusMaximizingAuction_isVirtualSurplusOptimal_and_isFeasible_and_isDSIC_of_isRegular
+theorem
+    virtualSurplusMaximizingAuction_isVirtualSurplusOptimal_and_isFeasible_and_isDSIC_of_isRegular
     [Fintype I] [Nontrivial I] [DecidableEq I] [LinearOrder I]
     (A : BayesianSingleItemAuction I) (hA : A.IsRegular) :
     A.IsVirtualSurplusOptimalAllocationRule
@@ -1582,7 +1594,8 @@ theorem typeMeasure_isProbabilityMeasure_of_cdf_absolutelyContinuous_of_density_
     exact hinterval
   have hlintegral :
       (∫⁻ v, ENNReal.ofReal (A.typeDensity i v) ∂volume.restrict s) = 1 := by
-    rw [← ofReal_integral_eq_lintegral_ofReal hint (by simpa [s, Filter.EventuallyLE] using hdens_ae),
+    rw [← ofReal_integral_eq_lintegral_ofReal hint (by simpa [s, Filter.EventuallyLE] using
+      hdens_ae),
       hintegral]
     norm_num
   simpa [typeMeasure, s] using hlintegral
@@ -2026,7 +2039,7 @@ theorem TypeMeasureInterimFubiniAnalyticAssumptions.toInterimFubini
             ring
 
 /-- Interim-payment revenue is bounded by interim virtual surplus. -/
-def HasInterimPaymentVirtualSurplusUpperBound [Fintype I]
+def HasInterimPaymentVirtualSurplusUpperBound
     (A B : BayesianSingleItemAuction I) : Prop :=
   ∀ i : I,
     (∫ v in 0..A.typeData.omega i, B.interimExpectedPayment i v * A.typeDensity i v) ≤
@@ -2034,7 +2047,7 @@ def HasInterimPaymentVirtualSurplusUpperBound [Fintype I]
         B.interimAllocProb i v * A.virtualValue i v * A.typeDensity i v
 
 /-- The envelope-term upper bound for interim expected payments. -/
-def HasInterimPaymentEnvelopeUpperBound [Fintype I]
+def HasInterimPaymentEnvelopeUpperBound
     (A B : BayesianSingleItemAuction I) : Prop :=
   ∀ i : I,
     (∫ v in 0..A.typeData.omega i, B.interimExpectedPayment i v * A.typeDensity i v) ≤
@@ -2043,7 +2056,7 @@ def HasInterimPaymentEnvelopeUpperBound [Fintype I]
           ∫ z in 0..v, B.interimAllocProb i z) * A.typeDensity i v
 
 /-- Envelope-term revenue is bounded by interim virtual surplus. -/
-def HasEnvelopeVirtualSurplusUpperBound [Fintype I]
+def HasEnvelopeVirtualSurplusUpperBound
     (A B : BayesianSingleItemAuction I) : Prop :=
   ∀ i : I,
     (∫ v in 0..A.typeData.omega i,
@@ -2098,7 +2111,7 @@ theorem EnvelopeVirtualSurplusAnalyticAssumptions.envelopeIntegral_eq_virtualSur
           ring
 
 theorem hasEnvelopeVirtualSurplusUpperBound_of_analyticAssumptions
-    [Fintype I] (A B : BayesianSingleItemAuction I)
+    (A B : BayesianSingleItemAuction I)
     (h : A.EnvelopeVirtualSurplusAnalyticAssumptions B) :
     A.HasEnvelopeVirtualSurplusUpperBound B := by
   intro i
@@ -2106,7 +2119,8 @@ theorem hasEnvelopeVirtualSurplusUpperBound_of_analyticAssumptions
 
 /-- Product-side virtual-surplus integrability gives interval integrability of
 the density-weighted interim virtual surplus. -/
-theorem intervalIntegrable_interimAllocProb_mul_virtualValue_mul_typeDensity_of_profileSplit_integrable
+theorem
+    intervalIntegrable_interimAllocProb_mul_virtualValue_mul_typeDensity_of_profileSplit_integrable
     {A B : BayesianSingleItemAuction I} (i : I)
     (hmeas :
       AEMeasurable
@@ -2432,8 +2446,8 @@ theorem RegularMyersonICIRAnalyticAssumptions.candidate_interim_virtual_surplus_
         volume 0 (A.typeData.omega i) := by
   intro i
   exact
-    A.intervalIntegrable_interimAllocProb_mul_virtualValue_mul_typeDensity_of_profileSplit_integrable
-      i
+    intervalIntegrable_interimAllocProb_mul_virtualValue_mul_typeDensity_of_profileSplit_integrable
+      (A := A) (B := B) i
       (A.typeDensity_ennreal_ofReal_aemeasurable i)
       (h.typeDensity_nonnegative_ae i)
       (h.candidate_virtual_surplus_profileSplit_integrable B hfeas hIC hIR i)
@@ -2481,7 +2495,7 @@ theorem RegularMyersonICIRAnalyticAssumptions.candidate_typeMeasure_interim_fubi
     (hIC : B.IsIncentiveCompatible)
     (hIR : B.IsIndividuallyRationalOnSupport) :
     A.TypeMeasureInterimFubiniAnalyticAssumptions B := by
-  haveI : ∀ i : I, IsProbabilityMeasure (A.typeMeasure i) :=
+  have : ∀ i : I, IsProbabilityMeasure (A.typeMeasure i) :=
     h.typeMeasure_isProbabilityMeasure
   exact A.typeMeasureInterimFubiniAnalyticAssumptions_of_independentTypePriors
     h.typeDensity_nonnegative_ae
@@ -2512,7 +2526,7 @@ theorem RegularMyersonICIRAnalyticAssumptions.candidate_integrableVirtualSurplus
     (hIC : B.IsIncentiveCompatible)
     (hIR : B.IsIndividuallyRationalOnSupport) :
     A.IntegrableVirtualSurplus B.allocationRule := by
-  haveI : ∀ i : I, IsProbabilityMeasure (A.typeMeasure i) :=
+  have : ∀ i : I, IsProbabilityMeasure (A.typeMeasure i) :=
     h.typeMeasure_isProbabilityMeasure
   exact
     A.integrableVirtualSurplus_of_profileSplit_integrable_of_hasIndependentTypePriors
@@ -2592,15 +2606,17 @@ theorem hasExpectedRevenueVirtualSurplusUpperBound_of_identity
   exact le_of_eq hB
 
 theorem paymentRule_eq_myersonPayment_of_isDSIC_of_isZeroNormalized
-    [Fintype I] [DecidableEq I]
+    [Finite I] [DecidableEq I]
     (B : BayesianSingleItemAuction I)
     (hdsic : B.IsDSIC)
     (hzero : B.IsZeroNormalized) :
-    B.paymentRule = SingleParameterMechanism.myersonPayment B.allocationRule :=
+    B.paymentRule = SingleParameterMechanism.myersonPayment B.allocationRule := by
+  let := Fintype.ofFinite I
+  exact
   SingleParameterMechanism.payment_eq_myersonPayment_of_isDSIC_of_zeroNormalized
     (x := B.allocationRule) (p := B.paymentRule) hdsic hzero
 
-theorem expectedSellerRevenueInEnvironment_eq_myersonPaymentRevenueInEnvironment_of_isDSIC_of_isZeroNormalized
+theorem expectedSellerRevenue_eq_myersonPaymentRevenue_of_isDSIC_of_isZeroNormalized
     [Fintype I] [DecidableEq I]
     (A B : BayesianSingleItemAuction I)
     (hdsic : B.IsDSIC)
@@ -2612,7 +2628,8 @@ theorem expectedSellerRevenueInEnvironment_eq_myersonPaymentRevenueInEnvironment
     B.paymentRule_eq_myersonPayment_of_isDSIC_of_isZeroNormalized hdsic hzero
   simp [expectedSellerRevenueInEnvironment, myersonPaymentRevenueInEnvironment, hpay]
 
-theorem hasExpectedRevenueVirtualSurplusIdentity_of_myersonPaymentIdentity_of_isDSIC_of_isZeroNormalized
+theorem
+    hasExpectedRevenueVirtualSurplusIdentity_of_myersonPaymentIdentity_of_isDSIC_of_isZeroNormalized
     [Fintype I] [DecidableEq I]
     (A B : BayesianSingleItemAuction I)
     (hmyerson : A.HasMyersonPaymentRevenueVirtualSurplusIdentity B)
@@ -2621,7 +2638,7 @@ theorem hasExpectedRevenueVirtualSurplusIdentity_of_myersonPaymentIdentity_of_is
     A.HasExpectedRevenueVirtualSurplusIdentity B := by
   dsimp [HasExpectedRevenueVirtualSurplusIdentity]
   rw [
-    A.expectedSellerRevenueInEnvironment_eq_myersonPaymentRevenueInEnvironment_of_isDSIC_of_isZeroNormalized
+    A.expectedSellerRevenue_eq_myersonPaymentRevenue_of_isDSIC_of_isZeroNormalized
       B hdsic hzero]
   exact hmyerson
 
@@ -2660,7 +2677,7 @@ theorem hasExpectedRevenueVirtualSurplusIdentity_of_interim_identities
   exact Finset.sum_congr rfl fun i _ => hid i
 
 theorem hasInterimPaymentVirtualSurplusUpperBound_of_envelope_upper
-    [Fintype I] (A B : BayesianSingleItemAuction I)
+    (A B : BayesianSingleItemAuction I)
     (hpay : A.HasInterimPaymentEnvelopeUpperBound B)
     (henv : A.HasEnvelopeVirtualSurplusUpperBound B) :
     A.HasInterimPaymentVirtualSurplusUpperBound B := by
@@ -2668,7 +2685,7 @@ theorem hasInterimPaymentVirtualSurplusUpperBound_of_envelope_upper
   exact le_trans (hpay i) (henv i)
 
 theorem hasInterimPaymentEnvelopeIdentity_of_zeroNormalized_of_interimPaymentFormula
-    [Fintype I] [DecidableEq I] (A B : BayesianSingleItemAuction I)
+    [Finite I] [DecidableEq I] (A B : BayesianSingleItemAuction I)
     (hzero : B.IsZeroNormalized)
     (hpay_formula : B.HasInterimPaymentFormula) :
     ∀ i : I,
@@ -2676,6 +2693,7 @@ theorem hasInterimPaymentEnvelopeIdentity_of_zeroNormalized_of_interimPaymentFor
         ∫ v in 0..A.typeData.omega i,
           (B.interimAllocProb i v * v -
             ∫ z in 0..v, B.interimAllocProb i z) * A.typeDensity i v := by
+  let := Fintype.ofFinite I
   intro i
   have hM0 : B.interimExpectedPayment i 0 = 0 :=
     B.interimExpectedPayment_zero_of_isZeroNormalized hzero i
@@ -2691,7 +2709,7 @@ theorem hasInterimPaymentEnvelopeIdentity_of_zeroNormalized_of_interimPaymentFor
           ring
 
 theorem hasInterimPaymentVirtualSurplusIdentity_of_zeroNormalized_of_interimPaymentFormula
-    [Fintype I] [DecidableEq I] (A B : BayesianSingleItemAuction I)
+    [Finite I] [DecidableEq I] (A B : BayesianSingleItemAuction I)
     (hzero : B.IsZeroNormalized)
     (hpay_formula : B.HasInterimPaymentFormula)
     (henv :
@@ -2700,6 +2718,7 @@ theorem hasInterimPaymentVirtualSurplusIdentity_of_zeroNormalized_of_interimPaym
       (∫ v in 0..A.typeData.omega i, B.interimExpectedPayment i v * A.typeDensity i v) =
         ∫ v in 0..A.typeData.omega i,
           B.interimAllocProb i v * A.virtualValue i v * A.typeDensity i v := by
+  let := Fintype.ofFinite I
   intro i
   calc
     (∫ v in 0..A.typeData.omega i, B.interimExpectedPayment i v * A.typeDensity i v)
@@ -2713,7 +2732,7 @@ theorem hasInterimPaymentVirtualSurplusIdentity_of_zeroNormalized_of_interimPaym
           henv.envelopeIntegral_eq_virtualSurplusIntegral i
 
 theorem hasInterimPaymentEnvelopeUpperBound_of_pointwise
-    [Fintype I] (A B : BayesianSingleItemAuction I)
+    (A B : BayesianSingleItemAuction I)
     (hdens_ae :
       ∀ i : I,
         ∀ᵐ v ∂(volume.restrict (Set.Ioc 0 (A.typeData.omega i))),
@@ -2751,8 +2770,9 @@ theorem hasInterimPaymentEnvelopeUpperBound_of_pointwise
     intervalIntegral.integral_of_le (A.typeData.cdf i).omega_nonneg]
   exact setIntegral_mono_ae_restrict (hint_pay i).1 (hint_env i).1 hae
 
-theorem hasInterimPaymentEnvelopeUpperBound_of_isIncentiveCompatible_of_isIndividuallyRationalOnSupport
-    [Fintype I] (A B : BayesianSingleItemAuction I)
+theorem
+    hasInterimPaymentEnvelopeUpperBound_of_isIncentiveCompatible_of_isIndividuallyRationalOnSupport
+    (A B : BayesianSingleItemAuction I)
     (hdens_ae :
       ∀ i : I,
         ∀ᵐ v ∂(volume.restrict (Set.Ioc 0 (A.typeData.omega i))),
@@ -2774,7 +2794,7 @@ theorem hasInterimPaymentEnvelopeUpperBound_of_isIncentiveCompatible_of_isIndivi
     A.HasInterimPaymentEnvelopeUpperBound B :=
   A.hasInterimPaymentEnvelopeUpperBound_of_pointwise B hdens_ae hint_pay hint_env
     (fun i v _h0 _homega =>
-      BayesianSingleItemAuction.interimExpectedPayment_le_alloc_mul_sub_integral_of_isIncentiveCompatible_of_isIndividuallyRationalOnSupport
+      interimExpectedPayment_le_alloc_mul_sub_integral_of_IC_of_IR_onSupport
         B hIC hIR i v)
 
 theorem RegularMyersonICIRAnalyticAssumptions.candidate_payment_envelope_upper
@@ -2853,8 +2873,8 @@ theorem isRevenueComparable_of_myersonPaymentIdentity_of_isDSIC_of_isZeroNormali
     (hzero : B.IsZeroNormalized) :
     A.IsRevenueComparable B :=
   ⟨henv, hfeas, hint,
-    A.hasExpectedRevenueVirtualSurplusIdentity_of_myersonPaymentIdentity_of_isDSIC_of_isZeroNormalized
-      B hmyerson hdsic hzero⟩
+    hasExpectedRevenueVirtualSurplusIdentity_of_myersonPaymentIdentity_of_isDSIC_of_isZeroNormalized
+      A B hmyerson hdsic hzero⟩
 
 theorem expectedSellerRevenueInEnvironment_le_virtualSurplusMaximizingAuction
     [Fintype I] [Nontrivial I] [DecidableEq I] [LinearOrder I]
@@ -2936,7 +2956,7 @@ theorem virtualSurplusMaximizingAuction_isIndividuallyRationalOnSupport
       A.virtualSurplusMaximizingAuction_isZeroNormalized henv hint_nonneg
 
 /-- MSZ 12.58: regular Myerson is IC and IR. -/
-theorem virtualSurplusMaximizingAuction_isIncentiveCompatible_and_individuallyRationalOnSupport_of_isRegular
+theorem virtualSurplusMaximizingAuction_isIC_and_IR_onSupport_of_isRegular
     [Fintype I] [Nontrivial I] [DecidableEq I] [LinearOrder I]
     (A : BayesianSingleItemAuction I) (hA : A.IsRegular) :
     (A.virtualSurplusMaximizingAuction).IsIncentiveCompatible ∧
@@ -2961,7 +2981,7 @@ theorem virtualSurplusMaximizingAuction_isIndividuallyRationalOnSupport_of_isReg
     [Fintype I] [Nontrivial I] [DecidableEq I] [LinearOrder I]
     (A : BayesianSingleItemAuction I) (hA : A.IsRegular) :
     (A.virtualSurplusMaximizingAuction).IsIndividuallyRationalOnSupport :=
-  (A.virtualSurplusMaximizingAuction_isIncentiveCompatible_and_individuallyRationalOnSupport_of_isRegular
+  (A.virtualSurplusMaximizingAuction_isIC_and_IR_onSupport_of_isRegular
     hA).2
 
 theorem RegularMyersonICIRAnalyticAssumptions.opt_identity
@@ -2973,7 +2993,7 @@ theorem RegularMyersonICIRAnalyticAssumptions.opt_identity
   have h1258 :
       (A.virtualSurplusMaximizingAuction).IsIncentiveCompatible ∧
         (A.virtualSurplusMaximizingAuction).IsIndividuallyRationalOnSupport :=
-    A.virtualSurplusMaximizingAuction_isIncentiveCompatible_and_individuallyRationalOnSupport_of_isRegular
+    A.virtualSurplusMaximizingAuction_isIC_and_IR_onSupport_of_isRegular
       hA
   have henv_same :
       A.HasSameSellingEnvironment A.virtualSurplusMaximizingAuction :=
@@ -3024,7 +3044,7 @@ theorem virtualSurplusMaximizingAuction_isFeasibleICIRIntegrable_of_isRegular
   have h1258 :
       (A.virtualSurplusMaximizingAuction).IsIncentiveCompatible ∧
         (A.virtualSurplusMaximizingAuction).IsIndividuallyRationalOnSupport :=
-    A.virtualSurplusMaximizingAuction_isIncentiveCompatible_and_individuallyRationalOnSupport_of_isRegular
+    A.virtualSurplusMaximizingAuction_isIC_and_IR_onSupport_of_isRegular
       hA
   exact ⟨
     A.virtualSurplusMaximizingAuction_hasSameSellingEnvironment,
@@ -3039,7 +3059,7 @@ theorem virtualSurplusMaximizingAuction_isFeasibleICIRIntegrable_of_isRegular
       h1258.2⟩
 
 /-- Revenue optimality among revenue-comparable candidates. -/
-theorem virtualSurplusMaximizingAuction_isExpectedSellerRevenueOptimalInEnvironmentAmongRevenueComparable
+theorem virtualSurplusMaximizingAuction_optimalAmongRevenueComparable
     [Fintype I] [Nontrivial I] [DecidableEq I] [LinearOrder I]
     (A : BayesianSingleItemAuction I)
     (hopt_int :
@@ -3056,7 +3076,7 @@ theorem virtualSurplusMaximizingAuction_isExpectedSellerRevenueOptimalInEnvironm
       B hB hopt_int hopt_id
 
 /-- Revenue optimality under the one-sided revenue upper bound. -/
-theorem virtualSurplusMaximizingAuction_isExpectedSellerRevenueOptimalInEnvironmentAmongRevenueUpperBounded
+theorem virtualSurplusMaximizingAuction_optimalAmongRevenueUpperBounded
     [Fintype I] [Nontrivial I] [DecidableEq I] [LinearOrder I]
     (A : BayesianSingleItemAuction I)
     (hopt_int :
@@ -3074,7 +3094,7 @@ theorem virtualSurplusMaximizingAuction_isExpectedSellerRevenueOptimalInEnvironm
         B hB hopt_int hopt_id
 
 /-- MSZ 12.59: revenue optimality among IC/IR candidates. -/
-theorem virtualSurplusMaximizingAuction_isExpectedSellerRevenueOptimalInEnvironmentAmongFeasibleICIRIntegrable_of_isRegular
+theorem virtualSurplusMaximizingAuction_optimalAmongFeasibleICIRIntegrable_of_isRegular
     [Fintype I] [Nontrivial I] [DecidableEq I] [LinearOrder I]
     (A : BayesianSingleItemAuction I) (hA : A.IsRegular)
     (h : A.RegularMyersonICIRAnalyticAssumptions) :
@@ -3085,7 +3105,7 @@ theorem virtualSurplusMaximizingAuction_isExpectedSellerRevenueOptimalInEnvironm
   have h1258 :
       (A.virtualSurplusMaximizingAuction).IsIncentiveCompatible ∧
         (A.virtualSurplusMaximizingAuction).IsIndividuallyRationalOnSupport :=
-    A.virtualSurplusMaximizingAuction_isIncentiveCompatible_and_individuallyRationalOnSupport_of_isRegular
+    A.virtualSurplusMaximizingAuction_isIC_and_IR_onSupport_of_isRegular
       hA
   have hopt_int :
       A.IntegrableVirtualSurplus (A.virtualSurplusMaximizingAuction).allocationRule :=
@@ -3114,14 +3134,14 @@ theorem virtualSurplusMaximizingAuction_regularMyersonOptimalICIR_of_isRegular
   have h1258 :
       (A.virtualSurplusMaximizingAuction).IsIncentiveCompatible ∧
         (A.virtualSurplusMaximizingAuction).IsIndividuallyRationalOnSupport :=
-    A.virtualSurplusMaximizingAuction_isIncentiveCompatible_and_individuallyRationalOnSupport_of_isRegular
+    A.virtualSurplusMaximizingAuction_isIC_and_IR_onSupport_of_isRegular
       hA
   exact ⟨
     A.virtualSurplusMaximizingAuction_allocationRule_isVirtualSurplusOptimal,
     A.virtualSurplusMaximizingAuction_isFeasible,
     h1258.1,
     h1258.2,
-    A.virtualSurplusMaximizingAuction_isExpectedSellerRevenueOptimalInEnvironmentAmongFeasibleICIRIntegrable_of_isRegular
+    A.virtualSurplusMaximizingAuction_optimalAmongFeasibleICIRIntegrable_of_isRegular
       hA h⟩
 
 end RevenueOptimalityInterface

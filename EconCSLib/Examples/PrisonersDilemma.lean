@@ -1,11 +1,13 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.GameTheory.StrategicGame.Checker
-import EconCSLib.GameTheory.StrategicGame.NashEquilibrium
-import Mathlib.Data.Fintype.Pi
+public import EconCSLib.GameTheory.StrategicGame.Checker
+public import EconCSLib.GameTheory.StrategicGame.NashEquilibrium
+public import Mathlib.Data.Fintype.Pi
 
 /-!
 # EconCSLib.Examples.PrisonersDilemma
@@ -29,20 +31,22 @@ Note: Defect is actually *strictly* dominant. We use `IsWeaklyDominant` here bec
 `IsWeaklyDominant` the simpler interface for this proof.
 
 Payoffs are `ℕ`-valued (all entries are non-negative integers: 0, 1, 3, 5); `ℕ` has
-decidable `≤` as a core Lean 4 instance, enabling `native_decide` and `decide` throughout.
+decidable `≤` as a core Lean 4 instance, enabling `decide +kernel` and `decide` throughout.
 
-**Proof technique**: `native_decide` is used after `show` to expose concrete types.
+**Proof technique**: `decide +kernel` is used after `show` to expose concrete types.
 The `show` tactic rewrites `PD.strategy i` → `PDMove` and
 `PD.Profile` → `Fin 2 → PDMove` via definitional equality,
-making all types explicit so that `native_decide` can synthesize `Decidable` instances.
+making all types explicit so that `decide +kernel` can synthesize `Decidable` instances.
 
 **`Fintype PDMove`**: `deriving Fintype` is not available without
 `Mathlib.Tactic.DeriveFintype`; the instance is provided explicitly instead.
 
 **`Mathlib.Data.Fintype.Pi`**: imported explicitly to provide `Pi.instFintype`
 (`Fintype (Fin 2 → PDMove)`) and `Pi.instDecidableEq`, both required for
-`native_decide` to synthesize `Decidable` over profiles.
+`decide +kernel` to synthesize `Decidable` over profiles.
 -/
+
+@[expose] public section
 
 /-- The two moves in the Prisoner's Dilemma. -/
 inductive PDMove | Cooperate | Defect
@@ -69,9 +73,9 @@ def PD : StrategicGame (Fin 2) ℕ where
 /-- T4a: Defect is weakly dominant for both players.
     Proof: expose concrete types via `show`, then decide by exhaustive computation. -/
 theorem pd_defect_weakly_dominant : ∀ i : Fin 2, IsWeaklyDominant PD i Defect := by
-  show ∀ (i : Fin 2) (s' : PDMove) (σ : Fin 2 → PDMove),
+  change ∀ (i : Fin 2) (s' : PDMove) (σ : Fin 2 → PDMove),
     PD.payoff (deviate σ i s') i ≤ PD.payoff (deviate σ i PDMove.Defect) i
-  native_decide
+  decide +kernel
 
 /-- T4b: (Defect, Defect) is a Nash equilibrium, by T3 (dominant profile → Nash). -/
 theorem pd_defect_nash : IsNashEquilibrium PD (fun _ => Defect) :=
@@ -80,10 +84,10 @@ theorem pd_defect_nash : IsNashEquilibrium PD (fun _ => Defect) :=
 /-- T4c: (Defect, Defect) is the *unique* pure Nash equilibrium. -/
 theorem pd_nash_unique : ∀ σ : PD.Profile,
     IsNashEquilibrium PD σ → σ = fun _ => Defect := by
-  show ∀ (σ : Fin 2 → PDMove),
+  change ∀ (σ : Fin 2 → PDMove),
     (∀ (i : Fin 2) (s' : PDMove), PD.payoff (deviate σ i s') i ≤ PD.payoff σ i) →
     σ = fun _ => PDMove.Defect
-  native_decide
+  decide +kernel
 
 /-- The social optimum (Cooperate, Cooperate) is Pareto-superior to the Nash outcome. -/
 theorem pd_pareto_suboptimal :

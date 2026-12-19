@@ -1,13 +1,11 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.OpenProblem.New.Complexity.ExactRealController
-
-
-
-section
+public import EconCSLib.OpenProblem.New.Complexity.ExactRealController
 
 /-!
 # Closed exact-real executions
@@ -15,6 +13,10 @@ section
 The empty external alphabet forbids oracle calls and callback computation. Cost is
 accumulated from the concrete controller, including input and output copying.
 -/
+
+@[expose] public section
+section
+
 namespace EconCSLib.OpenProblem.New.ExactRealController
 
 /-- A successful explicit output, a fault, or exhausted simulation fuel. -/
@@ -23,8 +25,11 @@ inductive ClosedTermination
   | faulted
   | outOfFuel
 
+/-- Outcome and cost of executing the controller without external interaction. -/
 structure ClosedResult where
+  /-- Reason the closed execution stopped. -/
   termination : ClosedTermination
+  /-- Total cost of the closed execution. -/
   cost : ℕ
 
 /-- One closed finite program; there is no external request constructor value. -/

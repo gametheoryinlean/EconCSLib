@@ -1,24 +1,26 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import Mathlib.Analysis.Convex.StdSimplex
-import Mathlib.Algebra.Order.Field.Basic
-import Mathlib.Data.Matrix.Mul
-import Mathlib.LinearAlgebra.AffineSpace.Combination
-import Mathlib.LinearAlgebra.Finsupp.LinearCombination
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Ring
-import Mathlib.Tactic.Positivity
-import Mathlib.Tactic.FinCases
-import Mathlib.Topology.Algebra.Monoid
-import Mathlib.Topology.Instances.Real.Lemmas
+public import EconCSLib.Math.Simplex.Weights
+public import Mathlib.Algebra.Order.Field.Basic
+public import Mathlib.Data.Matrix.Mul
+public import Mathlib.LinearAlgebra.AffineSpace.Combination
+public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
+public import Mathlib.Tactic.Linarith
+public import Mathlib.Tactic.Ring
+public import Mathlib.Tactic.Positivity
+public import Mathlib.Tactic.FinCases
+public import Mathlib.Topology.Algebra.Monoid
+public import Mathlib.Topology.Instances.Real.Lemmas
 
 /-!
 # EconCSLib.Math.Simplex
 
-Generic utilities for working with the standard simplex `stdSimplex 𝕜 I`.
+Generic utilities for working with the standard simplex `simplexWeights 𝕜 I`.
 
 This module is neutral shared infrastructure: it provides simplex-indexed
 affine combinations and weighted sums, without any game-specific
@@ -28,7 +30,7 @@ these lemmas.
 ## Main definitions
 
 * `stdSimplex.affineCombination` — affine combination using simplex weights
-* `wsum` — weighted sum/dot product: `∑ᵢ xᵢ · f(i)` for `x : stdSimplex 𝕜 I`
+* `wsum` — weighted sum/dot product: `∑ᵢ xᵢ · f(i)` for `x : simplexWeights 𝕜 I`
 
 ## Main results
 
@@ -47,23 +49,23 @@ Adapted from `GameTheory/Simplex.lean` and helper lemmas in
 [math-xmum/gametheory](https://github.com/math-xmum/gametheory).
 -/
 
+@[expose] public section
+
 open Finset BigOperators Matrix
 
 variable {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
 variable {I : Type*} [Fintype I]
-
-set_option linter.unusedSectionVars false
 
 namespace stdSimplex
 
 /-- Affine combination of a finite family of points using simplex weights.
 
 This is a thin wrapper around Mathlib's `Finset.affineCombination`, specialized
-to weights coming from `stdSimplex`. -/
+to weights coming from `simplexWeights`. -/
 noncomputable def affineCombination {k V P I : Type*}
     [Ring k] [PartialOrder k] [Fintype I]
     [AddCommGroup V] [Module k V] [AddTorsor V P]
-    (x : stdSimplex k I) (p : I → P) : P :=
+    (x : simplexWeights k I) (p : I → P) : P :=
   Finset.univ.affineCombination k p x
 
 /-- In a module, simplex affine combinations are Mathlib finite linear combinations. -/
@@ -71,10 +73,10 @@ noncomputable def affineCombination {k V P I : Type*}
 theorem affineCombination_eq_linearCombination {k V I : Type*}
     [Ring k] [PartialOrder k] [Fintype I]
     [AddCommGroup V] [Module k V]
-    (x : stdSimplex k I) (p : I → V) :
+    (x : simplexWeights k I) (p : I → V) :
     affineCombination x p = Fintype.linearCombination k p x := by
   simp [affineCombination, Fintype.linearCombination_apply,
-    Finset.affineCombination_eq_linear_combination, stdSimplex.sum_eq_one x]
+    Finset.affineCombination_eq_linear_combination, simplexWeights.sum_eq_one x]
 
 end stdSimplex
 
@@ -84,23 +86,24 @@ end stdSimplex
     Kept as a named concept because the simplex-specific lemmas below
     (`wsum_const`, `wsum_le_wsum`, `wsum_nonneg`, `wsum_pure`) depend on
     `∑ x = 1` or `x ≥ 0` and have no generic `dotProduct` analogue. -/
-abbrev wsum (x : stdSimplex 𝕜 I) (f : I → 𝕜) : 𝕜 :=
+abbrev wsum (x : simplexWeights 𝕜 I) (f : I → 𝕜) : 𝕜 :=
   x ⬝ᵥ f
 
+omit [IsStrictOrderedRing 𝕜] in
 /-- Weighted sum of a constant equals the constant. -/
-theorem wsum_const (x : stdSimplex 𝕜 I) (c : 𝕜) :
+theorem wsum_const (x : simplexWeights 𝕜 I) (c : 𝕜) :
     wsum x (fun _ => c) = c := by
   simp [wsum, dotProduct, ← Finset.sum_mul]
 
 /-- Weighted sum is monotone: pointwise `≤` implies `wsum ≤`. -/
-theorem wsum_le_wsum (x : stdSimplex 𝕜 I) {f g : I → 𝕜}
+theorem wsum_le_wsum (x : simplexWeights 𝕜 I) {f g : I → 𝕜}
     (h : ∀ i, f i ≤ g i) : wsum x f ≤ wsum x g := by
   apply Finset.sum_le_sum
   intro i _
   exact mul_le_mul_of_nonneg_left (h i) (x.property.1 i)
 
 /-- Weighted sum of non-negative values is non-negative. -/
-theorem wsum_nonneg (x : stdSimplex 𝕜 I) {f : I → 𝕜}
+theorem wsum_nonneg (x : simplexWeights 𝕜 I) {f : I → 𝕜}
     (h : ∀ i, 0 ≤ f i) : 0 ≤ wsum x f := by
   calc 0 = wsum x (fun _ => (0 : 𝕜)) := (wsum_const x 0).symm
     _ ≤ wsum x f := wsum_le_wsum x (fun i => by linarith [h i])
@@ -110,12 +113,12 @@ theorem wsum_nonneg (x : stdSimplex 𝕜 I) {f : I → 𝕜}
     Some coordinate `a` of any simplex point is strictly positive (since
     `∑ x = 1`), and the corresponding `x_a · f a` summand is strictly
     positive while every other summand is non-negative. -/
-theorem wsum_pos (x : stdSimplex 𝕜 I) {f : I → 𝕜}
+theorem wsum_pos (x : simplexWeights 𝕜 I) {f : I → 𝕜}
     (hf : ∀ i, 0 < f i) : 0 < wsum x f := by
   classical
   obtain ⟨a, ha⟩ : ∃ a, 0 < x.val a := by
     by_contra hAll
-    push_neg at hAll
+    push Not at hAll
     have hzero : ∀ i, x.val i = 0 :=
       fun i => le_antisymm (hAll i) (x.property.1 i)
     have hsum_zero : (∑ i, x.val i) = 0 := by simp_rw [hzero]; simp
@@ -130,17 +133,19 @@ theorem wsum_pos (x : stdSimplex 𝕜 I) {f : I → 𝕜}
     _ < ∑ b, x.val b * f b := Finset.sum_lt_sum hle hpos
 
 /-- Weighted sum respects `≥`. -/
-theorem wsum_ge_wsum (x : stdSimplex 𝕜 I) {f g : I → 𝕜}
+theorem wsum_ge_wsum (x : simplexWeights 𝕜 I) {f g : I → 𝕜}
     (h : ∀ i, f i ≥ g i) : wsum x f ≥ wsum x g :=
   wsum_le_wsum x h
 
+omit [IsStrictOrderedRing 𝕜] in
 /-- Weighted sum is linear over addition. -/
-theorem wsum_add (x : stdSimplex 𝕜 I) (f g : I → 𝕜) :
+theorem wsum_add (x : simplexWeights 𝕜 I) (f g : I → 𝕜) :
     wsum x (f + g) = wsum x f + wsum x g := by
   simp [wsum, dotProduct, mul_add, Finset.sum_add_distrib]
 
+omit [IsStrictOrderedRing 𝕜] in
 /-- Weighted sum commutes with scalar multiplication. -/
-theorem wsum_smul (x : stdSimplex 𝕜 I) (c : 𝕜) (f : I → 𝕜) :
+theorem wsum_smul (x : simplexWeights 𝕜 I) (c : 𝕜) (f : I → 𝕜) :
     wsum x (c • f) = c * wsum x f := by
   simp [wsum, dotProduct, Pi.smul_apply, smul_eq_mul, mul_left_comm, ← Finset.mul_sum]
 
@@ -154,7 +159,7 @@ fictitious play). The hypotheses are passed as plain `(α : 𝕜) (hα₀ : 0 �
 (hα₁ : α ≤ 1)` rather than via a unit-interval subtype to match Mathlib
 idioms and to keep call sites lightweight. -/
 def stdSimplex.mix (α : 𝕜) (hα₀ : 0 ≤ α) (hα₁ : α ≤ 1)
-    (x y : stdSimplex 𝕜 I) : stdSimplex 𝕜 I where
+    (x y : simplexWeights 𝕜 I) : simplexWeights 𝕜 I where
   val i := α * x.val i + (1 - α) * y.val i
   property := by
     refine ⟨fun i => ?_, ?_⟩
@@ -173,13 +178,13 @@ def stdSimplex.mix (α : 𝕜) (hα₀ : 0 ≤ α) (hα₁ : α ≤ 1)
 
 @[simp]
 theorem stdSimplex.mix_apply (α : 𝕜) (hα₀ : 0 ≤ α) (hα₁ : α ≤ 1)
-    (x y : stdSimplex 𝕜 I) (i : I) :
+    (x y : simplexWeights 𝕜 I) (i : I) :
     (stdSimplex.mix α hα₀ hα₁ x y).val i = α * x.val i + (1 - α) * y.val i := rfl
 
 /-- Bilinearity of `wsum` over `stdSimplex.mix`:
 `wsum (mix α x y) f = α · wsum x f + (1-α) · wsum y f`. -/
 theorem wsum_mix (α : 𝕜) (hα₀ : 0 ≤ α) (hα₁ : α ≤ 1)
-    (x y : stdSimplex 𝕜 I) (f : I → 𝕜) :
+    (x y : simplexWeights 𝕜 I) (f : I → 𝕜) :
     wsum (stdSimplex.mix α hα₀ hα₁ x y) f =
       α * wsum x f + (1 - α) * wsum y f := by
   change (∑ i, (α * x.val i + (1 - α) * y.val i) * f i)
@@ -190,7 +195,7 @@ theorem wsum_mix (α : 𝕜) (hα₀ : 0 ≤ α) (hα₁ : α ≤ 1)
 /-! ### Ordered-field arithmetic helpers about convex combinations
 
 These work directly on the scalar expression `α · x + (1-α) · y` without
-reference to `stdSimplex`. They are the algebraic ingredients used to derive
+reference to `simplexWeights`. They are the algebraic ingredients used to derive
 strict-monotonicity facts about `wsum_mix` below. -/
 
 /-- If `x < y` and `α < 1`, then `α·x + (1-α)·y > x`. -/
@@ -228,7 +233,7 @@ theorem linear_comb_lt_of_le_lt (x y c : 𝕜) (H1 : x ≤ c) (H2 : y < c)
 
 /-- `wsum` version of `linear_comb_gt_of_ge_gt`. -/
 theorem wsum_mix_gt_of_ge_gt {I : Type*} [Fintype I]
-    (f : I → 𝕜) (x y : stdSimplex 𝕜 I) (c : 𝕜)
+    (f : I → 𝕜) (x y : simplexWeights 𝕜 I) (c : 𝕜)
     (H1 : c ≤ wsum x f) (H2 : c < wsum y f)
     {t : 𝕜} (ht₀ : 0 ≤ t) (ht₁ : t ≤ 1) (Ht : t < 1) :
     c < wsum (stdSimplex.mix t ht₀ ht₁ x y) f := by
@@ -237,7 +242,7 @@ theorem wsum_mix_gt_of_ge_gt {I : Type*} [Fintype I]
 
 /-- `wsum` version of `linear_comb_lt_of_le_lt`. -/
 theorem wsum_mix_lt_of_le_lt {I : Type*} [Fintype I]
-    (f : I → 𝕜) (x y : stdSimplex 𝕜 I) (c : 𝕜)
+    (f : I → 𝕜) (x y : simplexWeights 𝕜 I) (c : 𝕜)
     (H1 : wsum x f ≤ c) (H2 : wsum y f < c)
     {t : 𝕜} (ht₀ : 0 ≤ t) (ht₁ : t ≤ 1) (Ht : t < 1) :
     wsum (stdSimplex.mix t ht₀ ht₁ x y) f < c := by
@@ -291,9 +296,10 @@ theorem mix_lt_of_lt_nbh (x y c : 𝕜) (H : x < c) :
   rw [hneg] at hgt
   linarith
 
+omit [IsStrictOrderedRing 𝕜] in
 /-- Exchange order of double weighted sums. -/
 theorem wsum_wsum_comm {J : Type*} [Fintype J]
-    (x : stdSimplex 𝕜 I) (y : stdSimplex 𝕜 J)
+    (x : simplexWeights 𝕜 I) (y : simplexWeights 𝕜 J)
     (A : I → J → 𝕜) :
     wsum x (fun i => wsum y (A i)) = wsum y (fun j => wsum x (fun i => A i j)) := by
   simp only [wsum, dotProduct, Finset.mul_sum]
@@ -305,7 +311,7 @@ theorem wsum_wsum_comm {J : Type*} [Fintype J]
   ring
 
 /-- Point-mass simplex element at `i₀`. -/
-def stdSimplex.pure [DecidableEq I] (i₀ : I) : stdSimplex 𝕜 I where
+def stdSimplex.pure [DecidableEq I] (i₀ : I) : simplexWeights 𝕜 I where
   val i := if i = i₀ then 1 else 0
   property := ⟨fun i => by simp only; split_ifs <;> norm_num,
                by simp [Finset.sum_ite_eq', Finset.mem_univ]⟩
@@ -339,7 +345,7 @@ quantification over pure responses. -/
 
 /-- `f ≥ v` pointwise iff every simplex weighted sum is `≥ v`. -/
 theorem ge_iff_simplex_ge {f : I → 𝕜} {v : 𝕜} :
-    (∀ i, v ≤ f i) ↔ ∀ x : stdSimplex 𝕜 I, v ≤ wsum x f := by
+    (∀ i, v ≤ f i) ↔ ∀ x : simplexWeights 𝕜 I, v ≤ wsum x f := by
   classical
   refine ⟨fun hi x => ?_, fun H i => ?_⟩
   · calc v = wsum x (fun _ => v) := (wsum_const x v).symm
@@ -348,7 +354,7 @@ theorem ge_iff_simplex_ge {f : I → 𝕜} {v : 𝕜} :
 
 /-- `f ≤ v` pointwise iff every simplex weighted sum is `≤ v`. -/
 theorem le_iff_simplex_le {f : I → 𝕜} {v : 𝕜} :
-    (∀ i, f i ≤ v) ↔ ∀ x : stdSimplex 𝕜 I, wsum x f ≤ v := by
+    (∀ i, f i ≤ v) ↔ ∀ x : simplexWeights 𝕜 I, wsum x f ≤ v := by
   classical
   refine ⟨fun hi x => ?_, fun H i => ?_⟩
   · calc wsum x f ≤ wsum x (fun _ => v) := wsum_le_wsum x hi
@@ -358,21 +364,21 @@ theorem le_iff_simplex_le {f : I → 𝕜} {v : 𝕜} :
 /-! ### Continuity (over ℝ)
 
 For the simplified Loomis route we need that `x ↦ wsum x f` is continuous on
-`stdSimplex ℝ I`. The Mathlib instance `stdSimplex.instCompactSpace_coe` then
+`simplexWeights ℝ I`. The compact-space instance for this subtype then
 hands us compactness "for free", which is the workhorse for existence of
 optimal mixed strategies. -/
 
 section Topology
 variable {I : Type*} [Fintype I]
 
-/-- The `i`-th coordinate projection on `stdSimplex ℝ I` is continuous. -/
+/-- The `i`-th coordinate projection on `simplexWeights ℝ I` is continuous. -/
 theorem stdSimplex.continuous_coord (i : I) :
-    Continuous fun x : stdSimplex ℝ I => x.val i :=
+    Continuous fun x : simplexWeights ℝ I => x.val i :=
   (continuous_apply i).comp continuous_subtype_val
 
 /-- `wsum (·) f` is continuous on the standard simplex over ℝ. -/
 theorem wsum_continuous (f : I → ℝ) :
-    Continuous fun x : stdSimplex ℝ I => wsum x f :=
+    Continuous fun x : simplexWeights ℝ I => wsum x f :=
   continuous_finsetSum _ fun i _ =>
     (stdSimplex.continuous_coord i).mul continuous_const
 
@@ -390,12 +396,13 @@ open Matrix
 
 /-- Expected payoff in a matrix game `A : I → J → 𝕜` under mixed strategies. -/
 def expectedPayoffMatrix (A : I → J → 𝕜) [Fintype J]
-    (x : stdSimplex 𝕜 I) (y : stdSimplex 𝕜 J) : 𝕜 :=
+    (x : simplexWeights 𝕜 I) (y : simplexWeights 𝕜 J) : 𝕜 :=
   x ⬝ᵥ fun i => y ⬝ᵥ A i
 
+omit [IsStrictOrderedRing 𝕜] in
 /-- Expected payoff is commutative in the summation order. -/
 theorem expectedPayoffMatrix_comm {J : Type*} [Fintype J]
-    (A : I → J → 𝕜) (x : stdSimplex 𝕜 I) (y : stdSimplex 𝕜 J) :
+    (A : I → J → 𝕜) (x : simplexWeights 𝕜 I) (y : simplexWeights 𝕜 J) :
     expectedPayoffMatrix A x y =
     y ⬝ᵥ fun j => x ⬝ᵥ fun i => A i j := by
   simpa [expectedPayoffMatrix, wsum] using wsum_wsum_comm x y A

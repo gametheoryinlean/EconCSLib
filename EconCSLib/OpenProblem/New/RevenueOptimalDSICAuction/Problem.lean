@@ -1,20 +1,24 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.Foundation.Utility.Lottery
-import EconCSLib.OpenProblem.Util.Answer
-import Mathlib.Data.Finset.Lattice.Fold
-import Mathlib.MeasureTheory.Constructions.Pi
-import Mathlib.MeasureTheory.Integral.Bochner.Basic
-import Mathlib.MeasureTheory.Measure.AbsolutelyContinuous
-import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-import Mathlib.Probability.Independence.Basic
+public import EconCSLib.Foundation.Utility.Lottery
+public import EconCSLib.OpenProblem.Util.Answer
+public import Mathlib.Data.Finset.Lattice.Fold
+public import Mathlib.MeasureTheory.Constructions.Pi
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.MeasureTheory.Measure.AbsolutelyContinuous
+public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+public import Mathlib.Probability.Independence.Basic
 
 /-!
 # 21. Revenue-optimal DSIC auctions
 -/
+
+@[expose] public section
 
 
 
@@ -68,12 +72,16 @@ def assignedBundle {bidders items : ℕ}
 /-- A known-prior environment with measurable bounded bidder-specific domains. Neither
 full support, positive density, nor item independence is imposed here. -/
 structure AuctionEnvironment (bidders items : ℕ) where
+  /-- Permitted class of valuations. -/
   valuationClass : AuctionValuationClass
+  /-- Upper bound on item values. -/
   valueMax : ℝ
   valueMax_nonnegative : 0 ≤ valueMax
+  /-- Admissible value vectors for each bidder. -/
   typeDomain : Fin bidders → Set (ItemValues items)
   domain_measurable : ∀ i, MeasurableSet (typeDomain i)
   domain_bounded : ∀ i v, v ∈ typeDomain i → ∀ j, v j ∈ Set.Icc 0 valueMax
+  /-- Prior over the bidders' values. -/
   prior : Measure (ValueProfile bidders items)
   probability : IsProbabilityMeasure prior
   independent : iIndepFun (fun i (v : ValueProfile bidders items) => v i) prior
@@ -109,7 +117,9 @@ def AuctionEnvironment.HasContinuousPrior {bidders items : ℕ}
 /-- A direct auction on the common report space. Full allocation lotteries preserve
 correlations relevant to unit-demand utility. -/
 structure RandomizedAuction (bidders items : ℕ) where
+  /-- Distribution of allocations at each report profile. -/
   allocation : ValueProfile bidders items → Lottery ℝ (AuctionAllocation bidders items)
+  /-- Payments at each report profile. -/
   payment : ValueProfile bidders items → Fin bidders → ℝ
   allocation_measurable : ∀ A, Measurable (fun b => (allocation b).val A)
   payment_measurable : ∀ i, Measurable (fun b => payment b i)
@@ -204,9 +214,13 @@ def ReferenceRevenueOptimalAuctionQuestion {bidders items : ℕ}
 permits arbitrary functions and does not enforce explicitness. A submitted answer's prior
 and auction formulas or learned representation require separate mathematical review. -/
 structure AuctionAnswer where
+  /-- Number of participating bidders. -/
   bidders : ℕ
+  /-- Number of available items. -/
   items : ℕ
+  /-- Value domains and prior for this auction instance. -/
   environment : AuctionEnvironment bidders items
+  /-- Randomized auction in the specified environment. -/
   auction : RandomizedAuction bidders items
 
 /-- Exact feasibility, truthfulness, IR, and global optimality for a supplied answer under

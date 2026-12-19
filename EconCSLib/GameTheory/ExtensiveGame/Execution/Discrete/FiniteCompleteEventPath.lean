@@ -1,9 +1,11 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.GameTheory.ExtensiveGame.Execution.Discrete.EffectivePathLaw
+public import EconCSLib.GameTheory.ExtensiveGame.Execution.Discrete.EffectivePathLaw
 
 /-!
 # Finite complete event paths from bounded discrete execution
@@ -40,6 +42,8 @@ only tests whether it lies inside the stored prefix.  This owner is measure-free
   finite-query consistency;
 * `law_legal`, `law_absorbs_after`, and `law_terminal` certify positive paths.
 -/
+
+@[expose] public section
 
 namespace KernelArena
 
@@ -158,7 +162,6 @@ theorem pathPrefix_replay_self {finish : ℕ}
   rw [pathPrefix_replay history finish le_rfl,
     EventPrefix.truncate_self]
 
-@[simp]
 theorem replay_finish {finish : ℕ} (history : A.EventPrefix finish) :
     replay history finish = history.latest := by
   rw [replay_of_le history finish le_rfl]

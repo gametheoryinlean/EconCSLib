@@ -63,6 +63,8 @@ the first build very slow.
 ### Imports
 
 ```lean
+module
+
 import EconCSLib
 ```
 
@@ -86,6 +88,9 @@ name = "EconCSLib"
 git = "https://github.com/gametheoryinlean/EconCSLib.git"
 rev = "main"
 ```
+
+The [Lean 4.36 migration guide](docs/design/lean-style-migration.md) lists
+changes to module paths, declaration names and finite probability coordinates.
 
 ### Extensive-form games
 

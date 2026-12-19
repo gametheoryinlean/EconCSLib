@@ -1,11 +1,13 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.Foundation.CostM
-import Mathlib.Data.Nat.Init
-import Mathlib.Tactic.Ring
+public import EconCSLib.Foundation.CostM
+public import Mathlib.Data.Nat.Init
+public import Mathlib.Tactic.Ring
 
 /-!
 # EconCSLib.Examples.CostM.ReverseSpace
@@ -34,6 +36,8 @@ Cumulative cost across n frames: `1 + 2 + … + n = n (n + 1) / 2 = Θ(n²)`.
 * `naiveReverse_cost_le` — `(naiveReverse l).cost ≤ l.length * l.length`.
   Quadratic upper bound; loose by a factor of 2 vs. the exact `n(n+1)/2`.
 -/
+
+@[expose] public section
 
 namespace ReverseSpace
 

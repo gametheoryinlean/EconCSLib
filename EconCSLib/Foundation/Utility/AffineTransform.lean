@@ -1,14 +1,16 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.Foundation.Preference
-import EconCSLib.Foundation.Utility.Lottery
-import Mathlib.Algebra.Order.Field.Basic
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Ring
-import Mathlib.Tactic.FieldSimp
+public import EconCSLib.Foundation.Preference
+public import EconCSLib.Foundation.Utility.Lottery
+public import Mathlib.Algebra.Order.Field.Basic
+public import Mathlib.Tactic.Linarith
+public import Mathlib.Tactic.Ring
+public import Mathlib.Tactic.FieldSimp
 
 /-!
 # EconCSLib.Foundation.Utility.AffineTransform
@@ -40,6 +42,8 @@ representations over finite lotteries.
 
 * [MSZ] Chapter 2, Theorem 2.22, Exercise 2.19
 -/
+
+@[expose] public section
 
 section AffineTransform
 
@@ -110,6 +114,7 @@ theorem IsPositiveAffineOf.isLinearUtility {u v : Lottery 𝕜 O → 𝕜}
   rw [hv, hu α hα₀ hα₁ L₁ L₂, hv L₁, hv L₂]
   ring
 
+omit [IsStrictOrderedRing 𝕜] in
 /-- A positive affine transformation of outcome payoffs induces the same positive affine
     transformation on expected utilities over lotteries. -/
 theorem IsPositiveAffineOf.expectedValue {f g : O → 𝕜}

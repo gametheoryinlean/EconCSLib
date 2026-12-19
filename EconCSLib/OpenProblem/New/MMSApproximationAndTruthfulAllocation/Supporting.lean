@@ -1,15 +1,19 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.OpenProblem.New.MMSApproximationAndTruthfulAllocation.Problem
+public import EconCSLib.OpenProblem.New.MMSApproximationAndTruthfulAllocation.Problem
 
 /-!
 # MMSApproximationAndTruthfulAllocation: supporting material
 
 Auxiliary definitions and lemmas for the problem statement.
 -/
+
+@[expose] public section
 
 section
 
@@ -117,6 +121,7 @@ def RealMMSWithPresentedImplementationGuarantee
     ∃ W : ExecutionContracts.Realization P (fun _ => True) solve,
       W.IsPolynomialTime
 
+/-- Use the discrete measurable space on assignments of goods to owners. -/
 local instance realOwnersMeasurable (n m : ℕ) : MeasurableSpace (Owners n m) := ⊤
 
 /-- The sampler's actual law realizes the full-real mechanism family on represented
@@ -125,7 +130,9 @@ structure RealPresentedSampler
     (P : ExecutionContracts.Presentation RealMMSInput PackedOwners)
     (S : RandomizedSimulator) (L : FairBitLaw)
     (M : (n m : ℕ) → RandomizedMechanism n m) where
+  /-- Step budget of the presented sampler. -/
   fuel : Code → RandomTape → ℕ
+  /-- Assignment produced by running the sampler. -/
   output : (I : RealMMSInput) → Code → RandomTape → Owners I.agents I.goods
   output_measurable : ∀ I code, Measurable (output I code)
   halts : ∀ I code, P.decodeInput code = some I → ∀ᵐ t ∂L.measure,
@@ -137,6 +144,7 @@ structure RealPresentedSampler
     L.measure {t | output I code t = a} =
       ENNReal.ofReal ((M I.agents I.goods I.reports).val a)
 
+/-- Resource cost of a sample. -/
 def RealPresentedSampler.cost
     {P : ExecutionContracts.Presentation RealMMSInput PackedOwners}
     {S : RandomizedSimulator} {L : FairBitLaw}
@@ -144,6 +152,7 @@ def RealPresentedSampler.cost
     (W : RealPresentedSampler P S L M) (code : Code) (t : RandomTape) : ℕ :=
   (WordRAM.Interaction.run S.model (tapeEnvironment t) S.program (W.fuel code t) code).cost
 
+/-- The sampler meets the stated resource bound. -/
 noncomputable def RealPresentedSampler.Within
     {P : ExecutionContracts.Presentation RealMMSInput PackedOwners}
     {S : RandomizedSimulator} {L : FairBitLaw}
@@ -156,6 +165,7 @@ noncomputable def RealPresentedSampler.Within
         (∫ t, (W.cost code t : ℝ) ∂L.measure) ≤ (bound : ℝ)
   | .uniformAlmostSure => ∀ᵐ t ∂L.measure, W.cost code t ≤ bound
 
+/-- Truthfulness and approximation guarantee for the supplied sampler. -/
 noncomputable def RealTIEWithPresentedSamplerGuarantee
     (P : ExecutionContracts.Presentation RealMMSInput PackedOwners)
     (mode : RuntimeConvention) (factor : ℕ → ℝ) : Prop :=
@@ -226,7 +236,7 @@ noncomputable def CanonicalMMSImplementation.toRationalSolver
         have hi : inputCode I = code := Classical.choose_spec hcode
         refine ⟨ownerCode (W.output I), ?_, I, hi, W.output I, rfl,
           W.output_correct hsolve I⟩
-        simpa only [dif_pos hcode, hi] using W.halts I }
+        simpa only [dite_eq_left hcode, hi] using W.halts I }
 
 /-- The rational search adapter preserves the actual execution-cost bound. -/
 theorem CanonicalMMSImplementation.toRationalSolver_isPolynomialTime
@@ -241,7 +251,7 @@ theorem CanonicalMMSImplementation.toRationalSolver_isPolynomialTime
   let I : RationalInput := Classical.choose code.property
   have hi : inputCode I = code.val := Classical.choose_spec code.property
   have hI := hbound I (by simpa only [hi] using hsize)
-  simpa only [toRationalSolver, dif_pos code.property, cost, hi] using hI
+  simpa only [toRationalSolver, dite_eq_left code.property, cost, hi] using hI
 
 /-- The canonical full-real specification implies its rational Word-RAM specialization,
 with the same program and without a decoder assumption. -/
@@ -323,6 +333,7 @@ noncomputable def RealMMSWithPresentedImplementationQuestion
     (endpoint : FactorEndpoint) (factor : ℕ → ℝ) : Prop :=
   FactorQuestion endpoint (RealMMSWithPresentedImplementationGuarantee P) factor
 
+/-- Existence question for a sampler satisfying the required guarantee. -/
 noncomputable def RealTIEWithPresentedSamplerQuestion
     (P : ExecutionContracts.Presentation RealMMSInput PackedOwners)
     (mode : RuntimeConvention) (endpoint : FactorEndpoint) (factor : ℕ → ℝ) : Prop :=

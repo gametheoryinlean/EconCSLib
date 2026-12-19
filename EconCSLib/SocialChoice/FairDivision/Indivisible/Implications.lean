@@ -1,12 +1,14 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.SocialChoice.FairDivision.Indivisible.Fairness
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.Data.Fintype.Card
-import Mathlib.Data.Finset.Max
+public import EconCSLib.SocialChoice.FairDivision.Indivisible.Fairness
+public import Mathlib.Algebra.Order.BigOperators.Group.Finset
+public import Mathlib.Data.Fintype.Card
+public import Mathlib.Data.Finset.Max
 
 /-!
 # EconCSLib.SocialChoice.FairDivision.Indivisible.Implications
@@ -42,6 +44,8 @@ The arrows are one-way in general:
 * Bouveret, Chevaleyre, Maudet — "Fair Allocation of Indivisible Goods" (COMSOC Handbook, Ch. 12)
 * Budish — "The Combinatorial Assignment Problem" (JPE 2011)
 -/
+
+@[expose] public section
 
 namespace SocialChoice
 namespace FairDivision
@@ -112,7 +116,7 @@ theorem IsProportional.isMaxminShare
     IsMaxminShare w.toValuation allGoods A := by
   intro i B hB
   by_contra hall
-  push_neg at hall
+  push Not at hall
   -- `hall : ∀ j : N, w.toValuation.val i (A i) < w.toValuation.val i (B j)`
   -- Partition B covers allGoods, so by additivity:
   -- `∑ j, w.toValuation.val i (B j) = w.toValuation.val i allGoods`

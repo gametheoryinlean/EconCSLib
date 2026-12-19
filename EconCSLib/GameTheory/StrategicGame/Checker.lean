@@ -1,9 +1,11 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.GameTheory.StrategicGame.NashEquilibrium
+public import EconCSLib.GameTheory.StrategicGame.NashEquilibrium
 
 /-!
 # EconCSLib.GameTheory.StrategicGame.Checker
@@ -15,6 +17,8 @@ Executable Nash equilibrium checker for finite strategic games.
 * `isNashEq` — `Bool`-valued Nash checker
 * `isNashEq_iff` — soundness and completeness: `isNashEq G σ = true ↔ IsNashEquilibrium G σ`
 -/
+
+@[expose] public section
 
 variable {N U : Type*} [DecidableEq N] [Preorder U] [DecidableRel (· ≤ · : U → U → Prop)]
 

@@ -1,11 +1,13 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.SocialChoice.FairDivision.Indivisible.Instance
-import Mathlib.Data.Finset.Max
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
+public import EconCSLib.SocialChoice.FairDivision.Indivisible.Instance
+public import Mathlib.Data.Finset.Max
+public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 
 /-!
 # EconCSLib.SocialChoice.FairDivision.Indivisible.RoundRobin
@@ -72,11 +74,9 @@ The EF1 correctness proofs use two-part invariants maintained across rounds:
 * Nisan et al., *Algorithmic Game Theory*, Chapter 11
 -/
 
-open Finset BigOperators
--- Proofs here use that `Allocation N G` unfolds to `N → Finset G` when matching implicit
--- arguments (for example in `Function.update`), which Lean v4.36 no longer does by default.
-set_option backward.isDefEq.respectTransparency false
+@[expose] public section
 
+open Finset BigOperators
 namespace SocialChoice
 namespace FairDivision
 namespace Indivisible
@@ -165,7 +165,7 @@ private lemma roundRobinAux_step [DecidableEq G]
         ⟨(turn.val + 1) % n, Nat.mod_lt _ (NeZero.pos n)⟩
         (remaining.erase (rawBestGood w turn remaining h))
         (Function.update A turn (insert (rawBestGood w turn remaining h) (A turn))) := by
-  rw [rawRoundRobinAux.eq_1]; exact dif_pos h
+  rw [rawRoundRobinAux.eq_1]; exact dite_eq_left h
 
 /-! ### Partition properties -/
 
@@ -203,31 +203,31 @@ private lemma roundRobinAux_disjoint [DecidableEq G]
       simp only [Function.update_apply]
       by_cases hp : p = turn <;> by_cases hq : q = turn
       · exact absurd (hp.trans hq.symm) hpq
-      · rw [if_pos hp, if_neg hq]
+      · rw [ite_eq_left hp, ite_eq_right hq]
         rw [Finset.disjoint_left]
         intro x hx
         simp only [Finset.mem_insert] at hx
         rcases hx with rfl | hx
         · exact fun hxq => hrem _ (rawBestGood_mem w turn s hne) q hxq
         · exact Finset.disjoint_left.mp (hdisj turn q (hp ▸ hpq)) hx
-      · rw [if_neg hp, if_pos hq]
+      · rw [ite_eq_right hp, ite_eq_left hq]
         rw [Finset.disjoint_left]
         intro x hx
         simp only [Finset.mem_insert]
         rintro (rfl | hxins)
         · exact hrem _ (rawBestGood_mem w turn s hne) p hx
         · exact Finset.disjoint_left.mp (hdisj p turn (hq ▸ hpq)) hx hxins
-      · rw [if_neg hp, if_neg hq]
+      · rw [ite_eq_right hp, ite_eq_right hq]
         exact hdisj p q hpq
     · intro g' hg' i
       simp only [Function.update_apply]
       by_cases hi : i = turn
-      · rw [if_pos hi]
+      · rw [ite_eq_left hi]
         simp only [Finset.mem_insert]
         rintro (rfl | hins)
         · exact (Finset.mem_erase.mp hg').1 rfl
         · exact hrem g' (Finset.erase_subset _ _ hg') turn (hi ▸ hins)
-      · rw [if_neg hi]
+      · rw [ite_eq_right hi]
         exact hrem g' (Finset.erase_subset _ _ hg') i
   · rw [Finset.not_nonempty_iff_eq_empty.mp hne, roundRobinAux_empty]
     exact hdisj
@@ -252,22 +252,23 @@ private lemma roundRobinAux_biUnion [DecidableEq G]
       intro p q hpq; simp only [Function.update_apply]
       by_cases hp : p = turn <;> by_cases hq : q = turn
       · exact absurd (hp.trans hq.symm) hpq
-      · rw [if_pos hp, if_neg hq]; rw [Finset.disjoint_left]; intro x hx
+      · rw [ite_eq_left hp, ite_eq_right hq]; rw [Finset.disjoint_left]; intro x hx
         simp only [Finset.mem_insert] at hx; rcases hx with rfl | hx
         · exact fun hxq => hrem _ hgmem q hxq
         · exact Finset.disjoint_left.mp (hdisj turn q (hp ▸ hpq)) hx
-      · rw [if_neg hp, if_pos hq]; rw [Finset.disjoint_left]; intro x hx
+      · rw [ite_eq_right hp, ite_eq_left hq]; rw [Finset.disjoint_left]; intro x hx
         simp only [Finset.mem_insert]; rintro (rfl | hxins)
         · exact hrem _ hgmem p hx
         · exact Finset.disjoint_left.mp (hdisj p turn (hq ▸ hpq)) hx hxins
-      · rw [if_neg hp, if_neg hq]; exact hdisj p q hpq
-    have hrem' : ∀ g' ∈ s.erase g, ∀ i : Fin n, g' ∉ Function.update A turn (insert g (A turn)) i := by
+      · rw [ite_eq_right hp, ite_eq_right hq]; exact hdisj p q hpq
+    have hrem' : ∀ g' ∈ s.erase g, ∀ i : Fin n, g' ∉ Function.update A turn (insert g (A turn)) i :=
+        by
       intro g' hg' i; simp only [Function.update_apply]
       by_cases hi : i = turn
-      · rw [if_pos hi]; simp only [Finset.mem_insert]; rintro (rfl | hins)
+      · rw [ite_eq_left hi]; simp only [Finset.mem_insert]; rintro (rfl | hins)
         · exact (Finset.mem_erase.mp hg').1 rfl
         · exact hrem g' (Finset.erase_subset _ _ hg') turn (hi ▸ hins)
-      · rw [if_neg hi]; exact hrem g' (Finset.erase_subset _ _ hg') i
+      · rw [ite_eq_right hi]; exact hrem g' (Finset.erase_subset _ _ hg') i
     rw [ih _ (Finset.erase_ssubset hgmem) _ _ hdisj' hrem']
     have hbij : Finset.univ.biUnion (Function.update A turn (insert g (A turn))) =
         {g} ∪ Finset.univ.biUnion A := by
@@ -277,9 +278,11 @@ private lemma roundRobinAux_biUnion [DecidableEq G]
       constructor
       · rintro ⟨i, hi⟩
         by_cases h : i = turn
-        · simp only [h, if_true] at hi; simp only [Finset.mem_insert] at hi
-          rcases hi with rfl | hmem; exact Or.inl rfl; exact Or.inr ⟨turn, h ▸ hmem⟩
-        · simp only [h, if_false] at hi; exact Or.inr ⟨i, hi⟩
+        · simp only [h, ite_true] at hi; simp only [Finset.mem_insert] at hi
+          rcases hi with rfl | hmem
+          · exact Or.inl rfl
+          · exact Or.inr ⟨turn, h ▸ hmem⟩
+        · simp only [h, ite_false] at hi; exact Or.inr ⟨i, hi⟩
       · rintro (rfl | ⟨i, hi⟩)
         · exact ⟨turn, by simp [Finset.mem_insert]⟩
         · by_cases h : i = turn
@@ -303,7 +306,8 @@ private theorem rawRoundRobinAlloc_isAllocation [DecidableEq G]
   · have hb := roundRobinAux_biUnion w ⟨0, NeZero.pos n⟩ allGoods (fun _ => ∅)
       (fun i j _ => Finset.disjoint_empty_left _)
       (fun g _hg i hi => absurd hi (Finset.notMem_empty g))
-    change allGoods = Finset.univ.biUnion (rawRoundRobinAux w ⟨0, NeZero.pos n⟩ allGoods (fun _ => ∅))
+    change allGoods = Finset.univ.biUnion (rawRoundRobinAux w ⟨0, NeZero.pos n⟩ allGoods (fun _ =>
+      ∅))
     rw [hb]
     simp
 
@@ -362,25 +366,25 @@ private lemma roundRobin_noEnvy_of_earlier
     · intro p q hpq; simp only [Function.update_apply]
       by_cases hp : p = turn <;> by_cases hq : q = turn
       · exact absurd (hp.trans hq.symm) hpq
-      · rw [if_pos hp, if_neg hq, Finset.disjoint_left]
+      · rw [ite_eq_left hp, ite_eq_right hq, Finset.disjoint_left]
         intro x hx; simp only [Finset.mem_insert] at hx
         rcases hx with rfl | hx
         · exact fun hxq => (hg_not q) hxq
         · exact Finset.disjoint_left.mp (hdisj turn q (hp ▸ hpq)) hx
-      · rw [if_neg hp, if_pos hq, Finset.disjoint_left]
+      · rw [ite_eq_right hp, ite_eq_left hq, Finset.disjoint_left]
         intro x hx; simp only [Finset.mem_insert]
         rintro (rfl | hxins)
         · exact (hg_not p) hx
         · exact Finset.disjoint_left.mp (hdisj p turn (hq ▸ hpq)) hx hxins
-      · rw [if_neg hp, if_neg hq]; exact hdisj p q hpq
+      · rw [ite_eq_right hp, ite_eq_right hq]; exact hdisj p q hpq
     -- Remaining goods not in bundles
     · intro g' hg' k; simp only [Function.update_apply]
       by_cases hk : k = turn
-      · rw [if_pos hk]; simp only [Finset.mem_insert]
+      · rw [ite_eq_left hk]; simp only [Finset.mem_insert]
         rintro (rfl | hins)
         · exact (Finset.mem_erase.mp hg').1 rfl
         · exact hrem g' (Finset.erase_subset _ _ hg') turn (hk ▸ hins)
-      · rw [if_neg hk]; exact hrem g' (Finset.erase_subset _ _ hg') k
+      · rw [ite_eq_right hk]; exact hrem g' (Finset.erase_subset _ _ hg') k
     -- hinvI': no-envy invariant maintained
     · by_cases hi : i = turn <;> by_cases hj : j = turn
       · exact absurd (hi.trans hj.symm) hij_ne
@@ -519,25 +523,25 @@ private lemma roundRobin_ef1_of_later
     · intro p q hpq; simp only [Function.update_apply]
       by_cases hp : p = turn <;> by_cases hq : q = turn
       · exact absurd (hp.trans hq.symm) hpq
-      · rw [if_pos hp, if_neg hq, Finset.disjoint_left]
+      · rw [ite_eq_left hp, ite_eq_right hq, Finset.disjoint_left]
         intro x hx; simp only [Finset.mem_insert] at hx
         rcases hx with rfl | hx
         · exact fun hxq => (hg_not q) hxq
         · exact Finset.disjoint_left.mp (hdisj turn q (hp ▸ hpq)) hx
-      · rw [if_neg hp, if_pos hq, Finset.disjoint_left]
+      · rw [ite_eq_right hp, ite_eq_left hq, Finset.disjoint_left]
         intro x hx; simp only [Finset.mem_insert]
         rintro (rfl | hxins)
         · exact (hg_not p) hx
         · exact Finset.disjoint_left.mp (hdisj p turn (hq ▸ hpq)) hx hxins
-      · rw [if_neg hp, if_neg hq]; exact hdisj p q hpq
+      · rw [ite_eq_right hp, ite_eq_right hq]; exact hdisj p q hpq
     -- Remaining goods not in bundles
     · intro g' hg' k; simp only [Function.update_apply]
       by_cases hk : k = turn
-      · rw [if_pos hk]; simp only [Finset.mem_insert]
+      · rw [ite_eq_left hk]; simp only [Finset.mem_insert]
         rintro (rfl | hins)
         · exact (Finset.mem_erase.mp hg').1 rfl
         · exact hrem g' (Finset.erase_subset _ _ hg') turn (hk ▸ hins)
-      · rw [if_neg hk]; exact hrem g' (Finset.erase_subset _ _ hg') k
+      · rw [ite_eq_right hk]; exact hrem g' (Finset.erase_subset _ _ hg') k
     -- Phase invariant maintained
     · rcases hphase with ⟨hempty, hturn_le⟩ | ⟨g0, hg0mem, hef1, hhead⟩
       · -- Phase 1: A[j] = ∅, turn.val ≤ j.val
@@ -695,14 +699,14 @@ private theorem rawRoundRobinAlloc_isEF1
 /-! ### Bundled additive-instance API -/
 
 /-- `bestGood I i s hs` is a good in `s` maximizing agent `i`'s item weight. -/
-noncomputable def bestGood [DecidableEq G]
+@[no_expose] noncomputable def bestGood
     (I : AdditiveInstance (Fin n) G) (i : Fin n)
     (s : Finset G) (hs : s.Nonempty) : G :=
   rawBestGood I.toAdditiveValuation i s hs
 
 omit [NeZero n] in
 /-- `bestGood` lies in the candidate set. -/
-lemma bestGood_mem [DecidableEq G]
+lemma bestGood_mem
     (I : AdditiveInstance (Fin n) G) (i : Fin n)
     (s : Finset G) (hs : s.Nonempty) :
     bestGood I i s hs ∈ s :=
@@ -710,14 +714,14 @@ lemma bestGood_mem [DecidableEq G]
 
 omit [NeZero n] in
 /-- Every candidate good has no larger weight than `bestGood`. -/
-lemma bestGood_le [DecidableEq G]
+lemma bestGood_le
     (I : AdditiveInstance (Fin n) G) (i : Fin n)
     (s : Finset G) (hs : s.Nonempty) {g : G} (hg : g ∈ s) :
     I.weight i g ≤ I.weight i (bestGood I i s hs) :=
   rawBestGood_le I.toAdditiveValuation i s hs hg
 
 /-- Recursive core of round-robin for bundled additive instances. -/
-noncomputable def roundRobinAux [DecidableEq G]
+@[no_expose] noncomputable def roundRobinAux [DecidableEq G]
     (I : AdditiveInstance (Fin n) G)
     (turn : Fin n) (remaining : Finset G) (A : Allocation (Fin n) G) :
     Allocation (Fin n) G :=

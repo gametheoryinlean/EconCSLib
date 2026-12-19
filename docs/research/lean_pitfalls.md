@@ -30,19 +30,13 @@ instead of deprecated semibundled ordered-field classes.
 
 Use the narrowest import that is clear from neighboring modules.
 
-## Scoped Options
+## Unused section variables
 
-`set_option ... in` applies to the next command only, not to an entire section.
-Place a persistent option inside the section:
+Keep the repository-wide options active. Use `omit` to remove an unnecessary
+assumption from one theorem, or move the assumption to the declarations that
+use it. For a proof-only decidability instance, use `classical` in the proof.
 
-```lean
-section Foo
-set_option linter.unusedSectionVars false
-...
-end Foo
-```
-
-## Concrete Games And `native_decide`
+## Kernel-checked examples
 
 Typeclass inference may need to unfold a concrete game definition to find
 instances such as `Fintype (G.strategy i)`. Mark executable examples
@@ -53,9 +47,8 @@ instances such as `Fintype (G.strategy i)`. Mark executable examples
   ...
 ```
 
-For finite `ℚ`-valued computations over custom finite types, `native_decide`
-is often more robust than manually unfolding the internal `Finset`
-representation.
+Use `decide +kernel` for concrete finite computations. The final board checks
+in [TicTacToe](../../EconCSLib/Examples/TicTacToe.lean) provide examples.
 
 ## Build Cache Version Skew
 

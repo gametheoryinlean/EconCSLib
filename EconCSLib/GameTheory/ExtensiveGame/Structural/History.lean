@@ -1,9 +1,11 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.GameTheory.ExtensiveGame.Structural.Reachability
+public import EconCSLib.GameTheory.ExtensiveGame.Structural.Reachability
 
 /-!
 # Payoff-free histories and history unfolding
@@ -25,6 +27,8 @@ terminality, payoffs, objectives, or probability.
 * `Arena.unfoldEndpoint` — projection back to the compact Arena.
 * `ControlledGame.unfold` — payoff-free controlled history unfolding.
 -/
+
+@[expose] public section
 
 namespace Arena
 
@@ -50,11 +54,11 @@ def append {middle finish : A.State}
   | .snoc rest action => (first.append rest).snoc action
 
 @[simp]
-theorem append_nil (first : A.History start middle) :
+theorem append_nil {middle : A.State} (first : A.History start middle) :
     first.append (History.nil : A.History middle middle) = first := rfl
 
 @[simp]
-theorem append_snoc (first : A.History start middle)
+theorem append_snoc {middle finish : A.State} (first : A.History start middle)
     (suffix : A.History middle finish) (action : A.Action finish) :
     first.append (suffix.snoc action) =
       (first.append suffix).snoc action := rfl
@@ -82,7 +86,7 @@ theorem length_nil :
     (History.nil : A.History start start).length = 0 := rfl
 
 @[simp]
-theorem length_snoc (history : A.History start state)
+theorem length_snoc {state : A.State} (history : A.History start state)
     (action : A.Action state) :
     (history.snoc action).length = history.length + 1 := rfl
 
@@ -98,7 +102,7 @@ theorem length_append {middle finish : A.State}
       simp [ih, Nat.add_assoc]
 
 /-- Forget action occurrences and retain endpoint reachability. -/
-def toReachable {state : A.State} :
+theorem toReachable {state : A.State} :
     (history : A.History start state) → A.Reachable start state
   | .nil => .refl _
   | .snoc history action => history.toReachable.step' action
@@ -161,7 +165,6 @@ theorem unfoldFrom_next (A : Arena) (start : A.State)
     (A.unfoldFrom start).next history action =
       ⟨A.next history.1 action, history.2.snoc action⟩ := rfl
 
-@[simp]
 theorem unfoldEndpoint_next (A : Arena) (start : A.State)
     (history : A.HistoryFrom start) (action : A.Action history.1) :
     A.unfoldEndpoint start
@@ -192,12 +195,12 @@ def liftAppend {middle finish : A.State}
   | .snoc rest action => (baseHistory.liftAppend rest).snoc action
 
 @[simp]
-theorem liftAppend_nil (baseHistory : A.History start middle) :
+theorem liftAppend_nil {middle : A.State} (baseHistory : A.History start middle) :
     baseHistory.liftAppend (History.nil : A.History middle middle) =
       History.nil := rfl
 
 @[simp]
-theorem liftAppend_snoc (baseHistory : A.History start middle)
+theorem liftAppend_snoc {middle finish : A.State} (baseHistory : A.History start middle)
     (suffix : A.History middle finish) (action : A.Action finish) :
     baseHistory.liftAppend (suffix.snoc action) =
       (baseHistory.liftAppend suffix).snoc action := rfl

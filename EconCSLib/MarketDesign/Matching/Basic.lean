@@ -1,10 +1,12 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.Foundation.Preference
-import Mathlib.Data.Fintype.Basic
+public import EconCSLib.Foundation.Preference
+public import Mathlib.Data.Fintype.Basic
 
 /-!
 # EconCSLib.MarketDesign.Matching.Basic
@@ -36,6 +38,8 @@ Strict preference is derived uniformly via `strict`.
 * [MSZ] Chapter 22
 * Gale, D. and Shapley, L.S. (1962). "College Admissions and the Stability of Marriage".
 -/
+
+@[expose] public section
 
 /-! ### Matching market -/
 

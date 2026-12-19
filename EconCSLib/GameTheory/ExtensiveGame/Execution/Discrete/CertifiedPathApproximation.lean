@@ -1,9 +1,11 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.GameTheory.ExtensiveGame.Execution.Discrete.EffectivePathUtility
+public import EconCSLib.GameTheory.ExtensiveGame.Execution.Discrete.EffectivePathUtility
 
 /-!
 # Certified finite-prefix approximation schemes
@@ -50,6 +52,8 @@ degree.
 * `StatePrefixApproximationScheme.toEvent` and its policy projection theorem.
 -/
 
+@[expose] public section
+
 namespace KernelArena
 
 universe uS uA
@@ -58,7 +62,9 @@ universe uS uA
 scheme radius.  The radius acquires target-error meaning only from a separate
 semantic approximation certificate. -/
 structure RationalSchemeEstimate where
+  /-- Rational center of the certified interval. -/
   center : ℚ
+  /-- Nonnegative bound on the approximation error. -/
   radius : ℚ≥0
 deriving DecidableEq
 
@@ -188,13 +194,17 @@ end ApproximationRadius
 /-- A state-prefix approximation scheme.  Both fields are executable finite
 data; no infinite-path target is stored in the scheme. -/
 structure StatePrefixApproximationScheme (A : KernelArena) (start : ℕ) where
+  /-- Rational estimate from the observed state prefix at each horizon. -/
   observable : (horizon : ℕ) → A.StatePrefix (start + horizon) → ℚ
+  /-- Error bound as a function of the horizon. -/
   radius : ApproximationRadius
 
 /-- An action-recording event-prefix approximation scheme.  Its observables
 may inspect every selected-action occurrence in the prefix. -/
 structure EventPrefixApproximationScheme (A : KernelArena) (start : ℕ) where
+  /-- Rational estimate from the observed event prefix at each horizon. -/
   observable : (horizon : ℕ) → A.EventPrefix (start + horizon) → ℚ
+  /-- Error bound as a function of the horizon. -/
   radius : ApproximationRadius
 
 namespace StatePrefixApproximationScheme
@@ -296,7 +306,6 @@ theorem leastHorizon_spec
 
 /-- Compute the state estimate at the least horizon certified to exist. -/
 def approximateAtLeastHorizon
-
     (tolerance : ℚ≥0)
     (hexists : ∃ horizon, scheme.radius horizon ≤ tolerance) :
     ℕ × RationalSchemeEstimate :=
@@ -402,7 +411,6 @@ theorem leastHorizon_spec
 
 /-- Compute the event estimate at the least horizon certified to exist. -/
 def approximateAtLeastHorizon
-
     (tolerance : ℚ≥0)
     (hexists : ∃ horizon, scheme.radius horizon ≤ tolerance) :
     ℕ × RationalSchemeEstimate :=

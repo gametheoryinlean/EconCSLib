@@ -1,20 +1,24 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.Foundation.Utility.Lottery
-import EconCSLib.OpenProblem.New.Complexity.All
-import EconCSLib.OpenProblem.Util.Answer
-import EconCSLib.SocialChoice.FairDivision.Indivisible.Instance
-import EconCSLib.SocialChoice.FairDivision.Indivisible.MMS
-import Lean.Elab.Tactic.NormCast
-import Mathlib.MeasureTheory.Constructions.Pi
-import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import EconCSLib.Foundation.Utility.Lottery
+public import EconCSLib.OpenProblem.New.Complexity.All
+public import EconCSLib.OpenProblem.Util.Answer
+public import EconCSLib.SocialChoice.FairDivision.Indivisible.Instance
+public import EconCSLib.SocialChoice.FairDivision.Indivisible.MMS
+public import Lean.Elab.Tactic.NormCast
+public import Mathlib.MeasureTheory.Constructions.Pi
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # 12. MMS approximation and truthful allocation
 -/
+
+@[expose] public section
 
 
 
@@ -34,9 +38,11 @@ open SocialChoice.FairDivision.Indivisible
 
 /-- One bidder's nonnegative singleton values on exactly m goods. -/
 structure AdditiveReport (K : Type*) [Zero K] [LE K] (m : ℕ) where
+  /-- Value assigned to each good. -/
   weight : Fin m → K
   nonnegative : ∀ g, 0 ≤ weight g
 
+/-- One additive valuation report per agent. -/
 abbrev Reports (K : Type*) [Zero K] [LE K] (n m : ℕ) :=
   Fin n → AdditiveReport K m
 
@@ -163,9 +169,12 @@ noncomputable def realReports {n m : ℕ} (v : Reports ℚ n m) : Reports ℝ n 
 
 /-- Positive agent count, allowing no goods and zero-valued goods. -/
 structure RationalInput where
+  /-- Number of agents in the rational instance. -/
   agents : ℕ
   agents_pos : 0 < agents
+  /-- Number of goods in the rational instance. -/
   goods : ℕ
+  /-- Rational item valuations submitted by the agents. -/
   reports : Reports ℚ agents goods
 
 /-- The fixed singleton table, without hidden unary padding. -/
@@ -209,11 +218,13 @@ namespace EconCSLib.OpenProblem.New.EconCSBench.MMSApproximationTruthfulness
 open WordRAM.FiniteData
 open MeasureTheory
 
+/-- An infinite stream of random bits. -/
 abbrev RandomTape := ℕ → Bool
 
 /-- The fair-bit product law is constrained on every finite cylinder. It cannot contain
 hidden advice; the final witness also requires existence. -/
 structure FairBitLaw where
+  /-- Law of the simulator's random tape. -/
   measure : Measure RandomTape
   probability : IsProbabilityMeasure measure
   prefix_uniform : ∀ (k : ℕ) (bits : Fin k → Bool),
@@ -224,10 +235,14 @@ length is made available as input. -/
 def tapeEnvironment (t : RandomTape) : WordRAM.Interaction.Environment Empty :=
   WordRAM.Interaction.randomOnly (fun k => some (t k))
 
+/-- Machine implementation of a randomized allocation algorithm. -/
 structure RandomizedSimulator where
+  /-- Word RAM specification for the simulator. -/
   model : WordRAM.Model
+  /-- Program run on the encoded reports. -/
   program : WordRAM.Interaction.Program Empty
 
+/-- Convention for bounding the runtime of a randomized algorithm. -/
 inductive RuntimeConvention
   | expected
   | uniformAlmostSure
@@ -240,7 +255,9 @@ local instance ownersMeasurable (n m : ℕ) : MeasurableSpace (Owners n m) := �
 agreement with the target law hold almost surely. -/
 structure RandomizedImplementation (S : RandomizedSimulator) (L : FairBitLaw)
     (mechanism : (n m : ℕ) → RationalRandomizedMechanism n m) where
+  /-- Step budget for the randomized simulation. -/
   fuel : RationalInput → RandomTape → ℕ
+  /-- Allocation returned by the simulation. -/
   output : (I : RationalInput) → RandomTape → Owners I.agents I.goods
   output_measurable : ∀ I, Measurable (output I)
   halts : ∀ I, ∀ᵐ t ∂L.measure,
@@ -299,19 +316,26 @@ and its output law and runtime refer to the same run.
 namespace EconCSLib.OpenProblem.New.EconCSBench.MMSApproximationTruthfulness
 open WordRAM.FiniteData MeasureTheory
 
+/-- Maximin-share instance with real-valued item reports. -/
 structure RealMMSInput where
+  /-- Number of agents reporting values. -/
   agents : ℕ
   agents_pos : 0 < agents
+  /-- Number of goods to allocate. -/
   goods : ℕ
+  /-- Real item valuations submitted by the agents. -/
   reports : Reports ℝ agents goods
 
+/-- Owner maps packaged with their agent and good counts. -/
 abbrev PackedOwners := Σ n : ℕ, Σ m : ℕ, Owners n m
 
+/-- The packed allocation meets the required maximin-share approximation. -/
 def IsRealMMSSolution (factor : ℕ → ℝ) (I : RealMMSInput) (output : PackedOwners) : Prop :=
   ∃ a : Owners I.agents I.goods,
     output = ⟨I.agents, I.goods, a⟩ ∧ IsComplete a ∧
       IsFair I.agents_pos (factor I.agents) I.reports a
 
+/-- The allocation family meets the approximation and truthfulness-in-expectation requirements. -/
 noncomputable def IsRealTIEFamily (factor : ℕ → ℝ)
     (M : (n m : ℕ) → RandomizedMechanism n m) : Prop :=
   ∀ n (hn : 0 < n) m,
@@ -349,9 +373,13 @@ noncomputable def RationalInput.toReal (I : RationalInput) : RealMMSInput where
 output is forced to be its canonical owner code. Fuel and the proof-level output
 witness are not accessible machine inputs. -/
 structure CanonicalMMSImplementation (solve : RealMMSInput → PackedOwners) where
+  /-- Machine model of the implementation. -/
   model : WordRAM.Model
+  /-- Program computing the allocation. -/
   program : WordRAM.Program
+  /-- Execution budget for the allocation program. -/
   fuel : RationalInput → ℕ
+  /-- Packed ownership assignment returned by the program. -/
   output : (I : RationalInput) → Owners I.agents I.goods
   halts : ∀ I,
     (WordRAM.Search.execution model program (fuel I) (inputCode I)).termination =

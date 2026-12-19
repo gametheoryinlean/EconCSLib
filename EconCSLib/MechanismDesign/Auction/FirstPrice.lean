@@ -1,10 +1,12 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.MechanismDesign.Auction.AuctionBasic
-import EconCSLib.Foundation.OrderedGroup
+public import EconCSLib.MechanismDesign.Auction.AuctionBasic
+public import EconCSLib.Foundation.OrderedGroup
 
 /-!
 # EconCSLib.MechanismDesign.Auction.FirstPrice
@@ -52,6 +54,8 @@ element `a : U` (to construct distinct bid levels for the counterexample).
 * Ma Jiajun, Wang Haocheng — original formalization in math-xmum/gametheory
 -/
 
+@[expose] public section
+
 variable {I : Type*} [Fintype I] [Nontrivial I] [DecidableEq I]
 variable {U : Type*} [AddCommGroup U] [LinearOrder U] [IsOrderedAddMonoid U]
 
@@ -84,12 +88,12 @@ variable {v : I → U}
 omit [IsOrderedAddMonoid U] in
 /-- If `i` is the winner, utility is `v i − b i`. -/
 lemma utility_winner {b : I → U} {i : I} (h : i = winner b) :
-    utility v b i = v i - b i := if_pos h
+    utility v b i = v i - b i := ite_eq_left h
 
 omit [IsOrderedAddMonoid U] in
 /-- If `i` is not the winner, utility is `0`. -/
 lemma utility_loser {b : I → U} {i : I} (h : i ≠ winner b) :
-    utility v b i = 0 := if_neg h
+    utility v b i = 0 := ite_eq_right h
 
 /-- First-price auction as a strategic game.
 
@@ -135,13 +139,13 @@ theorem no_dominant_strategy (v : I → U) (i : I) (bi : U)
     exact hlt_bi
   -- Compute both payoffs
   have h1 : (game v).payoff (Function.update b i (bi - a)) i = v i - (bi - a) := by
-    show utility v (Function.update b i (bi - a)) i = _
+    change utility v (Function.update b i (bi - a)) i = _
     rw [show Function.update b i (bi - a) = b from by
       simp [b, Function.update_idem]]
     rw [utility_winner hi_wins_b]
     simp [b, Function.update_self]
   have h2 : (game v).payoff (Function.update b i bi) i = v i - bi := by
-    show utility v (Function.update b i bi) i = _
+    change utility v (Function.update b i bi) i = _
     rw [utility_winner hi_wins_bi]
     simp [Function.update_self]
   rw [h1, h2] at hwd
@@ -186,7 +190,8 @@ lemma game_eq_toStrategicGame (v : I → U) :
   Requires a positive element `a : U` to construct the counterexample profile. -/
 theorem mechanism_not_isDSIC (ha : ∃ a : U, 0 < a) :
     ¬ mechanism.isDSIC
-        (fun (w : I) (pay : I → U) (vals : I → U) (i : I) => if i = w then vals i - pay i else 0) := by
+        (fun (w : I) (pay : I → U) (vals : I → U) (i : I) => if i = w then vals i - pay i else 0) :=
+          by
   intro hDSIC
   obtain ⟨i, _, _⟩ := exists_pair_ne I
   have key : ∀ (b : I → U) (j : I),

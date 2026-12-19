@@ -1,11 +1,13 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import Mathlib.Data.Fintype.Basic
-import Mathlib.Logic.Function.Basic
-import Mathlib.Logic.Equiv.Defs
+public import Mathlib.Data.Fintype.Basic
+public import Mathlib.Logic.Function.Basic
+public import Mathlib.Logic.Equiv.Defs
 
 /-!
 # EconCSLib.GameTheory.ExtensiveGame.ImperfectInformation
@@ -37,6 +39,8 @@ state them separately.
 * `PureStrategy.actionAt` — induced action at a concrete state.
 -/
 
+@[expose] public section
+
 /-- Compact finite-state imperfect-information extensive game data.
 
 `info s = none` means the state is not in a strategic information set, typically
@@ -47,23 +51,31 @@ The structure name is historical: only `State` is required to be finite.
 Termination, acyclicity, and any additional finiteness assumptions are
 deliberately theorem-local. -/
 structure FiniteImperfectGame (N U : Type*) where
+  /-- States of the underlying game. -/
   State : Type*
   [stateFintype : Fintype State]
   [stateDecidableEq : DecidableEq State]
+  /-- Information sets distinguishing the observations available to a player. -/
   InfoSet : Type*
   [infoDecidableEq : DecidableEq InfoSet]
   /-- One abstract action type for each strategic information set. -/
   InfoAction : InfoSet → Type*
+  /-- Actions available at each state. -/
   Action : State → Type*
+  /-- Successor of a state under a legal action. -/
   next : (s : State) → Action s → State
+  /-- Initial state of play. -/
   init : State
+  /-- Player to move, when one is specified. -/
   mover : State → Option N
+  /-- Information set associated with a state, when present. -/
   info : State → Option InfoSet
   /-- Concrete legal actions at a labeled node are coherently represented by
   the abstract actions of that information set. -/
   actionEquiv :
     (s : State) → (k : InfoSet) → info s = some k →
       InfoAction k ≃ Action s
+  /-- Payoff of each player at a state. -/
   payoff : State → N → U
 
 attribute [instance] FiniteImperfectGame.stateFintype

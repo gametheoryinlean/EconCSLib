@@ -1,9 +1,11 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.GameTheory.ExtensiveGame.GameTreeNE
+public import EconCSLib.GameTheory.ExtensiveGame.GameTreeNE
 
 /-!
 # EconCSLib.GameTheory.ExtensiveGame.GameTreePositional
@@ -94,6 +96,8 @@ declaration.
 * Kuhn, H. W. (1953), "Extensive Games and the Problem of Information," in
   *Contributions to the Theory of Games, Vol. II*.
 -/
+
+@[expose] public section
 
 namespace GameTree
 
@@ -442,7 +446,7 @@ theorem Strategy.RealizedBy.isNashEquilibrium_iff {σ : Strategy N U}
 /-- **Kuhn's theorem, standard form**: every finite perfect-information game
 without chance has a pure subgame-perfect equilibrium in position-indexed
 strategies. A realization of the backward-induction strategy is one. -/
-theorem Kuhn_exists_standardSPE [DecidableLE U] (g : GameTree N U) :
+theorem Kuhn_exists_standardSPE (g : GameTree N U) :
     ∃ τ : PositionalStrategy N U, IsStandardSubgamePerfect τ g := by
   obtain ⟨σ, hσ⟩ := Kuhn_exists_SPE_on g
   obtain ⟨τ, hτ⟩ := σ.exists_realizedBy
@@ -450,7 +454,7 @@ theorem Kuhn_exists_standardSPE [DecidableLE U] (g : GameTree N U) :
 
 /-- **Kuhn's theorem, standard NE form**: every finite perfect-information game
 without chance has a pure Nash equilibrium in position-indexed strategies. -/
-theorem Kuhn_exists_standardNE [DecidableLE U] (g : GameTree N U) :
+theorem Kuhn_exists_standardNE (g : GameTree N U) :
     ∃ τ : PositionalStrategy N U, IsStandardNashEquilibrium τ g := by
   obtain ⟨τ, hτ⟩ := Kuhn_exists_standardSPE g
   exact ⟨τ, hτ.toStandardNashEquilibrium⟩

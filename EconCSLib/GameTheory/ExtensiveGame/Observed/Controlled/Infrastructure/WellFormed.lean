@@ -1,9 +1,11 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.GameTheory.ExtensiveGame.Observed.Controlled
+public import EconCSLib.GameTheory.ExtensiveGame.Observed.Controlled
 
 /-!
 # General payoff-free controlled well-formedness
@@ -22,6 +24,8 @@ termination.
 * `ControlledObservedGame.DecisionInfoWitness`
 * `ControlledObservedGame.AllDecisionInfoRepresented`
 -/
+
+@[expose] public section
 
 namespace ExtensiveGame.ControlledObservedGame
 

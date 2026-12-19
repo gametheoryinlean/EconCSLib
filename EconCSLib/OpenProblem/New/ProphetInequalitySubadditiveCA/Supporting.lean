@@ -1,15 +1,19 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.OpenProblem.New.ProphetInequalitySubadditiveCA.Problem
+public import EconCSLib.OpenProblem.New.ProphetInequalitySubadditiveCA.Problem
 
 /-!
 # ProphetInequalitySubadditiveCA: supporting material
 
 Auxiliary definitions and lemmas for the problem statement.
 -/
+
+@[expose] public section
 
 section
 

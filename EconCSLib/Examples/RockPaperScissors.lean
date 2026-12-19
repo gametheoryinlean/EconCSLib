@@ -1,10 +1,12 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.GameTheory.StrategicGame.Checker
-import EconCSLib.GameTheory.StrategicGame.MixedStrategy
+public import EconCSLib.GameTheory.StrategicGame.Checker
+public import EconCSLib.GameTheory.StrategicGame.MixedStrategy
 
 /-!
 # EconCSLib.Examples.RockPaperScissors
@@ -18,20 +20,27 @@ Rock-Paper-Scissors: complete analysis of pure and mixed equilibria.
 * `rps_mixed_nash` — uniform (1/3, 1/3, 1/3) is a mixed Nash equilibrium
 * `rps_mixed_nash_unique` — uniform is the unique mixed Nash equilibrium
 
-Core finite checks are verified by `native_decide` over `ℚ`.
+Core finite checks are verified by `decide +kernel` over `ℚ`.
 -/
 
--- The derived `Fintype` instance needs the pre-v4.36 defeq check for implicit arguments.
-set_option backward.isDefEq.respectTransparency false in
+@[expose] public section
+
+/-- The three pure moves of rock-paper-scissors. -/
 inductive RPSMove | Rock | Paper | Scissors
-  deriving DecidableEq, Repr, Fintype
+  deriving DecidableEq, Repr
+
+/-- Explicit enumeration of the available choices. -/
+instance : Fintype RPSMove where
+  elems := {.Rock, .Paper, .Scissors}
+  complete x := by cases x <;> simp
 
 namespace RockPaperScissors
 
 open RPSMove StrategicGame
 open Finset BigOperators
 
-private def rpsPayoff0 : RPSMove → RPSMove → ℚ
+/-- The row player receives one for a win and loses one for a defeat. -/
+def rpsPayoff0 : RPSMove → RPSMove → ℚ
   | Rock,     Rock     =>  0
   | Rock,     Paper    => -1
   | Rock,     Scissors =>  1
@@ -42,6 +51,7 @@ private def rpsPayoff0 : RPSMove → RPSMove → ℚ
   | Scissors, Paper    =>  1
   | Scissors, Scissors =>  0
 
+/-- Two-player rock-paper-scissors with rational payoffs. -/
 @[reducible] def RPS : StrategicGame (Fin 2) ℚ where
   strategy := fun _ => RPSMove
   payoff σ i :=
@@ -79,73 +89,79 @@ private lemma sum_rps (f : RPSMove → ℚ) :
   simp
   ring
 
-set_option backward.isDefEq.respectTransparency false in
 private lemma eu0_dev_rock (p : MixedProfile RPS) :
     expectedPayoff RPS (deviateMixed RPS p 0 Rock) 0 = p 1 Scissors - p 1 Paper := by
   unfold expectedPayoff
   rw [sum_profile_eq]
-  simp [deviateMixed, pureToMixed, RPS]
+  simp only [RPS, Fin.isValue, deviateMixed, pureToMixed, Fin.prod_univ_two, Function.update_self,
+    ↓reduceIte, ne_eq, one_ne_zero, not_false_eq_true, Function.update_of_ne, ite_mul, one_mul,
+    zero_mul, sum_ite_irrel, sum_const_zero, sum_ite_eq', mem_univ]
   rw [sum_rps]
-  simp [rpsPayoff0]
+  simp only [Fin.isValue, rpsPayoff0, mul_zero, mul_neg, mul_one, zero_add]
   change -((p 1) Paper) + (p 1) Scissors = (p 1) Scissors - (p 1) Paper
   ring_nf
 
-set_option backward.isDefEq.respectTransparency false in
 private lemma eu0_dev_paper (p : MixedProfile RPS) :
     expectedPayoff RPS (deviateMixed RPS p 0 Paper) 0 = p 1 Rock - p 1 Scissors := by
   unfold expectedPayoff
   rw [sum_profile_eq]
-  simp [deviateMixed, pureToMixed, RPS]
+  simp only [RPS, Fin.isValue, deviateMixed, pureToMixed, Fin.prod_univ_two, Function.update_self,
+    ↓reduceIte, ne_eq, one_ne_zero, not_false_eq_true, Function.update_of_ne, ite_mul, one_mul,
+    zero_mul, sum_ite_irrel, sum_const_zero, sum_ite_eq', mem_univ]
   rw [sum_rps]
-  simp [rpsPayoff0]
+  simp only [Fin.isValue, rpsPayoff0, mul_one, mul_zero, add_zero, mul_neg]
   rw [sub_eq_add_neg]
   change (p 1).val Rock + -((p 1).val Scissors) =
     (p 1).val Rock + -((p 1).val Scissors)
   rfl
 
-set_option backward.isDefEq.respectTransparency false in
 private lemma eu0_dev_scissors (p : MixedProfile RPS) :
     expectedPayoff RPS (deviateMixed RPS p 0 Scissors) 0 = p 1 Paper - p 1 Rock := by
   unfold expectedPayoff
   rw [sum_profile_eq]
-  simp [deviateMixed, pureToMixed, RPS]
+  simp only [RPS, Fin.isValue, deviateMixed, pureToMixed, Fin.prod_univ_two, Function.update_self,
+    ↓reduceIte, ne_eq, one_ne_zero, not_false_eq_true, Function.update_of_ne, ite_mul, one_mul,
+    zero_mul, sum_ite_irrel, sum_const_zero, sum_ite_eq', mem_univ]
   rw [sum_rps]
-  simp [rpsPayoff0]
+  simp only [Fin.isValue, rpsPayoff0, mul_neg, mul_one, mul_zero, add_zero]
   change -((p 1) Rock) + (p 1) Paper = (p 1) Paper - (p 1) Rock
   ring_nf
 
-set_option backward.isDefEq.respectTransparency false in
 private lemma eu1_dev_rock (p : MixedProfile RPS) :
     expectedPayoff RPS (deviateMixed RPS p 1 Rock) 1 = p 0 Scissors - p 0 Paper := by
   unfold expectedPayoff
   rw [sum_profile_eq]
-  simp [deviateMixed, pureToMixed, RPS]
+  simp only [RPS, Fin.isValue, deviateMixed, pureToMixed, Fin.prod_univ_two, ne_eq, zero_ne_one,
+    not_false_eq_true, Function.update_of_ne, ↓reduceIte, Function.update_self, one_ne_zero,
+    mul_ite, mul_one, mul_zero, mul_neg, ite_mul, zero_mul, sum_neg_distrib, sum_ite_eq', mem_univ]
   rw [sum_rps]
-  simp [rpsPayoff0]
+  simp only [Fin.isValue, rpsPayoff0, mul_zero, mul_one, zero_add, mul_neg, neg_add_rev, neg_neg]
   rw [sub_eq_add_neg]
   change (p 0).val Scissors + -((p 0).val Paper) =
     (p 0).val Scissors + -((p 0).val Paper)
   rfl
 
-set_option backward.isDefEq.respectTransparency false in
 private lemma eu1_dev_paper (p : MixedProfile RPS) :
     expectedPayoff RPS (deviateMixed RPS p 1 Paper) 1 = p 0 Rock - p 0 Scissors := by
   unfold expectedPayoff
   rw [sum_profile_eq]
-  simp [deviateMixed, pureToMixed, RPS]
+  simp only [RPS, Fin.isValue, deviateMixed, pureToMixed, Fin.prod_univ_two, ne_eq, zero_ne_one,
+    not_false_eq_true, Function.update_of_ne, ↓reduceIte, Function.update_self, one_ne_zero,
+    mul_ite, mul_one, mul_zero, mul_neg, ite_mul, zero_mul, sum_neg_distrib, sum_ite_eq', mem_univ]
   rw [sum_rps]
-  simp [rpsPayoff0]
+  simp only [Fin.isValue, rpsPayoff0, mul_neg, mul_one, mul_zero, add_zero, neg_add_rev, neg_neg]
   change -((p 0) Scissors) + (p 0) Rock = (p 0) Rock - (p 0) Scissors
   ring_nf
 
-set_option backward.isDefEq.respectTransparency false in
 private lemma eu1_dev_scissors (p : MixedProfile RPS) :
     expectedPayoff RPS (deviateMixed RPS p 1 Scissors) 1 = p 0 Paper - p 0 Rock := by
   unfold expectedPayoff
   rw [sum_profile_eq]
-  simp [deviateMixed, pureToMixed, RPS]
+  simp only [RPS, Fin.isValue, deviateMixed, pureToMixed, Fin.prod_univ_two, ne_eq, zero_ne_one,
+    not_false_eq_true, Function.update_of_ne, ↓reduceIte, Function.update_self, one_ne_zero,
+    mul_ite, mul_one, mul_zero, mul_neg, ite_mul, zero_mul, sum_neg_distrib, sum_ite_eq', mem_univ]
   rw [sum_rps]
-  simp [rpsPayoff0]
+  simp only [Fin.isValue, rpsPayoff0, mul_one, mul_neg, mul_zero, add_zero, neg_add_rev, neg_neg]
   rw [sub_eq_add_neg]
   change (p 0).val Paper + -((p 0).val Rock) =
     (p 0).val Paper + -((p 0).val Rock)
@@ -160,23 +176,24 @@ private lemma eu1_eq_neg_eu0 (p : MixedProfile RPS) :
 /-! ### Pure analysis -/
 
 theorem rps_no_pure_nash : ¬ ∃ σ : RPS.Profile, IsNashEquilibrium RPS σ := by
-  show ¬ ∃ (σ : Fin 2 → RPSMove),
+  change ¬ ∃ (σ : Fin 2 → RPSMove),
     ∀ (i : Fin 2) (s' : RPSMove), RPS.payoff (deviate σ i s') i ≤ RPS.payoff σ i
-  native_decide
+  decide +kernel
 
 theorem rps_zero_sum : ∀ σ : RPS.Profile,
     RPS.payoff σ 0 + RPS.payoff σ 1 = 0 := by
-  show ∀ (σ : Fin 2 → RPSMove), RPS.payoff σ 0 + RPS.payoff σ 1 = 0
-  native_decide
+  change ∀ (σ : Fin 2 → RPSMove), RPS.payoff σ 0 + RPS.payoff σ 1 = 0
+  decide +kernel
 
 /-! ### Mixed analysis -/
 
 /-- Uniform mixed strategy: each move with probability 1/3. -/
 def uniform : MixedStrategy RPS (i := (0 : Fin 2)) where
   val _ := 1 / 3
-  property := ⟨fun _ => by norm_num, by native_decide⟩
+  property := ⟨fun _ => by norm_num, by decide +kernel⟩
 
 -- Both players use the same uniform strategy (RPS is symmetric in strategy type)
+/-- Both players randomize uniformly over their moves. -/
 def uniformProfile : MixedProfile RPS := fun _ => uniform
 
 /-- The uniform profile is completely mixed: every pure move has positive
@@ -187,28 +204,28 @@ theorem rps_uniform_completely_mixed : IsCompletelyMixedProfile RPS uniformProfi
 
 /-- Expected payoff under uniform profile is 0 for player 0. -/
 theorem rps_eu_uniform_0 :
-    expectedPayoff RPS uniformProfile 0 = 0 := by native_decide
+    expectedPayoff RPS uniformProfile 0 = 0 := by decide +kernel
 
 /-- Expected payoff under uniform profile is 0 for player 1. -/
 theorem rps_eu_uniform_1 :
-    expectedPayoff RPS uniformProfile 1 = 0 := by native_decide
+    expectedPayoff RPS uniformProfile 1 = 0 := by decide +kernel
 
 /-- EU when player 0 deviates to any pure strategy is 0. -/
 theorem rps_dev0 (s₀ : RPSMove) :
     expectedPayoff RPS (deviateMixed RPS uniformProfile 0 s₀) 0 = 0 := by
-  fin_cases s₀ <;> native_decide
+  fin_cases s₀ <;> decide +kernel
 
 /-- EU when player 1 deviates to any pure strategy is 0. -/
 theorem rps_dev1 (s₁ : RPSMove) :
     expectedPayoff RPS (deviateMixed RPS uniformProfile 1 s₁) 1 = 0 := by
-  fin_cases s₁ <;> native_decide
+  fin_cases s₁ <;> decide +kernel
 
 /-- **Uniform (1/3, 1/3, 1/3) is a mixed Nash equilibrium of RPS.**
 
     Uses the general n-player definition `IsMixedNashEq`. -/
 theorem rps_mixed_nash : IsMixedNashEq RPS uniformProfile := by
   intro who s'
-  fin_cases who <;> fin_cases s' <;> native_decide
+  fin_cases who <;> fin_cases s' <;> decide +kernel
 
 /-- **Uniqueness**: uniform is the only mixed Nash equilibrium. -/
 theorem rps_mixed_nash_unique
@@ -237,11 +254,11 @@ theorem rps_mixed_nash_unique
   have hU_nonpos : expectedPayoff RPS p 0 ≤ 0 := by linarith [h1R, h1P, h1S]
   have hU : expectedPayoff RPS p 0 = 0 := le_antisymm hU_nonpos hU_nonneg
   have hp1_sum : p 1 Rock + p 1 Paper + p 1 Scissors = 1 := by
-    have h := stdSimplex.sum_eq_one (p 1)
+    have h := simplexWeights.sum_eq_one (p 1)
     rw [sum_rps] at h
     exact h
   have hp0_sum : p 0 Rock + p 0 Paper + p 0 Scissors = 1 := by
-    have h := stdSimplex.sum_eq_one (p 0)
+    have h := simplexWeights.sum_eq_one (p 0)
     rw [sum_rps] at h
     exact h
   have hp1R : p 1 Rock = 1 / 3 := by linarith [h0R, h0P, h0S, hU, hp1_sum]
@@ -251,7 +268,7 @@ theorem rps_mixed_nash_unique
   have hp0P : p 0 Paper = 1 / 3 := by linarith [h1R, h1P, h1S, hU, hp0_sum]
   have hp0S : p 0 Scissors = 1 / 3 := by linarith [h1R, h1P, h1S, hU, hp0_sum]
   funext i
-  apply stdSimplex.ext
+  apply Subtype.ext
   funext s
   fin_cases i
   · fin_cases s

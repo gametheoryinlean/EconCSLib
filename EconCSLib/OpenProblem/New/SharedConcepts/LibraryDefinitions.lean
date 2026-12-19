@@ -1,12 +1,14 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.MechanismDesign.Auction.VCG
-import EconCSLib.OpenProblem.SubmodularWelfareDemandOracle
-import EconCSLib.SocialChoice.FairDivision.Indivisible.Instance
-import Mathlib.MeasureTheory.Constructions.Pi
+public import EconCSLib.MechanismDesign.Auction.VCG
+public import EconCSLib.OpenProblem.SubmodularWelfareDemandOracle
+public import EconCSLib.SocialChoice.FairDivision.Indivisible.Instance
+public import Mathlib.MeasureTheory.Constructions.Pi
 
 /-!
 # Valuations, welfare, demand, and fairness
@@ -16,6 +18,8 @@ restricted demand, partial allocations, and approximate EFX. The definitions use
 EconCSLib's bundle and allocation types. Each theorem supplies its valuation
 assumptions, feasibility conditions, and approximation-factor range.
 -/
+
+@[expose] public section
 
 
 open scoped BigOperators
@@ -83,20 +87,20 @@ instance instMeasurableSpaceXOSBundleValuation
 
 /-- A disjoint bundle allocation exhausts the ground set. -/
 def IsCompleteBundleAllocation
-    {I G : Type*} [DecidableEq G] {M : Finset G}
+    {I G : Type*} {M : Finset G}
     (A : BundlePartitionAllocation I M) : Prop :=
   ∀ g ∈ M, ∃ i : I, g ∈ (A.1 i).1
 
 /-- Native social welfare, specialized to arbitrary private bundle values. -/
 noncomputable def bundleSocialWelfare
-    {I G : Type*} [Fintype I] [DecidableEq G] {M : Finset G}
+    {I G : Type*} [Fintype I] {M : Finset G}
     (v : I → BundleAllocation M → ℝ)
     (A : BundlePartitionAllocation I M) : ℝ :=
   MultipleParameterMechanism.socialWelfare (fun i allocation => v i (allocation.1 i)) A
 
 /-- Offline optimal welfare over all disjoint (possibly partial) allocations. -/
 noncomputable def bundleOPT
-    {I G : Type*} [Fintype I] [DecidableEq G] {M : Finset G}
+    {I G : Type*} [Fintype I] {M : Finset G}
     (v : I → BundleAllocation M → ℝ) : ℝ :=
   ⨆ A : BundlePartitionAllocation I M, bundleSocialWelfare v A
 
@@ -106,7 +110,7 @@ noncomputable def bundleOPT
 
 /-- Quasi-linear utility of a bundle for an arbitrary value function. -/
 def netBundleUtility
-    {G : Type*} [DecidableEq G] {M : Finset G}
+    {G : Type*} {M : Finset G}
     (v : BundleAllocation M → ℝ) (p : BundlePriceVector M)
     (S : BundleAllocation M) : ℝ :=
   v S - S.1.attach.sum (fun g => p ⟨g.1, S.2 g.2⟩)
@@ -114,7 +118,7 @@ def netBundleUtility
 /-- A bundle maximizes quasi-linear utility among the bundles contained in the currently
 available item set. -/
 def IsDemandBundle
-    {G : Type*} [DecidableEq G] {M : Finset G}
+    {G : Type*} {M : Finset G}
     (v : BundleAllocation M → ℝ) (p : BundlePriceVector M)
     (available : Finset G) (S : BundleAllocation M) : Prop :=
   S.1 ⊆ available ∧

@@ -1,10 +1,12 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.Foundation.Preference
-import Mathlib.Data.Set.Basic
+public import EconCSLib.Foundation.Preference
+public import Mathlib.Data.Set.Basic
 
 /-!
 # EconCSLib.SocialChoice.Basic
@@ -28,6 +30,8 @@ the same semantic object.
 * [MSZ] Maschler, Solan, Zamir, *Game Theory*, Chapter 21
 * Arrow, K.J. (1951). *Social Choice and Individual Values*.
 -/
+
+@[expose] public section
 
 namespace SocialChoice
 

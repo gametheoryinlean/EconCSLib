@@ -1,14 +1,16 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.GameTheory.ExtensiveGame.Structural.Basic
-import EconCSLib.GameTheory.ExtensiveGame.Structural.Reachability
-import EconCSLib.GameTheory.ExtensiveGame.Structural.History
-import EconCSLib.GameTheory.ExtensiveGame.Execution.CompletePlay
-import EconCSLib.GameTheory.ExtensiveGame.Observed.Controlled
-import EconCSLib.GameTheory.ExtensiveGame.Observed.Controlled.Infrastructure.WellFormed
+public import EconCSLib.GameTheory.ExtensiveGame.Structural.Basic
+public import EconCSLib.GameTheory.ExtensiveGame.Structural.Reachability
+public import EconCSLib.GameTheory.ExtensiveGame.Structural.History
+public import EconCSLib.GameTheory.ExtensiveGame.Execution.CompletePlay
+public import EconCSLib.GameTheory.ExtensiveGame.Observed.Controlled
+public import EconCSLib.GameTheory.ExtensiveGame.Observed.Controlled.Infrastructure.WellFormed
 
 /-!
 # Structural core facade

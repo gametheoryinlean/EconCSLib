@@ -1,10 +1,12 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.GameTheory.ExtensiveGame.Execution.StochasticExecution
-import EconCSLib.GameTheory.ExtensiveGame.Execution.Discrete.HistoryKernel
+public import EconCSLib.GameTheory.ExtensiveGame.Execution.StochasticExecution
+public import EconCSLib.GameTheory.ExtensiveGame.Execution.Discrete.HistoryKernel
 
 /-!
 # Executable finite-horizon EFG payoffs
@@ -28,6 +30,8 @@ explicit typeclass inputs and are not recovered by classical choice.
 * stopped state/event prefix expectations;
 * exact preservation of expectations when event histories forget actions.
 -/
+
+@[expose] public section
 
 namespace Arena.StochasticHistoryPolicy
 

@@ -1,13 +1,15 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.SocialChoice.FairDivision.Cardinal
-import EconCSLib.SocialChoice.FairDivision.Indivisible.Efficiency
-import EconCSLib.SocialChoice.FairDivision.Indivisible.SocialWelfare
-import EconCSLib.SocialChoice.FairDivision.Indivisible.Basic
-import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import EconCSLib.SocialChoice.FairDivision.Cardinal
+public import EconCSLib.SocialChoice.FairDivision.Indivisible.Efficiency
+public import EconCSLib.SocialChoice.FairDivision.Indivisible.SocialWelfare
+public import EconCSLib.SocialChoice.FairDivision.Indivisible.Basic
+public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 
 /-!
 # EconCSLib.SocialChoice.FairDivision.Indivisible.Instance
@@ -19,6 +21,8 @@ This file sits above the raw indivisible allocation layer. It keeps
 feasibility vocabulary, while exposing canonical bundled instance types for
 ordinal, cardinal, and additive indivisible-goods problems.
 -/
+
+@[expose] public section
 
 open BigOperators
 

@@ -1,11 +1,13 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.MarketDesign.Matching.GaleShapley
-import EconCSLib.MarketDesign.Matching.RuralHospitals
-import EconCSLib.MarketDesign.Matching.Optimal
+public import EconCSLib.MarketDesign.Matching.GaleShapley
+public import EconCSLib.MarketDesign.Matching.RuralHospitals
+public import EconCSLib.MarketDesign.Matching.Optimal
 
 /-!
 # EconCSLib.MarketDesign.Matching.Lattice
@@ -28,6 +30,8 @@ remainder of #231 item B and builds on this lemma.
 * Knuth (1976), *Mariages Stables*.
 * Roth & Sotomayor (1990), Ch. 2 §2.3.
 -/
+
+@[expose] public section
 
 open GS
 
@@ -63,17 +67,17 @@ theorem opposed_preferences
     exact hwj_ne (Option.some.inj this).symm
   -- Suppose `wj` does NOT strictly prefer `m'` to `j`; derive a blocking pair.
   by_contra hle
-  push_neg at hle  -- (w.prefs wj).idxOf j ≤ (w.prefs wj).idxOf m'
+  push Not at hle  -- (w.prefs wj).idxOf j ≤ (w.prefs wj).idxOf m'
   -- `wj` then strictly prefers `j` to `m'` (strictness from `j ≠ m'`).
   have hlt : (w.prefs wj).idxOf j < (w.prefs wj).idxOf m' := by
     refine lt_of_le_of_ne hle (fun e => hj_ne ?_)
     exact (List.idxOf_inj (pref_list_mem _ (w.valid wj).1 (w.valid wj).2 j)).mp e
   -- `(wj, j)` blocks `μ`.
   exact hμ wj j
-    ⟨by rw [hμ_w]; exact ⟨by show (w.prefs wj).idxOf j ≤ (w.prefs wj).idxOf m'; omega,
-                          by show ¬ (w.prefs wj).idxOf m' ≤ (w.prefs wj).idxOf j; omega⟩,
-     by rw [hμ_j]; exact ⟨by show (m.prefs j).idxOf wj ≤ (m.prefs j).idxOf wj'; omega,
-                          by show ¬ (m.prefs j).idxOf wj' ≤ (m.prefs j).idxOf wj; omega⟩⟩
+    ⟨by rw [hμ_w]; exact ⟨by change (w.prefs wj).idxOf j ≤ (w.prefs wj).idxOf m'; omega,
+                          by change ¬ (w.prefs wj).idxOf m' ≤ (w.prefs wj).idxOf j; omega⟩,
+     by rw [hμ_j]; exact ⟨by change (m.prefs j).idxOf wj ≤ (m.prefs j).idxOf wj'; omega,
+                          by change ¬ (m.prefs j).idxOf wj' ≤ (m.prefs j).idxOf wj; omega⟩⟩
 
 /-! ### Partner extraction (stable ⇒ perfect) -/
 
@@ -90,11 +94,11 @@ noncomputable def mPartner (μ : Matching (Fin n) (Fin n))
     (hμ : Matching.IsStable (MatchingMarket.ofEquivData w m) μ) (i : Fin n) : Fin n :=
   (μ.matchM i).get ((stable_matching_perfect w m μ hμ).1 i)
 
-@[simp] lemma matchW_wPartner (μ : Matching (Fin n) (Fin n))
+lemma matchW_wPartner (μ : Matching (Fin n) (Fin n))
     (hμ : Matching.IsStable (MatchingMarket.ofEquivData w m) μ) (j : Fin n) :
     μ.matchW j = some (wPartner μ hμ j) := (Option.some_get _).symm
 
-@[simp] lemma matchM_mPartner (μ : Matching (Fin n) (Fin n))
+lemma matchM_mPartner (μ : Matching (Fin n) (Fin n))
     (hμ : Matching.IsStable (MatchingMarket.ofEquivData w m) μ) (i : Fin n) :
     μ.matchM i = some (mPartner μ hμ i) := (Option.some_get _).symm
 
@@ -153,7 +157,7 @@ lemma joinWoman_worse_left {j i : Fin n}
     have hle : (m.prefs j).idxOf (wPartner μ hμ j) ≤ (m.prefs j).idxOf (wPartner ν hν j) := by
       by_contra hgt
       unfold joinWoman at hbranch
-      rw [if_neg hgt] at hbranch
+      rw [ite_eq_right hgt] at hbranch
       exact heq (hbranch.trans hμw)
     rw [hμw] at hle
     have hlt : (m.prefs j).idxOf i < (m.prefs j).idxOf (wPartner ν hν j) := by
@@ -174,9 +178,9 @@ lemma joinWoman_worse_right {j i : Fin n}
   · have hbranch : joinWoman μ ν hμ hν j = wPartner ν hν j := by rw [hji, hνw]
     have hlt0 : (m.prefs j).idxOf (wPartner ν hν j) < (m.prefs j).idxOf (wPartner μ hμ j) := by
       by_contra hge
-      push_neg at hge
+      push Not at hge
       unfold joinWoman at hbranch
-      rw [if_pos hge] at hbranch
+      rw [ite_eq_left hge] at hbranch
       exact heq (hbranch.trans hνw)
     rw [hνw] at hlt0
     have hlt : (m.prefs j).idxOf i < (m.prefs j).idxOf (wPartner μ hμ j) := hlt0
@@ -262,7 +266,7 @@ lemma joinWoman_le_left (j : Fin n) :
     (m.prefs j).idxOf (joinWoman μ ν hμ hν j) ≤ (m.prefs j).idxOf (wPartner μ hμ j) := by
   unfold joinWoman; split_ifs with h
   · exact le_refl _
-  · push_neg at h; omega
+  · push Not at h; omega
 
 lemma joinWoman_le_right (j : Fin n) :
     (m.prefs j).idxOf (joinWoman μ ν hμ hν j) ≤ (m.prefs j).idxOf (wPartner ν hν j) := by
@@ -317,15 +321,15 @@ theorem opposed_preferences_women
     rw [hcandidate_i] at this
     exact hmi_ne (Option.some.inj this).symm
   by_contra hle
-  push_neg at hle
+  push Not at hle
   have hlt : (m.prefs mi).idxOf i < (m.prefs mi).idxOf j' := by
     refine lt_of_le_of_ne hle (fun e => hi_ne ?_)
     exact (List.idxOf_inj (pref_list_mem _ (m.valid mi).1 (m.valid mi).2 i)).mp e
   exact hcandidate i mi
-    ⟨by rw [hcandidate_i]; exact ⟨by show (w.prefs i).idxOf mi ≤ (w.prefs i).idxOf mi'; omega,
-                          by show ¬ (w.prefs i).idxOf mi' ≤ (w.prefs i).idxOf mi; omega⟩,
-     by rw [hcandidate_m]; exact ⟨by show (m.prefs mi).idxOf i ≤ (m.prefs mi).idxOf j'; omega,
-                          by show ¬ (m.prefs mi).idxOf j' ≤ (m.prefs mi).idxOf i; omega⟩⟩
+    ⟨by rw [hcandidate_i]; exact ⟨by change (w.prefs i).idxOf mi ≤ (w.prefs i).idxOf mi'; omega,
+                          by change ¬ (w.prefs i).idxOf mi' ≤ (w.prefs i).idxOf mi; omega⟩,
+     by rw [hcandidate_m]; exact ⟨by change (m.prefs mi).idxOf i ≤ (m.prefs mi).idxOf j'; omega,
+                          by change ¬ (m.prefs mi).idxOf j' ≤ (m.prefs mi).idxOf i; omega⟩⟩
 
 /-- Woman `i`'s more-preferred man across `μ` and `ν`. -/
 noncomputable def meetMan (i : Fin n) : Fin n :=
@@ -355,7 +359,7 @@ lemma meetMan_worse_left {i j : Fin n}
     have hle : (w.prefs i).idxOf (mPartner μ hμ i) ≤ (w.prefs i).idxOf (mPartner ν hν i) := by
       by_contra hgt
       unfold meetMan at hbranch
-      rw [if_neg hgt] at hbranch
+      rw [ite_eq_right hgt] at hbranch
       exact heq (hbranch.trans hμm)
     rw [hμm] at hle
     have hlt : (w.prefs i).idxOf j < (w.prefs i).idxOf (mPartner ν hν i) := by
@@ -375,9 +379,9 @@ lemma meetMan_worse_right {i j : Fin n}
   · have hbranch : meetMan μ ν hμ hν i = mPartner ν hν i := by rw [hij, hνm]
     have hlt0 : (w.prefs i).idxOf (mPartner ν hν i) < (w.prefs i).idxOf (mPartner μ hμ i) := by
       by_contra hge
-      push_neg at hge
+      push Not at hge
       unfold meetMan at hbranch
-      rw [if_pos hge] at hbranch
+      rw [ite_eq_left hge] at hbranch
       exact heq (hbranch.trans hνm)
     rw [hνm] at hlt0
     have hlt : (w.prefs i).idxOf j < (w.prefs i).idxOf (mPartner μ hμ i) := hlt0
@@ -431,7 +435,7 @@ lemma meetMan_le_left (i : Fin n) :
     (w.prefs i).idxOf (meetMan μ ν hμ hν i) ≤ (w.prefs i).idxOf (mPartner μ hμ i) := by
   unfold meetMan; split_ifs with h
   · exact le_refl _
-  · push_neg at h; omega
+  · push Not at h; omega
 
 lemma meetMan_le_right (i : Fin n) :
     (w.prefs i).idxOf (meetMan μ ν hμ hν i) ≤ (w.prefs i).idxOf (mPartner ν hν i) := by
@@ -541,14 +545,14 @@ noncomputable instance : Lattice (StableMatching w m) :=
     le_sup_left := fun μ ν j => joinWoman_le_left μ.1 ν.1 μ.2 ν.2 j
     le_sup_right := fun μ ν j => joinWoman_le_right μ.1 ν.1 μ.2 ν.2 j
     sup_le := fun μ ν bound h1 h2 j => by
-      show (m.prefs j).idxOf (bound.partner j) ≤ (m.prefs j).idxOf (joinWoman μ.1 ν.1 μ.2 ν.2 j)
+      change (m.prefs j).idxOf (bound.partner j) ≤ (m.prefs j).idxOf (joinWoman μ.1 ν.1 μ.2 ν.2 j)
       rcases joinWoman_eq_or μ.1 ν.1 μ.2 ν.2 j with he | he
       · rw [he]; exact h1 j
       · rw [he]; exact h2 j
     inf_le_left := fun μ ν j => stableMeet_ge_left μ.1 ν.1 μ.2 ν.2 j
     inf_le_right := fun μ ν j => stableMeet_ge_right μ.1 ν.1 μ.2 ν.2 j
     le_inf := fun bound μ ν h1 h2 j => by
-      show (m.prefs j).idxOf ((meetEquiv μ.1 ν.1 μ.2 ν.2).symm j)
+      change (m.prefs j).idxOf ((meetEquiv μ.1 ν.1 μ.2 ν.2).symm j)
         ≤ (m.prefs j).idxOf (bound.partner j)
       rcases meetEquiv_symm_eq_or μ.1 ν.1 μ.2 ν.2 j with he | he
       · rw [he]; exact h1 j

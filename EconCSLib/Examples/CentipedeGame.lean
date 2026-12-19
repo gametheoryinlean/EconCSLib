@@ -1,12 +1,14 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.GameTheory.ExtensiveGame.Basic
-import EconCSLib.GameTheory.ExtensiveGame.FiniteArenaExtraction
-import EconCSLib.GameTheory.ExtensiveGame.GameTreeNE
-import Mathlib.Data.Rat.Cast.Defs
+public import EconCSLib.GameTheory.ExtensiveGame.Basic
+public import EconCSLib.GameTheory.ExtensiveGame.FiniteArenaExtraction
+public import EconCSLib.GameTheory.ExtensiveGame.GameTreeNE
+public import Mathlib.Data.Rat.Cast.Defs
 
 /-!
 # EconCSLib.Examples.CentipedeGame
@@ -23,6 +25,9 @@ Adapted from `GameTheory/Examples/TheCentipedeGame.lean` in
 [math-xmum/gametheory](https://github.com/math-xmum/gametheory).
 -/
 
+@[expose] public section
+
+/-- Stop or continue at a decision node. -/
 inductive CPAct | S | C
   deriving DecidableEq, Repr, Inhabited
 
@@ -30,14 +35,21 @@ open CPAct
 
 /-- State of a centipede game. -/
 structure CPState where
+  /-- Current round of play. -/
   round : ℕ
+  /-- Last round in which a player may move. -/
   maxRound : ℕ
+  /-- Current amount held by player I. -/
   moneyI : ℤ
+  /-- Current amount held by player II. -/
   moneyII : ℤ
+  /-- Whether player I moves next. -/
   turnIsI : Bool   -- true = Player I's turn
+  /-- Whether a player has stopped the game. -/
   ended : Bool
   deriving DecidableEq, Repr
 
+/-- Check for a stop decision or exhaustion of the round limit. -/
 def CPState.isOver (s : CPState) : Bool := s.ended || (s.round > s.maxRound)
 
 /-- Apply an action (Stop or Continue). Terminal states map to themselves. -/
@@ -71,7 +83,9 @@ def centipede (n : ℕ) : ExtensiveGame (Fin 2) ℤ where
 
 /-! ### Verification for n = 3 -/
 
+/-- The three-round centipede game. -/
 def cp3 := centipede 3
+/-- Initial state of the three-round game. -/
 def s₀ := cp3.init
 
 -- Initial state
@@ -81,14 +95,18 @@ example : s₀.turnIsI = true := rfl
 example : s₀.isOver = false := rfl
 
 -- Player I stops immediately: payoff (1, 0)
+/-- State after player I stops immediately. -/
 def s₀S := s₀.step S
 example : s₀S.ended = true := rfl
 example : cp3.payoff s₀S 0 = 1 := rfl
 example : cp3.payoff s₀S 1 = 0 := rfl
 
 -- Play: I continues, II continues, I continues
+/-- State after player I continues once. -/
 def s₁ := s₀.step C    -- I continues
+/-- State after both players continue. -/
 def s₂ := s₁.step C    -- II continues
+/-- State reached by three consecutive continuations. -/
 def s₃ := s₂.step C    -- I continues
 
 example : s₁.round = 2 := rfl
@@ -145,12 +163,14 @@ instance : IsEmpty (PrefixAction continue1) :=
 
 open PrefixAction
 
+/-- Extend the action prefix by the selected move. -/
 def next : (s : PrefixState) → PrefixAction s → PrefixState
   | root, stopRoot => stop0
   | root, continueRoot => afterContinue
   | afterContinue, stopP1 => stop1
   | afterContinue, continueP1 => continue1
 
+/-- The player to act at a prefix, if any. -/
 def mover : PrefixState → Option (Fin 2)
   | root => some 0
   | afterContinue => some 1
@@ -158,6 +178,7 @@ def mover : PrefixState → Option (Fin 2)
   | stop1 => none
   | continue1 => none
 
+/-- Read each player's payoff from the prefix. -/
 def payoff : PrefixState → Fin 2 → ℤ
   | stop0, i => if i = 0 then 1 else 0
   | stop1, i => if i = 0 then 0 else 3
@@ -202,7 +223,6 @@ theorem centipedePrefix_has_nash_at :
   obtain ⟨σ, hspe⟩ := centipedePrefix_has_spe_on
   exact ⟨σ, hspe.toNashAt⟩
 
-set_option backward.isDefEq.respectTransparency false in
 /-- The finite no-chance Arena prefix extracts to the corresponding
     perfect-information `GameTree`. -/
 theorem centipedePrefixArena_extracts_tree :
@@ -216,7 +236,9 @@ theorem centipedePrefixArena_extracts_tree :
     (tail := List.cons PrefixState.PrefixAction.continueRoot List.nil)
   · rfl
   · intro a
-    cases a <;> simp
+    cases a
+    · exact List.Mem.head _
+    · exact List.Mem.tail _ (.head _)
   · apply ExtensiveGame.ExtractsGameTree.leaf
     change IsEmpty (PrefixState.PrefixAction PrefixState.stop0)
     infer_instance
@@ -226,7 +248,9 @@ theorem centipedePrefixArena_extracts_tree :
         (tail := List.cons PrefixState.PrefixAction.continueP1 List.nil)
       · rfl
       · intro a
-        cases a <;> simp
+        cases a
+        · exact List.Mem.head _
+        · exact List.Mem.tail _ (.head _)
       · apply ExtensiveGame.ExtractsGameTree.leaf
         change IsEmpty (PrefixState.PrefixAction PrefixState.stop1)
         infer_instance

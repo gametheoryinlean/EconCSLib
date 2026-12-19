@@ -1,15 +1,19 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.OpenProblem.New.BayesianSecurityGames.Problem
+public import EconCSLib.OpenProblem.New.BayesianSecurityGames.Problem
 
 /-!
 # BayesianSecurityGames: supporting material
 
 Auxiliary definitions and lemmas for the problem statement.
 -/
+
+@[expose] public section
 
 section
 
@@ -87,16 +91,24 @@ open WordRAM.FiniteData
 
 /-- An explicit rational instance; dimensions are input, not program parameters. -/
 structure RationalSecurityGame where
+  /-- Number of targets to defend. -/
   targetCount : ℕ
+  /-- Number of possible attacker types. -/
   attackerTypeCount : ℕ
   targetCount_pos : 0 < targetCount
   attackerTypeCount_pos : 0 < attackerTypeCount
+  /-- Available defense resources. -/
   resources : ℕ
   resources_le_targets : resources ≤ targetCount
+  /-- Probability distribution over attacker types. -/
   typePrior : Lottery ℚ (Fin attackerTypeCount)
+  /-- Defender payoff when an uncovered target is attacked. -/
   defenderUncovered : Fin targetCount → ℚ
+  /-- Defender payoff when a covered target is attacked. -/
   defenderCovered : Fin targetCount → ℚ
+  /-- Attacker payoff by type and uncovered target. -/
   attackerUncovered : Fin attackerTypeCount → Fin targetCount → ℚ
+  /-- Attacker payoff by type and covered target. -/
   attackerCovered : Fin attackerTypeCount → Fin targetCount → ℚ
   defender_prefers_coverage : ∀ t, defenderUncovered t ≤ defenderCovered t
   attacker_prefers_uncovered : ∀ θ t, attackerCovered θ t ≤ attackerUncovered θ t
@@ -141,7 +153,9 @@ def RationalSecurityGame.code (I : RationalSecurityGame) : Code :=
 
 /-- Raw rational sparse output; correctness checks normalization and equilibrium. -/
 structure RationalSparseProfile (targetCount attackerTypeCount : ℕ) where
+  /-- Coverage sets and their probabilities in the defender's mixed strategy. -/
   defenderSupport : List (Finset (Fin targetCount) × ℚ)
+  /-- Probability of attacking each target conditional on type. -/
   attackerProbability : Fin attackerTypeCount → Fin targetCount → ℚ
 
 /-- Exact interpretation of rational sparse data in the real semantics. -/
@@ -188,6 +202,7 @@ namespace EconCSLib.OpenProblem.New.EconCSBench.BayesianSecurityGames
 /-- A fixed execution specification. Real-data access and charged operations require
 independent justification; this is not a machine certificate. -/
 structure RealExecutionSemantics where
+  /-- Execute the encoded security-game computation on the specified word RAM. -/
   execute : WordRAM.Model → WordRAM.Program →
     (I : RealSecurityGame) → Option (I.Output × ℕ)
 
@@ -235,6 +250,7 @@ open WordRAM.FiniteData
 abbrev PackedRealEquilibrium :=
   Σ m : ℕ, Σ k : ℕ, SparseEquilibriumProfile m k
 
+/-- The packed output has the required dimensions and solves the given real game. -/
 def IsPackedRealSecurityGameSolution (I : RealSecurityGame)
     (s : PackedRealEquilibrium) : Prop :=
   ∃ profile : I.Output,

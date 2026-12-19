@@ -1,9 +1,11 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.GameTheory.ExtensiveGame.BackwardInduction
+public import EconCSLib.GameTheory.ExtensiveGame.BackwardInduction
 
 /-!
 # EconCSLib.GameTheory.ExtensiveGame.GameTreeSPE
@@ -31,9 +33,10 @@ which is the uniform form produced by backward induction.
 
 ## Minimal assumptions
 
-The structural notions use only `[TotalPreorder U]`.  The executable
-backward-induction selector additionally uses `[DecidableLE U]`; no classical
-choice is used. See `ExtensiveGame/BackwardInduction.lean`.
+The structural notions use only `[TotalPreorder U]`.
+The backward-induction selector in `ExtensiveGame/BackwardInduction.lean` uses
+`[DecidableLE U]` to compute each choice. The existence proof supplies
+classical decidability when the caller has no such instance.
 
 ## Main definitions
 
@@ -69,6 +72,8 @@ the two.
 * Kuhn, H. W. (1953), "Extensive Games and the Problem of Information," in
   *Contributions to the Theory of Games, Vol. II*.
 -/
+
+@[expose] public section
 
 namespace GameTree
 
@@ -263,7 +268,8 @@ theorem optStrategy_isSubgamePerfect [DecidableLE U] :
     chance.
 
     The backward-induction strategy `optStrategy` is such an SPE. -/
-theorem Kuhn_exists_SPE [DecidableLE U] : ∃ σ : Strategy N U, IsSubgamePerfect σ :=
-  ⟨optStrategy, optStrategy_isSubgamePerfect⟩
+theorem Kuhn_exists_SPE : ∃ σ : Strategy N U, IsSubgamePerfect σ := by
+  classical
+  exact ⟨optStrategy, optStrategy_isSubgamePerfect⟩
 
 end GameTree

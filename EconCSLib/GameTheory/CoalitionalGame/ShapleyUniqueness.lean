@@ -1,9 +1,12 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.GameTheory.CoalitionalGame.ShapleyValue
+import Mathlib.Data.Finset.Max
+public import EconCSLib.GameTheory.CoalitionalGame.ShapleyValue
 
 /-!
 # EconCSLib.GameTheory.CoalitionalGame.ShapleyUniqueness
@@ -28,6 +31,8 @@ size then gives uniqueness by additivity, without assuming homogeneity.
 
 * [MSZ] Chapter 18
 -/
+
+@[expose] public section
 
 open Finset
 
@@ -129,15 +134,17 @@ theorem shapleyValue_satisfiesAdditivity : SatisfiesAdditivity (N := N) shapleyV
   intro S _
   ring
 
+omit [Fintype N] in
 /-- Induction on games by successively removing unanimity games with real prizes.
 The step only needs closure under adding one such game. This is the induction
 form of the carrier game decomposition. [MSZ 18.20] -/
-theorem unanimityGame_induction {P : CoalitionalGame N ℝ → Prop}
+theorem unanimityGame_induction [Finite N] {P : CoalitionalGame N ℝ → Prop}
     (zero : ∀ G, (∀ S, G.v S = 0) → P G)
     (step : ∀ G, P G → ∀ (T : Finset N) (hT : T.Nonempty) (c : ℝ),
       P ⟨fun S => G.v S + (unanimityGame T hT c).v S, by
         rw [G.empty_zero, (unanimityGame T hT c).empty_zero, add_zero]⟩)
     (G : CoalitionalGame N ℝ) : P G := by
+  let := Fintype.ofFinite N
   -- R records unprocessed coalitions. The residual vanishes on all subsets
   -- of every processed coalition, even if some other zero worths change.
   suffices aux : ∀ R : Finset (Finset N), ∅ ∉ R →

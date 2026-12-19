@@ -1,19 +1,23 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.Foundation.Utility.Lottery
-import EconCSLib.OpenProblem.Util.Answer
-import Mathlib.Data.Finset.Lattice.Fold
-import Mathlib.Data.Fintype.Pi
-import Mathlib.Data.Nat.Log
-import Mathlib.MeasureTheory.Constructions.Pi
-import Mathlib.MeasureTheory.Integral.Bochner.Set
+public import EconCSLib.Foundation.Utility.Lottery
+public import EconCSLib.OpenProblem.Util.Answer
+public import Mathlib.Data.Finset.Lattice.Fold
+public import Mathlib.Data.Fintype.Pi
+public import Mathlib.Data.Nat.Log
+public import Mathlib.MeasureTheory.Constructions.Pi
+public import Mathlib.MeasureTheory.Integral.Bochner.Set
 
 /-!
 # 18. Tarski fixed-point query complexity
 -/
+
+@[expose] public section
 
 
 
@@ -69,7 +73,9 @@ def TarskiQueryTree.IsCorrect {N d : ℕ} (tree : TarskiQueryTree N d) : Prop :=
 /-- A lottery over `seeds + 1` trees, fixed before the oracle. Real probabilities need not
 be dyadic in this query-counting model. -/
 structure RandomizedTarskiQueryAlgorithm (N d seeds : ℕ) where
+  /-- Probability distribution selecting a deterministic query program. -/
   seedDist : Lottery ℝ (Fin (seeds + 1))
+  /-- Query program selected by each seed. -/
   program : Fin (seeds + 1) → TarskiQueryTree N d
 
 /-- Success probability for one fixed oracle. Testing the output here is a semantic

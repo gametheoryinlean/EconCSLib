@@ -1,9 +1,11 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import Mathlib.Data.List.Basic
+public import Mathlib.Data.List.Basic
 
 /-!
 # EconCSLib.Algorithm.Online
@@ -73,6 +75,8 @@ those splitting lemmas clean.
 * [Borodin, El-Yaniv, *Online Computation and Competitive Analysis*]
 -/
 
+@[expose] public section
+
 namespace Online
 
 /-- A deterministic online algorithm as a state machine.
@@ -123,7 +127,7 @@ theorem run_cons (alg : OnlineAlgorithm α σ β)
       | (s', none)   => alg.run s' rs := rfl
 
 /-- If the step on `r` halts with output `o`, the run halts there. -/
-@[simp] theorem run_cons_some (alg : OnlineAlgorithm α σ β)
+theorem run_cons_some (alg : OnlineAlgorithm α σ β)
     (s s' : σ) (o : β) (r : α) (rs : List α)
     (h : alg.step s (some r) = (s', some o)) :
     alg.run s (r :: rs) = (s', some o) := by
@@ -171,7 +175,7 @@ theorem runAll_cons (alg : OnlineAlgorithm α σ β)
       | (s', none)   => alg.runAll s' rs := rfl
 
 /-- If the step on `r` emits `o`, `runAll` records it and recurses. -/
-@[simp] theorem runAll_cons_some (alg : OnlineAlgorithm α σ β)
+theorem runAll_cons_some (alg : OnlineAlgorithm α σ β)
     (s s' : σ) (o : β) (r : α) (rs : List α)
     (h : alg.step s (some r) = (s', some o)) :
     alg.runAll s (r :: rs) = o :: alg.runAll s' rs := by

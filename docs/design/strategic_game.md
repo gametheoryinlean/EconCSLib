@@ -36,7 +36,7 @@ they do not replace:
    solution concepts are predicates on it, not a standalone profile API (§1).
 4. **Field polymorphism for the mixed layer.** Mixed strategies live under
    `[Field U] [LinearOrder U] [IsStrictOrderedRing U]`, so one body of
-   definitions serves `ℚ` (executable, `native_decide`) and `ℝ`
+   definitions serves `ℚ` (executable, `decide +kernel`) and `ℝ`
    (existence / minimax). See File 2 §4 and File 3 §5.
 
 ## Module map
@@ -52,7 +52,7 @@ GameTheory/StrategicGame/
   CorrelatedEq.lean       -- degenerate correlated equilibrium               (§2)
   Checker.lean            -- isNashEq + isNashEq_iff                         (File 2 §3)
   MixedStrategy.lean      -- MixedStrategy/Profile, expectedPayoff, mixed NE (File 2 §4)
-  Nash.lean               -- nash_map, Brouwer existence                     (File 3 §5)
+  Nash.lean               -- nashMap, Brouwer existence                     (File 3 §5)
   ESS.lean                -- evolutionarily / neutrally stable strategies    (File 3 §6)
   ZeroSum/                -- zero-sum, matrix games, minimax, learning       (File 3 §6)
 ```

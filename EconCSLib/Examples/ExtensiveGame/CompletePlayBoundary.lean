@@ -1,9 +1,11 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.GameTheory.ExtensiveGame.Execution.CompletePlay
+public import EconCSLib.GameTheory.ExtensiveGame.Execution.CompletePlay
 
 /-!
 # Concrete complete-play boundary regressions
@@ -12,10 +14,13 @@ One finite Arena reaches a terminal history in one step and then stutters
 forever. A second cyclic Arena has a genuinely infinite complete play.
 -/
 
+@[expose] public section
+
 namespace EconCSLib.Examples.ExtensiveGame.CompletePlayBoundary
 
 namespace Finite
 
+/-- Root and terminal nodes of the one-step arena. -/
 inductive State
   | root
   | terminal

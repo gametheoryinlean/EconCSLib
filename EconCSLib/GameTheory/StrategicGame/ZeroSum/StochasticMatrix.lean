@@ -1,10 +1,12 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.GameTheory.StrategicGame.ZeroSum.MatrixGameNash
-import Mathlib.Algebra.BigOperators.Field
+public import EconCSLib.GameTheory.StrategicGame.ZeroSum.MatrixGameNash
+public import Mathlib.Algebra.BigOperators.Field
 
 /-!
 # EconCSLib.GameTheory.StrategicGame.ZeroSum.StochasticMatrix
@@ -26,9 +28,9 @@ of `A` (i.e. `x* A = x*`).
 * `docs/knowledge/nodes/zero_sum/stochastic_matrix_invariant_distribution.md`
 -/
 
-open Finset BigOperators
+@[expose] public section
 
-set_option linter.unusedSectionVars false
+open Finset BigOperators
 
 namespace EconCSLib.StrategicGame
 
@@ -44,6 +46,7 @@ namespace IsStochasticMatrix
 
 variable {A : I → I → ℝ}
 
+omit [Nonempty I] [DecidableEq I] in
 /-- The total mass after one application of a stochastic matrix to a
 probability vector equals the initial mass: `∑_j (xA)_j = ∑_i x_i`. -/
 theorem total_mass_preserved (hA : IsStochasticMatrix A) (x : I → ℝ) :
@@ -55,7 +58,7 @@ theorem total_mass_preserved (hA : IsStochasticMatrix A) (x : I → ℝ) :
 end IsStochasticMatrix
 
 /-- Uniform mixed strategy on a finite nonempty index type. -/
-noncomputable def uniformDist : stdSimplex ℝ I :=
+noncomputable def uniformDist : simplexWeights ℝ I :=
   ⟨fun _ => (1 : ℝ) / (Fintype.card I : ℝ),
     fun _ => by
       have : (0 : ℝ) ≤ (Fintype.card I : ℝ) := by exact_mod_cast Nat.zero_le _
@@ -66,6 +69,7 @@ noncomputable def uniformDist : stdSimplex ℝ I :=
       rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
       field_simp⟩
 
+omit [DecidableEq I] in
 @[simp] theorem uniformDist_val (i : I) :
     (uniformDist (I := I)).val i = (1 : ℝ) / (Fintype.card I : ℝ) := rfl
 
@@ -78,26 +82,28 @@ matrix `A`. The corresponding matrix game has value `0`. -/
 private def disp (A : I → I → ℝ) : I → I → ℝ :=
   fun i j => A i j - (if i = j then 1 else 0)
 
+omit [Nonempty I] in
 /-- Column-side payoff under `disp A`: `Ej x j = (xA)_j − x_j`. -/
-private theorem disp_Ej (A : I → I → ℝ) (x : stdSimplex ℝ I) (j : I) :
+private theorem disp_Ej (A : I → I → ℝ) (x : simplexWeights ℝ I) (j : I) :
     (⟨disp A⟩ : MatrixGame I I ℝ).Ej x j
       = (∑ i, x.val i * A i j) - x.val j := by
-  show wsum x (fun i => disp A i j) = (∑ i, x.val i * A i j) - x.val j
-  show (∑ i, x.val i * (A i j - if i = j then 1 else 0))
+  change wsum x (fun i => disp A i j) = (∑ i, x.val i * A i j) - x.val j
+  change (∑ i, x.val i * (A i j - if i = j then 1 else 0))
       = (∑ i, x.val i * A i j) - x.val j
   rw [show (∑ i, x.val i * (A i j - if i = j then 1 else 0))
         = (∑ i, x.val i * A i j) - (∑ i, x.val i * (if i = j then 1 else 0)) from by
     rw [← Finset.sum_sub_distrib]; refine Finset.sum_congr rfl (fun i _ => ?_); ring]
   congr 1
   show ∑ i, x.val i * (if i = j then (1 : ℝ) else 0) = x.val j
-  simp [Fintype.sum_ite_eq', mul_ite]
+  simp [mul_ite]
 
+omit [Nonempty I] in
 /-- Row-side payoff under `disp A`: `Ei i y = (Ay)_i − y_i`. -/
-private theorem disp_Ei (A : I → I → ℝ) (y : stdSimplex ℝ I) (i : I) :
+private theorem disp_Ei (A : I → I → ℝ) (y : simplexWeights ℝ I) (i : I) :
     (⟨disp A⟩ : MatrixGame I I ℝ).Ei i y
       = (∑ j, A i j * y.val j) - y.val i := by
-  show wsum y (fun j => disp A i j) = (∑ j, A i j * y.val j) - y.val i
-  show (∑ j, y.val j * (A i j - if i = j then 1 else 0))
+  change wsum y (fun j => disp A i j) = (∑ j, A i j * y.val j) - y.val i
+  change (∑ j, y.val j * (A i j - if i = j then 1 else 0))
       = (∑ j, A i j * y.val j) - y.val i
   rw [show (∑ j, y.val j * (A i j - if i = j then 1 else 0))
         = (∑ j, y.val j * A i j) - (∑ j, y.val j * (if i = j then 1 else 0)) from by
@@ -106,12 +112,12 @@ private theorem disp_Ei (A : I → I → ℝ) (y : stdSimplex ℝ I) (i : I) :
     Finset.sum_congr rfl (fun j _ => mul_comm _ _)]
   congr 1
   show ∑ j, y.val j * (if i = j then (1 : ℝ) else 0) = y.val i
-  simp [Fintype.sum_ite_eq, mul_ite]
+  simp [mul_ite]
 
 /-- Under the uniform distribution, the column-side payoff under `disp A`
 is zero (when `A` is stochastic). -/
 private theorem disp_Ei_uniform (A : I → I → ℝ) (hA : IsStochasticMatrix A) (i : I) :
-    (⟨disp A⟩ : MatrixGame I I ℝ).Ei i (uniformDist : stdSimplex ℝ I) = 0 := by
+    (⟨disp A⟩ : MatrixGame I I ℝ).Ei i (uniformDist : simplexWeights ℝ I) = 0 := by
   rw [disp_Ei A uniformDist i]
   simp only [uniformDist_val]
   -- ∑ j, A i j * (1/n) - 1/n = (1/n)·(∑ A i j) - 1/n = 1/n - 1/n = 0.
@@ -125,7 +131,7 @@ private theorem disp_Ei_uniform (A : I → I → ℝ) (hA : IsStochasticMatrix A
 /-- For any column-player strategy `y`, picking the index where `y` is
 minimal gives a non-negative row payoff under `disp A`. -/
 private theorem disp_Ei_argmin_nonneg (A : I → I → ℝ) (hA : IsStochasticMatrix A)
-    (y : stdSimplex ℝ I) :
+    (y : simplexWeights ℝ I) :
     ∃ i, 0 ≤ (⟨disp A⟩ : MatrixGame I I ℝ).Ei i y := by
   -- Pick i₀ = argmin_j y.val j.
   obtain ⟨i₀, _, hi_min⟩ := Finset.exists_min_image Finset.univ y.val Finset.univ_nonempty
@@ -147,34 +153,34 @@ private theorem disp_Ei_argmin_nonneg (A : I → I → ℝ) (hA : IsStochasticMa
 /-- The `disp A` matrix game's value is at most `0`. -/
 private theorem disp_value_le_zero (A : I → I → ℝ) (hA : IsStochasticMatrix A) :
     (⟨disp A⟩ : MatrixGame I I ℝ).value ≤ 0 := by
-  -- value = minimax ≤ guarantee_II uniform = 0.
+  -- value = minimax ≤ guaranteeII uniform = 0.
   set game : MatrixGame I I ℝ := ⟨disp A⟩
   rw [game.value_eq_minimax]
-  have hguarII : game.guarantee_II uniformDist = 0 := by
-    show Finset.sup' Finset.univ Finset.univ_nonempty (fun i => game.Ei i uniformDist) = 0
-    have hall : ∀ i, game.Ei i (uniformDist : stdSimplex ℝ I) = 0 :=
+  have hguarII : game.guaranteeII uniformDist = 0 := by
+    change Finset.sup' Finset.univ Finset.univ_nonempty (fun i => game.Ei i uniformDist) = 0
+    have hall : ∀ i, game.Ei i (uniformDist : simplexWeights ℝ I) = 0 :=
       disp_Ei_uniform A hA
-    rw [show (fun i => game.Ei i (uniformDist : stdSimplex ℝ I)) = fun _ => (0 : ℝ) from
+    rw [show (fun i => game.Ei i (uniformDist : simplexWeights ℝ I)) = fun _ => (0 : ℝ) from
       funext hall]
     simp
-  -- minimax ≤ guarantee_II uniform via ciInf_le.
-  have hbdd : BddBelow (Set.range (fun y : stdSimplex ℝ I => game.guarantee_II y)) := by
+  -- minimax ≤ guaranteeII uniform via ciInf_le.
+  have hbdd : BddBelow (Set.range (fun y : simplexWeights ℝ I => game.guaranteeII y)) := by
     obtain ⟨C, hC⟩ := MinimaxLoomis.mu.aux.bddBelow game.g
     exact ⟨C, by rintro r ⟨y, rfl⟩; exact hC y⟩
-  have hle : game.minimax ≤ game.guarantee_II uniformDist := ciInf_le hbdd uniformDist
+  have hle : game.minimax ≤ game.guaranteeII uniformDist := ciInf_le hbdd uniformDist
   linarith
 
 /-- The `disp A` matrix game's value is at least `0`. -/
 private theorem disp_value_ge_zero (A : I → I → ℝ) (hA : IsStochasticMatrix A) :
     0 ≤ (⟨disp A⟩ : MatrixGame I I ℝ).value := by
-  -- value = minimax = ⨅_y guarantee_II y ≥ 0, since ∀ y, guarantee_II y ≥ 0 (argmin row).
+  -- value = minimax = ⨅_y guaranteeII y ≥ 0, since ∀ y, guaranteeII y ≥ 0 (argmin row).
   set game : MatrixGame I I ℝ := ⟨disp A⟩
   rw [game.value_eq_minimax]
   apply le_ciInf
   intro y
   obtain ⟨i₀, hi₀⟩ := disp_Ei_argmin_nonneg A hA y
-  have hle : game.Ei i₀ y ≤ game.guarantee_II y := by
-    show game.Ei i₀ y ≤ Finset.sup' Finset.univ Finset.univ_nonempty (fun i => game.Ei i y)
+  have hle : game.Ei i₀ y ≤ game.guaranteeII y := by
+    change game.Ei i₀ y ≤ Finset.sup' Finset.univ Finset.univ_nonempty (fun i => game.Ei i y)
     exact Finset.le_sup' (fun i => game.Ei i y) (Finset.mem_univ _)
   linarith
 
@@ -185,10 +191,12 @@ private theorem disp_value_eq_zero (A : I → I → ℝ) (hA : IsStochasticMatri
 
 /-! ### Main theorem: existence of an invariant distribution -/
 
+omit [DecidableEq I] in
 /-- **Every finite stochastic matrix has an invariant distribution**
 [MFoGT Cor. 2.5.2]. -/
 theorem exists_invariant_distribution (A : I → I → ℝ) (hA : IsStochasticMatrix A) :
-    ∃ x : stdSimplex ℝ I, ∀ j, ∑ i, x.val i * A i j = x.val j := by
+    ∃ x : simplexWeights ℝ I, ∀ j, ∑ i, x.val i * A i j = x.val j := by
+  classical
   -- Get a Nash-equilibrium pair for the displacement game.
   set game : MatrixGame I I ℝ := ⟨disp A⟩
   obtain ⟨x_star, y_star, hxx, hyy⟩ : ∃ xx yy,
@@ -201,10 +209,10 @@ theorem exists_invariant_distribution (A : I → I → ℝ) (hA : IsStochasticMa
     intro j
     have h := (game.mem_optimalRowStrategies_iff_E_ge x_star).mp hxx (stdSimplex.pure j)
     have heq : game.E x_star (stdSimplex.pure j) = game.Ej x_star j := by
-      show wsum x_star (fun i => wsum (stdSimplex.pure j) (game.g i))
+      change wsum x_star (fun i => wsum (stdSimplex.pure j) (game.g i))
         = wsum x_star (fun i => game.g i j)
       refine Finset.sum_congr rfl (fun i _ => ?_)
-      show x_star.val i * wsum (stdSimplex.pure j) (game.g i) = x_star.val i * game.g i j
+      change x_star.val i * wsum (stdSimplex.pure j) (game.g i) = x_star.val i * game.g i j
       rw [wsum_pure_apply]
     linarith
   -- value = 0, so game.Ej x_star j ≥ 0 = (x* A)_j − x*_j.

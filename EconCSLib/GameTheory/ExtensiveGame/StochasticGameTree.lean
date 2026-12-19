@@ -1,12 +1,14 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.GameTheory.ExtensiveGame.GameTreePositional
-import EconCSLib.Math.Probability.FiniteLaw
-import Mathlib.Basic.Real.Basic
-import Lean.Elab.Tactic.Omega
+public import EconCSLib.GameTheory.ExtensiveGame.GameTreePositional
+public import EconCSLib.Math.Probability.FiniteLaw
+public import Mathlib.Basic.Real.Basic
+public import Lean.Elab.Tactic.Omega
 
 /-!
 # EconCSLib.GameTheory.ExtensiveGame.StochasticGameTree
@@ -25,8 +27,8 @@ different choices.
 Payoffs live in an arbitrary carrier `K`. The tree, `Policy`, `depth` and
 `ofGameTree` need no structure on `K`; the evaluators need
 `[DivisionSemiring K] [CharZero K]` to weight children by the rational chance
-probabilities. Characteristic zero keeps rational denominators invertible. Use `K := ℚ` for decidable payoffs that
-the kernel can evaluate, and `K := ℝ` for analytic use.
+probabilities. Characteristic zero keeps rational denominators invertible. Use `K := ℚ` for
+decidable payoffs that the kernel can evaluate, and `K := ℝ` for analytic use.
 
 ## Main definitions
 
@@ -58,6 +60,8 @@ the kernel can evaluate, and `K := ℝ` for analytic use.
 
 The path records the child index at every player or chance transition.
 -/
+
+@[expose] public section
 
 /-- A finite perfect-information game tree with chance nodes and payoffs in
 `K`. Player and chance nodes have `arity + 1` children, and a chance node
@@ -101,25 +105,19 @@ def headPolicy : Policy N K :=
   fun _path _mover arity _child =>
     ⟨0, Nat.zero_lt_succ arity⟩
 
-mutual
-  private def compileGameTree : GameTree N K → StochasticGameTree N K
-    | GameTree.Leaf payoff => StochasticGameTree.Leaf payoff
-    | GameTree.Node mover head tail =>
-        let compiledHead := compileGameTree head
-        let compiledTail := compileGameTreeList tail
-        StochasticGameTree.Player mover compiledTail.length
-          (childrenOfList compiledHead compiledTail)
-
-  private def compileGameTreeList : List (GameTree N K) →
-      List (StochasticGameTree N K)
-    | [] => []
-    | head :: tail => compileGameTree head :: compileGameTreeList tail
-end
-
-/-- Embed an ordinary no-chance `GameTree` into the stochastic tree layer,
-keeping its payoffs. -/
+/-- Embed an ordinary no-chance game tree. Mapping the tail preserves child
+indices, including repeated subtrees with the same payoffs. -/
 def ofGameTree (tree : GameTree N K) : StochasticGameTree N K :=
-  compileGameTree tree
+  match tree with
+  | .Leaf payoff => .Leaf payoff
+  | .Node mover head tail =>
+      let children := ofGameTreeList tail
+      .Player mover children.length (childrenOfList (ofGameTree head) children)
+where
+  /-- Map the embedding over siblings by structural recursion for kernel reduction. -/
+  ofGameTreeList : List (GameTree N K) → List (StochasticGameTree N K)
+    | [] => []
+    | head :: tail => ofGameTree head :: ofGameTreeList tail
 
 /-- Expected payoff from the node reached at `path` under an
 occurrence-sensitive pure policy, by structural recursion on the tree.
@@ -270,22 +268,20 @@ theorem expectedPayoffAtFuel_eq_expectedPayoff [DivisionSemiring K] [CharZero K]
 @[simp]
 theorem ofGameTree_Leaf (p : N → K) :
     ofGameTree (GameTree.Leaf p) = Leaf p := by
-  simp [ofGameTree, compileGameTree]
+  rw [ofGameTree]
 
-private theorem compileGameTreeList_eq_map (t : List (GameTree N K)) :
-    compileGameTreeList t = t.map ofGameTree := by
+private theorem ofGameTreeList_eq_map (t : List (GameTree N K)) :
+    ofGameTree.ofGameTreeList t = t.map ofGameTree := by
   induction t with
-  | nil => simp [compileGameTreeList]
-  | cons head tail ih => simp [compileGameTreeList, ih, ofGameTree]
+  | nil => rfl
+  | cons head tail ih => simp [ofGameTree.ofGameTreeList, ih]
 
 /-- A node embeds as a player node whose children are the embedded children. -/
 theorem ofGameTree_Node (m : N) (h : GameTree N K) (t : List (GameTree N K)) :
     ofGameTree (GameTree.Node m h t) =
       Player m (t.map ofGameTree).length
         (childrenOfList (ofGameTree h) (t.map ofGameTree)) := by
-  show compileGameTree (GameTree.Node m h t) = _
-  rw [compileGameTree, compileGameTreeList_eq_map]
-  rfl
+  rw [ofGameTree, ofGameTreeList_eq_map]
 
 /-- The child occurrences of an embedded node are the embedded children. -/
 theorem childrenOfList_ofGameTree (h : GameTree N K) (t : List (GameTree N K))

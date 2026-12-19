@@ -1,9 +1,11 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.GameTheory.ExtensiveGame.GameTreeSPE
+public import EconCSLib.GameTheory.ExtensiveGame.GameTreeSPE
 
 /-!
 # EconCSLib.GameTheory.ExtensiveGame.GameTreeNE
@@ -38,6 +40,8 @@ of `σ` read as a position-independent strategy on `g`; see
   proper subgames, every root Nash equilibrium is subgame-perfect on that tree
   (MSZ Theorem 7.4, pure finite-tree form).
 -/
+
+@[expose] public section
 
 namespace GameTree
 
@@ -116,7 +120,7 @@ theorem IsNashAt.toSubgamePerfectOn_of_hasOnlyRootSubgames
 
 /-- **Kuhn's theorem, NE form**: every finite perfect-information game
     without chance has a pure-strategy Nash equilibrium. -/
-theorem Kuhn_exists_NE [DecidableLE U] (g : GameTree N U) :
+theorem Kuhn_exists_NE (g : GameTree N U) :
     ∃ σ : Strategy N U, IsNashEquilibrium σ g := by
   obtain ⟨σ, hspe⟩ := Kuhn_exists_SPE (N := N) (U := U)
   exact ⟨σ, hspe.toNE g⟩
@@ -125,7 +129,7 @@ theorem Kuhn_exists_NE [DecidableLE U] (g : GameTree N U) :
     game without chance has a pure structural strategy that is subgame-perfect
     on that root. `GameTree.Kuhn_exists_standardSPE` restates this for
     position-indexed strategies. -/
-theorem Kuhn_exists_SPE_on [DecidableLE U] (g : GameTree N U) :
+theorem Kuhn_exists_SPE_on (g : GameTree N U) :
     ∃ σ : Strategy N U, IsSubgamePerfectOn σ g := by
   obtain ⟨σ, hspe⟩ := Kuhn_exists_SPE (N := N) (U := U)
   exact ⟨σ, hspe.toSubgamePerfectOn g⟩

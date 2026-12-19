@@ -1,18 +1,20 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Algebra.BigOperators.Pi
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.Algebra.Order.Field.Basic
-import Mathlib.Data.Fin.Tuple.Basic
-import Mathlib.Data.Fintype.Prod
-import Mathlib.Data.Fintype.Sum
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Ring
+public import Mathlib.Algebra.BigOperators.Fin
+public import Mathlib.Algebra.BigOperators.Pi
+public import Mathlib.Algebra.Order.BigOperators.Group.Finset
+public import Mathlib.Algebra.Order.Field.Basic
+public import Mathlib.Data.Fin.Tuple.Basic
+public import Mathlib.Data.Fintype.Prod
+public import Mathlib.Data.Fintype.Sum
+public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Linarith
+public import Mathlib.Tactic.Ring
 
 /-!
 # EconCSLib.Math.LinearAlgebra.FourierMotzkin
@@ -37,9 +39,9 @@ is nonempty.
 * `docs/knowledge/nodes/core/linear_algebra.theorem_of_alternative.fourier_motzkin.md`
 -/
 
-open Finset BigOperators
+@[expose] public section
 
-set_option linter.unusedSectionVars false
+open Finset BigOperators
 
 namespace EconCSLib.LinearAlgebra
 
@@ -54,12 +56,12 @@ A user typically instantiates `I := Fin m` at the application boundary. -/
 
 /-- Evaluate the LHS of row `i` of the matrix `A : I → Fin n → 𝕜` at the
 point `x : Fin n → 𝕜`. -/
-def rowEval {I : Type*} {n : ℕ} [Fintype I] (A : I → Fin n → 𝕜) (i : I)
+def rowEval {I : Type*} {n : ℕ} (A : I → Fin n → 𝕜) (i : I)
     (x : Fin n → 𝕜) : 𝕜 :=
   ∑ j, A i j * x j
 
 /-- Primal feasibility of the system `A x ≥ b`. -/
-def IsFeasible {I : Type*} {n : ℕ} [Fintype I] (A : I → Fin n → 𝕜)
+def IsFeasible {I : Type*} {n : ℕ} (A : I → Fin n → 𝕜)
     (b : I → 𝕜) : Prop :=
   ∃ x : Fin n → 𝕜, ∀ i, b i ≤ rowEval A i x
 
@@ -123,19 +125,19 @@ induction in `theorem_of_alternative_aux`: after FM, the row index becomes
 variable {I : Type*} [Fintype I] [DecidableEq I] {n : ℕ}
 
 /-- Rows where the last-column coefficient is zero. -/
-abbrev ZeroRows (A : I → Fin (n+1) → 𝕜) : Type _ :=
+abbrev ZeroRows (A : I → Fin (n + 1) → 𝕜) : Type _ :=
   { i : I // A i (Fin.last n) = 0 }
 
 /-- Rows where the last-column coefficient is strictly positive. -/
-abbrev PosRows (A : I → Fin (n+1) → 𝕜) : Type _ :=
+abbrev PosRows (A : I → Fin (n + 1) → 𝕜) : Type _ :=
   { i : I // 0 < A i (Fin.last n) }
 
 /-- Rows where the last-column coefficient is strictly negative. -/
-abbrev NegRows (A : I → Fin (n+1) → 𝕜) : Type _ :=
+abbrev NegRows (A : I → Fin (n + 1) → 𝕜) : Type _ :=
   { i : I // A i (Fin.last n) < 0 }
 
 /-- Reduced row index after Fourier-Motzkin elimination of the last column. -/
-abbrev FMRowIndex (A : I → Fin (n+1) → 𝕜) : Type _ :=
+abbrev FMRowIndex (A : I → Fin (n + 1) → 𝕜) : Type _ :=
   ZeroRows A ⊕ (PosRows A × NegRows A)
 
 /-! ### Fourier-Motzkin reduced matrix and RHS
@@ -149,7 +151,7 @@ Per blueprint
   `βp = A p last > 0`, which annihilates the last column. -/
 
 /-- Reduced matrix coefficient. -/
-def fmA (A : I → Fin (n+1) → 𝕜) (idx : FMRowIndex A) (j : Fin n) : 𝕜 :=
+def fmA (A : I → Fin (n + 1) → 𝕜) (idx : FMRowIndex A) (j : Fin n) : 𝕜 :=
   match idx with
   | Sum.inl k => A k.val j.castSucc
   | Sum.inr ⟨p, q⟩ =>
@@ -157,32 +159,37 @@ def fmA (A : I → Fin (n+1) → 𝕜) (idx : FMRowIndex A) (j : Fin n) : 𝕜 :
         + A p.val (Fin.last n) * A q.val j.castSucc
 
 /-- Reduced right-hand side. -/
-def fmB (A : I → Fin (n+1) → 𝕜) (b : I → 𝕜) (idx : FMRowIndex A) : 𝕜 :=
+def fmB (A : I → Fin (n + 1) → 𝕜) (b : I → 𝕜) (idx : FMRowIndex A) : 𝕜 :=
   match idx with
   | Sum.inl k => b k.val
   | Sum.inr ⟨p, q⟩ =>
       (-A q.val (Fin.last n)) * b p.val
         + A p.val (Fin.last n) * b q.val
 
-@[simp] theorem fmA_inl (A : I → Fin (n+1) → 𝕜) (k : ZeroRows A) (j : Fin n) :
+omit [IsStrictOrderedRing 𝕜] [Fintype I] [DecidableEq I] in
+@[simp] theorem fmA_inl (A : I → Fin (n + 1) → 𝕜) (k : ZeroRows A) (j : Fin n) :
     fmA A (Sum.inl k) j = A k.val j.castSucc := rfl
 
-@[simp] theorem fmA_inr (A : I → Fin (n+1) → 𝕜)
+omit [IsStrictOrderedRing 𝕜] [Fintype I] [DecidableEq I] in
+@[simp] theorem fmA_inr (A : I → Fin (n + 1) → 𝕜)
     (p : PosRows A) (q : NegRows A) (j : Fin n) :
     fmA A (Sum.inr (p, q)) j
       = (-A q.val (Fin.last n)) * A p.val j.castSucc
         + A p.val (Fin.last n) * A q.val j.castSucc := rfl
 
-@[simp] theorem fmB_inl (A : I → Fin (n+1) → 𝕜) (b : I → 𝕜)
+omit [IsStrictOrderedRing 𝕜] [Fintype I] [DecidableEq I] in
+@[simp] theorem fmB_inl (A : I → Fin (n + 1) → 𝕜) (b : I → 𝕜)
     (k : ZeroRows A) : fmB A b (Sum.inl k) = b k.val := rfl
 
-@[simp] theorem fmB_inr (A : I → Fin (n+1) → 𝕜) (b : I → 𝕜)
+omit [IsStrictOrderedRing 𝕜] [Fintype I] [DecidableEq I] in
+@[simp] theorem fmB_inr (A : I → Fin (n + 1) → 𝕜) (b : I → 𝕜)
     (p : PosRows A) (q : NegRows A) :
     fmB A b (Sum.inr (p, q))
       = (-A q.val (Fin.last n)) * b p.val
         + A p.val (Fin.last n) * b q.val := rfl
 
-@[simp] theorem rowEval_def {I : Type*} {n : ℕ} [Fintype I]
+omit [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] in
+@[simp] theorem rowEval_def {I : Type*} {n : ℕ}
     (A : I → Fin n → 𝕜) (i : I) (x : Fin n → 𝕜) :
     rowEval A i x = ∑ j, A i j * x j := rfl
 
@@ -191,7 +198,8 @@ def fmB (A : I → Fin (n+1) → 𝕜) (b : I → 𝕜) (idx : FMRowIndex A) : �
 If `(x_0, ..., x_n)` satisfies the original `(n+1)`-variable system, then
 `(x_0, ..., x_{n-1})` satisfies the reduced `n`-variable system. -/
 
-theorem fm_feasible_of_feasible (A : I → Fin (n+1) → 𝕜) (b : I → 𝕜)
+omit [DecidableEq I] [Fintype I] in
+theorem fm_feasible_of_feasible (A : I → Fin (n + 1) → 𝕜) (b : I → 𝕜)
     (hfeas : IsFeasible A b) : IsFeasible (fmA A) (fmB A b) := by
   obtain ⟨x, hx⟩ := hfeas
   refine ⟨fun j => x j.castSucc, ?_⟩
@@ -256,8 +264,9 @@ the lower bound `L_p(x')` is at most the upper bound `U_q(x')`. This is
 the algebraic content of "max lower ≤ min upper" needed to construct
 `x_last`. -/
 
+omit [DecidableEq I] [Fintype I] in
 private theorem reduced_pair_ineq
-    {A : I → Fin (n+1) → 𝕜} {b : I → 𝕜} {x' : Fin n → 𝕜}
+    {A : I → Fin (n + 1) → 𝕜} {b : I → 𝕜} {x' : Fin n → 𝕜}
     (hx' : ∀ idx, fmB A b idx ≤ rowEval (fmA A) idx x')
     (p : PosRows A) (q : NegRows A) :
     (b p.val - ∑ j : Fin n, A p.val j.castSucc * x' j) / A p.val (Fin.last n)
@@ -301,8 +310,10 @@ If a solution `x'` of the reduced system exists, construct an `x_last`
 such that `Fin.snoc x' x_last` solves the original `(n+1)`-variable
 system. -/
 
-theorem feasible_of_fm_feasible (A : I → Fin (n+1) → 𝕜) (b : I → 𝕜)
+omit [DecidableEq I] [Fintype I] in
+theorem feasible_of_fm_feasible [Finite I] (A : I → Fin (n + 1) → 𝕜) (b : I → 𝕜)
     (hred : IsFeasible (fmA A) (fmB A b)) : IsFeasible A b := by
+  let := Fintype.ofFinite I
   obtain ⟨x', hx'⟩ := hred
   classical
   -- Per-row lower/upper bounds (defined on subtypes).
@@ -333,7 +344,7 @@ theorem feasible_of_fm_feasible (A : I → Fin (n+1) → 𝕜) (b : I → 𝕜)
       · -- x_last = sup' L; need sup' L ≤ U(hiN), i.e., ∀ p, L p ≤ U hiN.
         change (if h : _ then Finset.univ.sup' h L
                 else if h' : _ then Finset.univ.inf' h' U else 0) ≤ U hiN
-        rw [dif_pos hPos]
+        rw [dite_eq_left hPos]
         apply Finset.sup'_le
         intro p _
         exact reduced_pair_ineq hx' p hiN
@@ -342,11 +353,11 @@ theorem feasible_of_fm_feasible (A : I → Fin (n+1) → 𝕜) (b : I → 𝕜)
           ⟨hiN, Finset.mem_univ _⟩
         change (if h : _ then Finset.univ.sup' h L
                 else if h' : _ then Finset.univ.inf' h' U else 0) ≤ U hiN
-        rw [dif_neg hPos, dif_pos hNeg]
+        rw [dite_eq_right hPos, dite_eq_left hNeg]
         exact Finset.inf'_le _ (Finset.mem_univ hiN)
     have hUval : A i (Fin.last n) * U hiN
         = b i - ∑ j : Fin n, A i j.castSucc * x' j := by
-      show A i (Fin.last n)
+      change A i (Fin.last n)
           * ((b i - ∑ j : Fin n, A i j.castSucc * x' j) / A i (Fin.last n)) = _
       have : A i (Fin.last n) ≠ 0 := ne_of_lt hlt
       field_simp
@@ -367,11 +378,11 @@ theorem feasible_of_fm_feasible (A : I → Fin (n+1) → 𝕜) (b : I → 𝕜)
     have hLbound : L hiP ≤ x_last := by
       change L hiP ≤ (if h : _ then Finset.univ.sup' h L
                        else if h' : _ then Finset.univ.inf' h' U else 0)
-      rw [dif_pos hPos]
+      rw [dite_eq_left hPos]
       exact Finset.le_sup' _ (Finset.mem_univ hiP)
     have hLval : A i (Fin.last n) * L hiP
         = b i - ∑ j : Fin n, A i j.castSucc * x' j := by
-      show A i (Fin.last n)
+      change A i (Fin.last n)
           * ((b i - ∑ j : Fin n, A i j.castSucc * x' j) / A i (Fin.last n)) = _
       have : A i (Fin.last n) ≠ 0 := ne_of_gt hgt
       field_simp
@@ -389,30 +400,32 @@ the original via `u := L^T u'`, i.e. `u i = ∑ idx, L idx i * u' idx`. -/
 
 /-- The FM lift coefficient `L idx i`: the weight with which original row
 `i` enters the reduced row `idx`. -/
-def liftCoeff (A : I → Fin (n+1) → 𝕜) (idx : FMRowIndex A) (i : I) : 𝕜 :=
+def liftCoeff (A : I → Fin (n + 1) → 𝕜) (idx : FMRowIndex A) (i : I) : 𝕜 :=
   match idx with
   | Sum.inl k => if k.val = i then 1 else 0
   | Sum.inr (p, q) =>
       (if p.val = i then -A q.val (Fin.last n) else 0)
       + (if q.val = i then A p.val (Fin.last n) else 0)
 
-theorem liftCoeff_inl (A : I → Fin (n+1) → 𝕜) (k : ZeroRows A)
+omit [IsStrictOrderedRing 𝕜] [Fintype I] in
+theorem liftCoeff_inl (A : I → Fin (n + 1) → 𝕜) (k : ZeroRows A)
     (i : I) :
     liftCoeff A (Sum.inl k) i = if k.val = i then 1 else 0 := rfl
 
-theorem liftCoeff_inr (A : I → Fin (n+1) → 𝕜)
+omit [IsStrictOrderedRing 𝕜] [Fintype I] in
+theorem liftCoeff_inr (A : I → Fin (n + 1) → 𝕜)
     (p : PosRows A) (q : NegRows A) (i : I) :
     liftCoeff A (Sum.inr (p, q)) i
       = (if p.val = i then -A q.val (Fin.last n) else 0)
         + (if q.val = i then A p.val (Fin.last n) else 0) := rfl
 
 /-- The lifted certificate `u i = ∑ idx, L idx i * u'(idx)`. -/
-def liftCert (A : I → Fin (n+1) → 𝕜) (u' : FMRowIndex A → 𝕜)
+def liftCert (A : I → Fin (n + 1) → 𝕜) (u' : FMRowIndex A → 𝕜)
     (i : I) : 𝕜 :=
   ∑ idx, liftCoeff A idx i * u' idx
 
 /-- Pointwise nonneg lift. -/
-theorem liftCert_nonneg (A : I → Fin (n+1) → 𝕜) {u' : FMRowIndex A → 𝕜}
+theorem liftCert_nonneg (A : I → Fin (n + 1) → 𝕜) {u' : FMRowIndex A → 𝕜}
     (hu' : ∀ idx, 0 ≤ u' idx) (i : I) : 0 ≤ liftCert A u' i := by
   apply Finset.sum_nonneg
   intro idx _
@@ -428,6 +441,7 @@ theorem liftCert_nonneg (A : I → Fin (n+1) → 𝕜) {u' : FMRowIndex A → �
       · exact p.property.le
       · norm_num
 
+omit [IsStrictOrderedRing 𝕜] in
 /-- Inner-product-of-lift: `∑ i, liftCert u' i * g i = ∑ idx, u'(idx) * fmRow_at idx g`,
 where the `fmRow_at` value depends on `g` and `idx`. The lemma uses
 `Finset.sum_comm` to swap sums and `Finset.sum_ite_eq'` to evaluate the
@@ -435,7 +449,7 @@ indicators.
 
 Specialised forms (`liftCert_weighted_A_castSucc`, `liftCert_weighted_A_last`,
 `liftCert_weighted_b`) recognise the inner sum as `fmA`/`0`/`fmB`. -/
-private theorem liftCert_weighted_sum_swap (A : I → Fin (n+1) → 𝕜)
+private theorem liftCert_weighted_sum_swap (A : I → Fin (n + 1) → 𝕜)
     (u' : FMRowIndex A → 𝕜) (g : I → 𝕜) :
     ∑ i, liftCert A u' i * g i
     = ∑ idx, u' idx * (∑ i, liftCoeff A idx i * g i) := by
@@ -457,15 +471,17 @@ private theorem liftCert_weighted_sum_swap (A : I → Fin (n+1) → 𝕜)
     intro i _
     rw [Finset.sum_mul]
 
+omit [IsStrictOrderedRing 𝕜] in
 /-- Inner sum at `Sum.inl k` collapses to the picked-out row: `∑ i, L (inl k) i * g i = g k.val`. -/
-@[simp] private theorem liftCoeff_weighted_inl (A : I → Fin (n+1) → 𝕜)
+@[simp] private theorem liftCoeff_weighted_inl (A : I → Fin (n + 1) → 𝕜)
     (k : ZeroRows A) (g : I → 𝕜) :
     ∑ i, liftCoeff A (Sum.inl k) i * g i = g k.val := by
   classical
   simp only [liftCoeff_inl, ite_mul, one_mul, zero_mul, Fintype.sum_ite_eq]
 
+omit [IsStrictOrderedRing 𝕜] in
 /-- Inner sum at `Sum.inr (p, q)` collapses to the combined row contributions. -/
-@[simp] private theorem liftCoeff_weighted_inr (A : I → Fin (n+1) → 𝕜)
+@[simp] private theorem liftCoeff_weighted_inr (A : I → Fin (n + 1) → 𝕜)
     (p : PosRows A) (q : NegRows A) (g : I → 𝕜) :
     ∑ i, liftCoeff A (Sum.inr (p, q)) i * g i
     = (-A q.val (Fin.last n)) * g p.val + A p.val (Fin.last n) * g q.val := by
@@ -473,9 +489,10 @@ private theorem liftCert_weighted_sum_swap (A : I → Fin (n+1) → 𝕜)
   simp only [liftCoeff_inr, add_mul, ite_mul, zero_mul, Finset.sum_add_distrib,
              Fintype.sum_ite_eq]
 
+omit [IsStrictOrderedRing 𝕜] in
 /-- Lifted column-zero condition for `j ∈ Fin n`: matches `fmA A · j = 0`. -/
-private theorem liftCert_column_zero_castSucc (A : I → Fin (n+1) → 𝕜)
-    (b : I → 𝕜) {u' : FMRowIndex A → 𝕜}
+private theorem liftCert_column_zero_castSucc (A : I → Fin (n + 1) → 𝕜)
+    (_b : I → 𝕜) {u' : FMRowIndex A → 𝕜}
     (hu'_zero : ∀ j : Fin n, ∑ idx, u' idx * fmA A idx j = 0) (j : Fin n) :
     ∑ i, liftCert A u' i * A i j.castSucc = 0 := by
   rw [liftCert_weighted_sum_swap]
@@ -488,9 +505,10 @@ private theorem liftCert_column_zero_castSucc (A : I → Fin (n+1) → 𝕜)
   simp_rw [this]
   exact hu'_zero j
 
+omit [IsStrictOrderedRing 𝕜] in
 /-- Lifted column-zero condition for `j = Fin.last n`: holds because the last
 column of `L · A` is zero by FM design. -/
-private theorem liftCert_column_zero_last (A : I → Fin (n+1) → 𝕜)
+private theorem liftCert_column_zero_last (A : I → Fin (n + 1) → 𝕜)
     (u' : FMRowIndex A → 𝕜) :
     ∑ i, liftCert A u' i * A i (Fin.last n) = 0 := by
   rw [liftCert_weighted_sum_swap]
@@ -502,8 +520,9 @@ private theorem liftCert_column_zero_last (A : I → Fin (n+1) → 𝕜)
     -- (-A q last) * A p last + A p last * A q last = 0
     ring
 
+omit [IsStrictOrderedRing 𝕜] in
 /-- Lifted RHS-positivity: matches `∑ idx, u' idx * fmB idx > 0`. -/
-private theorem liftCert_rhs (A : I → Fin (n+1) → 𝕜) (b : I → 𝕜)
+private theorem liftCert_rhs (A : I → Fin (n + 1) → 𝕜) (b : I → 𝕜)
     (u' : FMRowIndex A → 𝕜) :
     ∑ i, liftCert A u' i * b i = ∑ idx, u' idx * fmB A b idx := by
   rw [liftCert_weighted_sum_swap]
@@ -513,10 +532,12 @@ private theorem liftCert_rhs (A : I → Fin (n+1) → 𝕜) (b : I → 𝕜)
   · simp [liftCoeff_weighted_inl]
   · simp [liftCoeff_weighted_inr]
 
+omit [DecidableEq I] in
 /-- **Farkas certificate lift**: if `u'` certifies the reduced system,
 `liftCert A u'` certifies the original. -/
-theorem fm_cert_lift (A : I → Fin (n+1) → 𝕜) (b : I → 𝕜)
+theorem fm_cert_lift (A : I → Fin (n + 1) → 𝕜) (b : I → 𝕜)
     (hred : HasCertificate (fmA A) (fmB A b)) : HasCertificate A b := by
+  classical
   obtain ⟨u', hu'_nn, hu'_zero, hu'_pos⟩ := hred
   refine ⟨liftCert A u', liftCert_nonneg A hu'_nn, ?_, ?_⟩
   · -- ∀ j : Fin (n+1), ∑ i, u i * A i j = 0
@@ -535,7 +556,7 @@ so feasibility collapses to `∀ i, b i ≤ 0`. Negation yields a single `i`
 with `0 < b i`, and the indicator at that `i` is the Farkas certificate. -/
 
 private theorem theorem_of_alternative_base
-    {I : Type*} [Fintype I] [DecidableEq I] (A : I → Fin 0 → 𝕜) (b : I → 𝕜) :
+    {I : Type*} [Fintype I] (A : I → Fin 0 → 𝕜) (b : I → 𝕜) :
     ¬ IsFeasible A b ↔ HasCertificate A b := by
   classical
   refine ⟨?_, fun hcert hfeas => feas_cert_disjoint A b hfeas hcert⟩
@@ -556,11 +577,11 @@ private theorem theorem_of_alternative_base
   obtain ⟨i₀, hi₀⟩ := h_pick
   refine ⟨fun i => if i₀ = i then 1 else 0, ?_, ?_, ?_⟩
   · intro i
-    show 0 ≤ if i₀ = i then (1 : 𝕜) else 0
+    change 0 ≤ if i₀ = i then (1 : 𝕜) else 0
     split_ifs <;> norm_num
   · intro j; exact Fin.elim0 j
   · -- ∑ i, (if i₀ = i then 1 else 0) * b i = b i₀ > 0
-    show 0 < ∑ i, (if i₀ = i then (1 : 𝕜) else 0) * b i
+    change 0 < ∑ i, (if i₀ = i then (1 : 𝕜) else 0) * b i
     simp only [ite_mul, one_mul, zero_mul, Fintype.sum_ite_eq]
     exact hi₀
 
@@ -572,16 +593,17 @@ the inductive hypothesis then yields the reduced certificate, and `fm_cert_lift`
 lifts it back to the original system. -/
 
 private theorem theorem_of_alternative_aux :
-    ∀ (n : ℕ) {I : Type*} [Fintype I] [DecidableEq I]
+    ∀ (n : ℕ) {I : Type*} [Fintype I]
       (A : I → Fin n → 𝕜) (b : I → 𝕜),
       ¬ IsFeasible A b ↔ HasCertificate A b := by
+  classical
   intro n
   induction n with
   | zero =>
-      intro I _ _ A b
+      intro I _ A b
       exact theorem_of_alternative_base A b
   | succ n ih =>
-      intro I _ _ A b
+      intro I _ A b
       refine ⟨?_, fun hcert hfeas => feas_cert_disjoint A b hfeas hcert⟩
       intro hinf
       have h_red_inf : ¬ IsFeasible (fmA A) (fmB A b) :=
@@ -600,9 +622,11 @@ certificate set `T = {u ≥ 0 | uᵀA = 0, ⟨u, b⟩ > 0}` is nonempty.
 Combines `feas_cert_disjoint` (disjointness) with the existence direction
 proved by Fourier-Motzkin elimination + induction on the number of
 variables (`theorem_of_alternative_aux`). -/
-theorem theorem_of_alternative {I : Type*} [Fintype I] [DecidableEq I] {n : ℕ}
+theorem theorem_of_alternative {I : Type*} [Fintype I] {n : ℕ}
     (A : I → Fin n → 𝕜) (b : I → 𝕜) :
-    ¬ IsFeasible A b ↔ HasCertificate A b :=
+    ¬ IsFeasible A b ↔ HasCertificate A b := by
+  classical
+  exact
   theorem_of_alternative_aux n A b
 
 end EconCSLib.LinearAlgebra

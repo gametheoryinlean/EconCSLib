@@ -1,13 +1,14 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import Mathlib.Analysis.Convex.StdSimplex
-import Mathlib.Topology.Basic
-import Mathlib.Topology.PartitionOfUnity
-import Mathlib.Topology.MetricSpace.HausdorffDistance
-import EconCSLib.Math.FixedPoint.Brouwer
+public import Mathlib.Topology.Basic
+public import Mathlib.Topology.PartitionOfUnity
+public import Mathlib.Topology.MetricSpace.HausdorffDistance
+public import EconCSLib.Math.FixedPoint.Brouwer
 
 /-!
 # EconCSLib.Math.FixedPoint.KKM
@@ -23,11 +24,11 @@ is the topological engine of Stromquist's proof of envy-free existence
 
 We work with the **standard (n-1)-simplex**
 ```
-  stdSimplex ℝ (Fin n) = { x : Fin n → ℝ | 0 ≤ xᵢ for all i, ∑ xᵢ = 1 }
+  simplexWeights ℝ (Fin n) = { x : Fin n → ℝ | 0 ≤ xᵢ for all i, ∑ xᵢ = 1 }
 ```
 inside `Fin n → ℝ` with the subspace topology.  The **face opposite vertex i** is
 ```
-  simplexFaceOpp i = { x ∈ stdSimplex ℝ (Fin n) | xᵢ = 0 }
+  simplexFaceOpp i = { x ∈ simplexWeights ℝ (Fin n) | xᵢ = 0 }
 ```
 the sub-face where coordinate `i` is zero.  In Stromquist's notation, `simplexFaceOpp i`
 is the face `Sᵢ` where the i-th piece of cake is empty.
@@ -52,7 +53,7 @@ point, and derive a contradiction via the KKM combinatorial condition.
 `kkm_open_cover` reduces to `kkm_closed_cover` via a partition of unity argument:
 obtain continuous functions `φ i : C(Fin n → ℝ, ℝ)` subordinate to `U i` (via
 `exists_continuous_sum_one_of_isOpen_isCompact`) with `tsupport (φ i) ⊆ U i` and
-`∑ i, φ i = 1` on the simplex.  Define `F j = stdSimplex ∩ {x | ∀ k, φ k x ≤ φ j x}`.
+`∑ i, φ i = 1` on the simplex.  Define `F j = simplexWeights ∩ {x | ∀ k, φ k x ≤ φ j x}`.
 Each `F j` is closed; the KKM condition holds because for `x ∈ face(σ)` the face-
 avoidance hypothesis forces `φ k x = 0` for `k ∉ σ`, so some `j ∈ σ` attains the max.
 Applying `kkm_closed_cover` yields `x` with `φ j x = 1/n > 0` for every `j`, hence
@@ -65,6 +66,8 @@ Applying `kkm_closed_cover` yields `x` with `φ j x = 1/n > 0` for every `j`, he
 * Stromquist, "How to Cut a Cake Fairly", *Amer. Math. Monthly* 87 (1980), pp. 640–644.
 * Su, "Rental Harmony: Sperner's Lemma in Fair Division", *Amer. Math. Monthly* 106 (1999).
 -/
+
+@[expose] public section
 
 open Set Finset
 
@@ -80,7 +83,7 @@ variable {n : ℕ}
     The KKM open-cover condition requires `Uᵢ ∩ simplexFaceOpp i = ∅` — no division
     in `Uᵢ` has an empty `i`-th piece. -/
 def simplexFaceOpp (i : Fin n) : Set (Fin n → ℝ) :=
-  {x | x i = 0} ∩ stdSimplex ℝ (Fin n)
+  {x | x i = 0} ∩ simplexWeights ℝ (Fin n)
 
 /-! ### KKM combinatorial condition -/
 
@@ -92,13 +95,13 @@ def simplexFaceOpp (i : Fin n) : Set (Fin n → ℝ) :=
     subfamily indexed by that face's vertices. -/
 def IsKKMCover (F : Fin n → Set (Fin n → ℝ)) : Prop :=
   ∀ (σ : Finset (Fin n)),
-    (stdSimplex ℝ (Fin n) ∩ {x | ∀ i ∉ σ, x i = 0}) ⊆ ⋃ i ∈ σ, F i
+    (simplexWeights ℝ (Fin n) ∩ {x | ∀ i ∉ σ, x i = 0}) ⊆ ⋃ i ∈ σ, F i
 
 /-! ### Classical KKM lemma -/
 
 /-- **Knaster–Kuratowski–Mazurkiewicz lemma** (closed-cover version).
 
-    If the standard `(n-1)`-simplex `stdSimplex ℝ (Fin n)` is covered by `n` **closed** sets
+    If the standard `(n-1)`-simplex `simplexWeights ℝ (Fin n)` is covered by `n` **closed** sets
     `F 0, …, F (n-1)` satisfying the KKM combinatorial condition (`IsKKMCover F`), then
     their common intersection with the simplex is nonempty.
 
@@ -111,18 +114,18 @@ theorem kkm_closed_cover (hn : 0 < n)
     (F : Fin n → Set (Fin n → ℝ))
     (hclosed : ∀ i, IsClosed (F i))
     (hkkm : IsKKMCover F) :
-    ∃ x ∈ stdSimplex ℝ (Fin n), ∀ i, x ∈ F i := by
+    ∃ x ∈ simplexWeights ℝ (Fin n), ∀ i, x ∈ F i := by
   -- Each F i is nonempty: the i-th vertex e_i lies in F i by the KKM condition
   -- applied to σ = {i}.
   have hF_nonempty : ∀ i, (F i).Nonempty := by
     intro i
     let e : Fin n → ℝ := fun j => if j = i then 1 else 0
-    have he_simp : e ∈ stdSimplex ℝ (Fin n) := by
+    have he_simp : e ∈ simplexWeights ℝ (Fin n) := by
       constructor
       · intro j; simp [e]; split <;> norm_num
       · simp [e, Finset.sum_ite_eq', Finset.mem_univ]
     have he_face : ∀ j ∉ ({i} : Finset (Fin n)), e j = 0 := by
-      intro j hj; simp only [e]; rw [if_neg]; simp only [Finset.mem_singleton] at hj; exact hj
+      intro j hj; simp only [e]; rw [ite_eq_right]; simp only [Finset.mem_singleton] at hj; exact hj
     have he_mem : e ∈ ⋃ j ∈ ({i} : Finset (Fin n)), F j := hkkm {i} ⟨he_simp, he_face⟩
     rw [Set.mem_iUnion₂] at he_mem
     obtain ⟨j, hj_mem, hj_F⟩ := he_mem
@@ -130,12 +133,12 @@ theorem kkm_closed_cover (hn : 0 < n)
     exact ⟨e, hj_mem ▸ hj_F⟩
   -- By contradiction: assume no point of the simplex lies in all F i.
   by_contra h_not
-  push_neg at h_not
-  -- h_not : ∀ x ∈ stdSimplex, ∃ i, x ∉ F i
+  push Not at h_not
+  -- h_not : ∀ x ∈ simplexWeights, ∃ i, x ∉ F i
   -- Define D(x) = ∑ i, infDist x (F i).
   let D : (Fin n → ℝ) → ℝ := fun x => ∑ i : Fin n, Metric.infDist x (F i)
   -- D(x) > 0 for all x in the simplex.
-  have hD_pos : ∀ x ∈ stdSimplex ℝ (Fin n), 0 < D x := by
+  have hD_pos : ∀ x ∈ simplexWeights ℝ (Fin n), 0 < D x := by
     intro x hx
     obtain ⟨i, hi⟩ := h_not x hx
     have hpos : 0 < Metric.infDist x (F i) := by
@@ -145,7 +148,7 @@ theorem kkm_closed_cover (hn : 0 < n)
     exact lt_of_lt_of_le hpos
       (Finset.single_le_sum (fun j _ => Metric.infDist_nonneg) (Finset.mem_univ i))
   -- Define g : simplex → simplex by g(x)(j) = (x j + infDist x (F j)) / (1 + D(x)).
-  let g : stdSimplex ℝ (Fin n) → stdSimplex ℝ (Fin n) := fun x =>
+  let g : simplexWeights ℝ (Fin n) → simplexWeights ℝ (Fin n) := fun x =>
     ⟨fun j => (x.1 j + Metric.infDist x.1 (F j)) / (1 + D x.1), by
       constructor
       · intro j
@@ -164,12 +167,12 @@ theorem kkm_closed_cover (hn : 0 < n)
     · exact ((continuous_apply j).comp continuous_subtype_val).add
         ((Metric.continuous_infDist_pt (F j)).comp continuous_subtype_val)
     · exact continuous_const.add
-        (show Continuous fun x : stdSimplex ℝ (Fin n) => D x.1 from
+        (show Continuous fun x : simplexWeights ℝ (Fin n) => D x.1 from
           continuous_finsetSum _ fun i _ =>
             (Metric.continuous_infDist_pt (F i)).comp continuous_subtype_val)
     · intro x; exact (show (0 : ℝ) < 1 + D x.1 by linarith [hD_pos x.1 x.2]).ne'
   -- Apply Brouwer's fixed-point theorem.
-  obtain ⟨x₀, hfp⟩ : ∃ x₀ : stdSimplex ℝ (Fin n), g x₀ = x₀ :=
+  obtain ⟨x₀, hfp⟩ : ∃ x₀ : simplexWeights ℝ (Fin n), g x₀ = x₀ :=
     Brouwer (n := ⟨n, hn⟩) g hg_cont
   -- Extract the coordinate equation from the fixed point.
   have hfp_coord : ∀ j : Fin n,
@@ -196,7 +199,7 @@ theorem kkm_closed_cover (hn : 0 < n)
     have hsum_one : ∑ j : Fin n, x₀.1 j = 1 := x₀.2.2
     linarith
   -- x₀ is in the face corresponding to σ: for i ∉ σ, x₀.val i = 0.
-  have hx₀_face : x₀.1 ∈ stdSimplex ℝ (Fin n) ∩ {x | ∀ i ∉ σ, x i = 0} := by
+  have hx₀_face : x₀.1 ∈ simplexWeights ℝ (Fin n) ∩ {x | ∀ i ∉ σ, x i = 0} := by
     exact ⟨x₀.2, fun i hi => by
       simp only [σ, Finset.mem_filter, Finset.mem_univ, true_and] at hi
       linarith [x₀.2.1 i]⟩
@@ -233,7 +236,7 @@ theorem kkm_closed_cover (hn : 0 < n)
     **Proof**: Reduce to `kkm_closed_cover` via a partition of unity.
     Obtain `φ i : C(Fin n → ℝ, ℝ)` with `tsupport (φ i) ⊆ U i` and `∑ i, φ i = 1`
     on the simplex (using `exists_continuous_sum_one_of_isOpen_isCompact`).
-    Set `F j = stdSimplex ∩ {x | ∀ k, φ k x ≤ φ j x}` (closed).
+    Set `F j = simplexWeights ∩ {x | ∀ k, φ k x ≤ φ j x}` (closed).
     For `x ∈ face(σ)`: `φ k x = 0` for `k ∉ σ` (by face-avoidance), so the max is
     attained by some `j ∈ σ`, giving `x ∈ F j`.  Hence `IsKKMCover F` holds.
     The fixed point `x` from `kkm_closed_cover` satisfies `φ j x = 1/n > 0` for all `j`,
@@ -242,22 +245,22 @@ theorem kkm_open_cover (hn : 0 < n)
     (U : Fin n → Set (Fin n → ℝ))
     (hopen : ∀ i, IsOpen (U i))
     (hface : ∀ i, simplexFaceOpp i ⊆ (U i)ᶜ)
-    (hcover : stdSimplex ℝ (Fin n) ⊆ ⋃ i, U i) :
-    ∃ x ∈ stdSimplex ℝ (Fin n), ∀ i, x ∈ U i := by
+    (hcover : simplexWeights ℝ (Fin n) ⊆ ⋃ i, U i) :
+    ∃ x ∈ simplexWeights ℝ (Fin n), ∀ i, x ∈ U i := by
   -- Obtain a finite partition of unity φ i : C(Fin n → ℝ, ℝ) with:
   --   (a) tsupport (φ i) ⊆ U i
-  --   (b) ∑ i, φ i = 1 on stdSimplex
+  --   (b) ∑ i, φ i = 1 on simplexWeights
   --   (c) 0 ≤ φ i x ≤ 1 for all x
   obtain ⟨φ, htsup, hsum, hnn, _⟩ :=
-    exists_continuous_sum_one_of_isOpen_isCompact hopen (isCompact_stdSimplex ℝ (Fin n)) hcover
+    exists_continuous_sum_one_of_isOpen_isCompact hopen (simplexWeights.isCompact ℝ (Fin n)) hcover
   -- Define: F j = simplex points where φ j attains the maximum among all φ k
   let F : Fin n → Set (Fin n → ℝ) :=
-    fun j => stdSimplex ℝ (Fin n) ∩ {x | ∀ k : Fin n, φ k x ≤ φ j x}
+    fun j => simplexWeights ℝ (Fin n) ∩ {x | ∀ k : Fin n, φ k x ≤ φ j x}
   -- F j is closed: intersection of the closed simplex with a finite intersection of
   -- closed half-spaces {φ k ≤ φ j}
   have hF_closed : ∀ j, IsClosed (F j) := fun j => by
-    apply IsClosed.inter (isCompact_stdSimplex ℝ (Fin n)).isClosed
-    simp only [Set.setOf_forall]
+    apply IsClosed.inter (simplexWeights.isCompact ℝ (Fin n)).isClosed
+    simp only [Set.ofPred_forall]
     exact isClosed_iInter fun k =>
       isClosed_le (φ k).continuous (φ j).continuous
   -- F satisfies the KKM condition

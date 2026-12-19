@@ -1,15 +1,19 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.OpenProblem.New.DisprovingStrongMSP.Problem
+public import EconCSLib.OpenProblem.New.DisprovingStrongMSP.Problem
 
 /-!
 # DisprovingStrongMSP: supporting material
 
 Auxiliary definitions and lemmas for the problem statement.
 -/
+
+@[expose] public section
 
 section
 
@@ -138,13 +142,13 @@ theorem acceptedPrefixProbability_split {n : ℕ}
     have hne : insert e (S ∩ seen.erase e) ≠ A := by
       intro h
       exact hA (h ▸ Finset.mem_insert_self e (S ∩ seen.erase e))
-    simp only [hinter, hne, if_false, mul_zero, zero_add, hinj]
+    simp only [hinter, hne, ite_false, mul_zero, zero_add, hinj]
   · have hinter : S ∩ seen = S ∩ seen.erase e := by
       conv_lhs => rw [← hseen]
       exact Finset.inter_insert_of_notMem hs
     have hne : S ∩ seen.erase e ≠ insert e A :=
       Finset.ne_insert_of_notMem _ _ hnot
-    simp only [hinter, hne, if_false, mul_zero, add_zero]
+    simp only [hinter, hne, ite_false, mul_zero, add_zero]
 
 /-- Accept with the conditional mass of the accept extension; when both extensions have
 zero mass, reject. The real-number convention `0 / 0 = 0` implements this explicitly
@@ -430,13 +434,13 @@ theorem sequentialPrefixProbability_eq {n : ℕ}
           (S ∩ revealedBeforeSet order t) (order t)
           (current_mem_revealedSet order t) hnot
         rw [revealedSet_erase_current] at h
-        simpa only [sequentialStepProbability, if_pos hmem,
+        simpa only [sequentialStepProbability, ite_eq_left hmem,
           hseen, Finset.inter_insert_of_mem hmem] using h
       · have h := conditionalAcceptance_reconstructs_reject L (revealedSet order t)
           (S ∩ revealedBeforeSet order t) (order t)
           (current_mem_revealedSet order t) hnot
         rw [revealedSet_erase_current] at h
-        simpa only [sequentialStepProbability, if_neg hmem,
+        simpa only [sequentialStepProbability, ite_eq_right hmem,
           hseen, Finset.inter_insert_of_notMem hmem] using h
 
 /-- The complete sequential accept/reject process reproduces the original law. -/

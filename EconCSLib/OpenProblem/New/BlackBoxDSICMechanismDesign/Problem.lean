@@ -1,22 +1,26 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.OpenProblem.New.Complexity.All
-import EconCSLib.OpenProblem.Util.Answer
-import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
-import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
-import Mathlib.MeasureTheory.Integral.Bochner.Basic
-import Mathlib.Probability.Independence.Basic
-import Mathlib.Probability.Independence.InfinitePi
-import Mathlib.Probability.Kernel.Basic
-import Mathlib.Tactic.DeriveFintype
-import Mathlib.Tactic.NormNum
+public import EconCSLib.OpenProblem.New.Complexity.All
+public import EconCSLib.OpenProblem.Util.Answer
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.Probability.Independence.Basic
+public import Mathlib.Probability.Independence.InfinitePi
+public import Mathlib.Probability.Kernel.Basic
+public import Mathlib.Tactic.DeriveFintype
+public import Mathlib.Tactic.NormNum
 
 /-!
 # 02. Black-box DSIC mechanism design
 -/
+
+@[expose] public section
 
 
 
@@ -39,8 +43,11 @@ open scoped ENNReal
 
 namespace EconCSLib.OpenProblem.New.EconCSBench.BlackBoxDSICMechanismDesign
 
+/-- Nonnegative real reports from the bidders. -/
 abbrev RealProfile (n : ℕ) := {v : Fin n → ℝ // ∀ i, 0 ≤ v i}
+/-- Allocation quantities indexed by bidder. -/
 abbrev Allocation (n : ℕ) := Fin n → ℝ
+/-- Allocation together with one payment per bidder. -/
 abbrev Outcome (n : ℕ) := Allocation n × (Fin n → ℝ)
 
 /-- Allocations lie in the unit cube. -/
@@ -57,9 +64,11 @@ structure AllocationOracle {n : ℕ} (Report : Type*) [MeasurableSpace Report]
     (values : Report → Fin n → ℝ) where
   values_nonnegative : ∀ r i, 0 ≤ values r i
   values_measurable : Measurable values
+  /-- Distribution of reports. -/
   prior : Measure Report
   probability : IsProbabilityMeasure prior
   independent : iIndepFun (fun i r => values r i) prior
+  /-- Distribution of allocations returned by the black box for each report. -/
   algorithm : Report → Measure (Allocation n)
   algorithm_probability : ∀ r, IsProbabilityMeasure (algorithm r)
   algorithm_measurable : ∀ s : Set (Allocation n), MeasurableSet s →
@@ -70,12 +79,14 @@ structure AllocationOracle {n : ℕ} (Report : Type*) [MeasurableSpace Report]
 structure CompatibleFeasibility {n : ℕ} {Report : Type*}
     [MeasurableSpace Report] {values : Report → Fin n → ℝ}
     (oracle : AllocationOracle Report values) where
+  /-- Allocations permitted by the environment. -/
   feasible : Set (Allocation n)
   algorithm_feasible : ∀ r, ∀ᵐ x ∂oracle.algorithm r, x ∈ feasible
 
 /-- A direct mechanism with possibly correlated realized allocation and payment. It need
 not compute the exact expected payment on every execution. -/
 structure Mechanism (Report : Type*) [MeasurableSpace Report] (n : ℕ) where
+  /-- Joint law of allocations and transfers at a report. -/
   outcome : Report → Measure (Outcome n)
   probability : ∀ r, IsProbabilityMeasure (outcome r)
   outcome_measurable : ∀ s : Set (Outcome n), MeasurableSet s →
@@ -85,11 +96,13 @@ structure Mechanism (Report : Type*) [MeasurableSpace Report] (n : ℕ) where
 separate field. -/
   payment_integrable : ∀ r i, Integrable (fun o : Outcome n => o.2 i) (outcome r)
 
+/-- Mean allocation to a bidder at the reported profile. -/
 noncomputable def Mechanism.expectedAllocation {Report : Type*}
     [MeasurableSpace Report] {n : ℕ} (M : Mechanism Report n)
     (r : Report) (i : Fin n) : ℝ :=
   ∫ o, o.1 i ∂M.outcome r
 
+/-- Mean payment by a bidder at the reported profile. -/
 noncomputable def Mechanism.expectedPayment {Report : Type*}
     [MeasurableSpace Report] {n : ℕ} (M : Mechanism Report n)
     (r : Report) (i : Fin n) : ℝ :=
@@ -113,12 +126,14 @@ noncomputable def IsDSIC {Report : Type*} [MeasurableSpace Report]
   ∀ truth alternate i, IsUnilateralDeviation values truth alternate i →
     expectedUtility values M truth alternate i ≤ expectedUtility values M truth truth i
 
+/-- Expected social welfare of the allocation algorithm under the prior. -/
 noncomputable def algorithmExpectedWelfare {Report : Type*}
     [MeasurableSpace Report] {n : ℕ} {values : Report → Fin n → ℝ}
     (O : AllocationOracle Report values) : ℝ≥0∞ :=
   ∫⁻ r, ∫⁻ x, ENNReal.ofReal (fractionalWelfare (values r) x)
     ∂O.algorithm r ∂O.prior
 
+/-- Expected social welfare of the mechanism under the prior. -/
 noncomputable def mechanismExpectedWelfare {Report : Type*}
     [MeasurableSpace Report] {n : ℕ} {values : Report → Fin n → ℝ}
     (O : AllocationOracle Report values) (M : Mechanism Report n) : ℝ≥0∞ :=
@@ -187,6 +202,7 @@ namespace EconCSLib.OpenProblem.New.EconCSBench.BlackBoxDSICMechanismDesign
 open WordRAM.FiniteData
 open MeasureTheory ProbabilityTheory
 
+/-- Probability measure giving equal mass to the two bit values. -/
 noncomputable def fairBitMeasure : Measure Bool :=
   (2 : ENNReal)⁻¹ • Measure.dirac false +
     (2 : ENNReal)⁻¹ • Measure.dirac true
@@ -209,11 +225,16 @@ namespace EconCSLib.OpenProblem.New.EconCSBench.BlackBoxDSICMechanismDesign
 open WordRAM.FiniteData
 open MeasureTheory ProbabilityTheory
 
-set_option backward.isDefEq.respectTransparency false in
+/-- Choice of how to bound the running time of a randomized computation. -/
 inductive RuntimeConvention
   | uniformAlmostSure
   | expected
-  deriving DecidableEq, Fintype
+  deriving DecidableEq
+
+/-- Explicit enumeration of the available choices. -/
+instance : Fintype RuntimeConvention where
+  elems := {.uniformAlmostSure, .expected}
+  complete x := by cases x <;> simp
 
 end EconCSLib.OpenProblem.New.EconCSBench.BlackBoxDSICMechanismDesign
 
@@ -251,6 +272,7 @@ def RealRandomSource.Value (n : ℕ) : RealRandomSource → Type
   | .prior _ => RealProfile n
   | .bit _ => Bool
 
+/-- Measurable structure on the answers from a real random source. -/
 @[reducible] def RealRandomSource.valueMeasurableSpace (n : ℕ)
     (source : RealRandomSource) : MeasurableSpace (source.Value n) :=
   match source with
@@ -267,6 +289,7 @@ def RealRandomSource.observe {n : ℕ} (source : RealRandomSource)
 /-- A product law of fresh prior samples and fair bits. Existence is required by the final
 target; no assertion is made by quantifying over an empty law type. -/
 structure FixedRealSampleLaw {n : ℕ} (O : RealOracle n) where
+  /-- Joint law of the samples supplied to the simulator. -/
   measure : Measure (RealSampleTape n)
   probability : IsProbabilityMeasure measure
   independent : iIndepFun
@@ -333,9 +356,13 @@ def RealCommand.afterBit {n : ℕ} {State : Type} :
 /-- Local-step semantics chosen independently of the algorithmic witness. Its local
 computation contract remains trusted until separately realized. -/
 structure RealBlackBoxSchema where
+  /-- Simulator states indexed by the number of bidders. -/
   State : ℕ → Type
+  /-- Measurable structure on the state space for each market size. -/
   stateSpace : (n : ℕ) → MeasurableSpace (State n)
+  /-- Initialize the state from program code and reports. -/
   initial : Code → {n : ℕ} → RealProfile n → State n
+  /-- Issue the next command from a simulator state. -/
   step : {n : ℕ} → State n → RealCommand n (State n)
   initial_measurable : ∀ program n,
     letI := stateSpace n
@@ -395,7 +422,9 @@ nonterminating tapes. -/
 structure FixedRealExecutionWitness (E : RealBlackBoxSchema) (program : Code)
     {n : ℕ} {O : RealOracle n} (algorithm : RealProfile n → Allocation n)
     (report : RealProfile n) (L : FixedRealSampleLaw O) where
+  /-- Execution budget for the simulator. -/
   fuel : RealSampleTape n → ℕ
+  /-- Outcome produced by the simulator. -/
   output : RealSampleTape n → Outcome n
   output_measurable : Measurable output
   halts : ∀ᵐ tape ∂L.measure,
@@ -449,12 +478,17 @@ namespace EconCSLib.OpenProblem.New.EconCSBench.BlackBoxDSICMechanismDesign
 namespace ExactReal
 open ExactRealController MeasureTheory ProbabilityTheory
 
-set_option backward.isDefEq.respectTransparency false in
+/-- Operations charged to the real computation. -/
 inductive Operation
   | algorithm
   | prior
   | randomBit
-  deriving DecidableEq, Fintype
+  deriving DecidableEq
+
+/-- Explicit enumeration of the available choices. -/
+instance : Fintype Operation where
+  elems := {.algorithm, .prior, .randomBit}
+  complete x := by cases x <;> simp
 
 /-- Algorithm: a=query-start and b=reply-start word registers. Prior: a=reply-start word
 register. RandomBit: a=destination word register. -/
@@ -539,12 +573,15 @@ cannot be an independently chosen expected payment rule. -/
 structure ExecutionWitness (model : WordRAM.Model) (program : Program)
     {n : ℕ} {O : RealOracle n} (algorithm : RealProfile n → Allocation n)
     (report : RealProfile n) (L : FixedRealSampleLaw O) where
+  /-- Execution budget for the real computation. -/
   fuel : RealSampleTape n → ℕ
+  /-- Outcome of the real computation. -/
   output : RealSampleTape n → Outcome n
   output_measurable : Measurable output
   halts : ∀ᵐ tape ∂L.measure,
     (run model program algorithm report tape (fuel tape)).1 = some (output tape)
 
+/-- Cost charged for the executed operations. -/
 noncomputable def ExecutionWitness.cost
     {model : WordRAM.Model} {program : Program} {n : ℕ} {O : RealOracle n}
     {algorithm : RealProfile n → Allocation n} {report : RealProfile n}
@@ -552,6 +589,7 @@ noncomputable def ExecutionWitness.cost
     (tape : RealSampleTape n) : ℕ :=
   (run model program algorithm report tape (W.fuel tape)).2
 
+/-- The computation respects the supplied resource bound. -/
 noncomputable def ExecutionWitness.Within
     {model : WordRAM.Model} {program : Program} {n : ℕ} {O : RealOracle n}
     {algorithm : RealProfile n → Allocation n} {report : RealProfile n}

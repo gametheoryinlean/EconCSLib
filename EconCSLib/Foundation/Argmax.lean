@@ -1,10 +1,12 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.Foundation.Preference
-import Mathlib.Data.List.Basic
+public import EconCSLib.Foundation.Preference
+public import Mathlib.Data.List.Basic
 
 /-!
 # EconCSLib.Foundation.Argmax
@@ -29,6 +31,8 @@ fold that keeps the running maximizer, needing only a decidable comparison
 * `List.argMaxOn_mem` — the chosen element is in the list
 * `List.argMaxOn_ge` — every element's `f`-image is `≤` the chosen one's
 -/
+
+@[expose] public section
 
 namespace List
 
@@ -78,11 +82,11 @@ private theorem foldl_max_ge [TotalPreorder Y] [DecidableLE Y] (f : X → Y) :
       intro acc x hx
       rw [List.foldl_cons]
       by_cases h : f acc ≤ f y
-      · rw [if_pos h]
+      · rw [ite_eq_left h]
         rcases List.mem_cons.mp hx with rfl | hx'
         · exact le_trans h (ih y y List.mem_cons_self)
         · exact ih y x hx'
-      · rw [if_neg h]
+      · rw [ite_eq_right h]
         have hy : f y ≤ f acc := by
           rcases TotalPreorder.le_total (f y) (f acc) with hle | hle
           · exact hle
@@ -105,9 +109,9 @@ private theorem foldl_max_mem [LE Y] [DecidableLE Y] (f : X → Y) :
       intro acc
       rw [List.foldl_cons]
       by_cases h : f acc ≤ f y
-      · rw [if_pos h]
+      · rw [ite_eq_left h]
         exact List.mem_cons_of_mem acc (ih y)
-      · rw [if_neg h]
+      · rw [ite_eq_right h]
         rcases List.mem_cons.mp (ih acc) with hr | hr
         · rw [hr]; exact List.mem_cons_self
         · exact List.mem_cons_of_mem acc (List.mem_cons_of_mem y hr)

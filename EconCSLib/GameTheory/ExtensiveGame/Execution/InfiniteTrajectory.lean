@@ -1,11 +1,13 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.GameTheory.ExtensiveGame.Execution.FiniteCompletePath
-import EconCSLib.GameTheory.ExtensiveGame.Execution.Truncation
-import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
+public import EconCSLib.GameTheory.ExtensiveGame.Execution.FiniteCompletePath
+public import EconCSLib.GameTheory.ExtensiveGame.Execution.Truncation
+public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 
 /-!
 # Executable finite prefixes and supplied infinite path laws
@@ -22,6 +24,8 @@ Existence or extension arguments for complete path measures belong in theorem
 proofs or in downstream supplied presentations. This module never
 manufactures a kernel or an infinite law through classical choice.
 -/
+
+@[expose] public section
 
 open MeasureTheory ProbabilityTheory
 open scoped ProbabilityTheory ENNReal
@@ -168,7 +172,6 @@ theorem pathLaw_initial
 
 /-- Expose a supplied almost-sure transition-coherence certificate. -/
 theorem pathLaw_ae_legalTransition
-    [(s : A.State) → Decidable (A.IsTerminal s)]
     [MeasurableSpace (A.HistoryFrom start)]
     (policy : A.StochasticHistoryPolicy start)
     (current : A.HistoryFrom start)
@@ -248,7 +251,6 @@ theorem pathLaw_ae_isCompletePlayPathFrom
 /-- Terminal histories are absorbing almost surely under an explicitly
 supplied transition-coherence certificate. -/
 theorem pathLaw_terminal_absorbing
-    [(s : A.State) → Decidable (A.IsTerminal s)]
     [MeasurableSpace (A.HistoryFrom start)]
     (policy : A.StochasticHistoryPolicy start)
     (current : A.HistoryFrom start)

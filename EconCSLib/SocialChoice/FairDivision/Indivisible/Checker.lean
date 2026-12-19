@@ -1,9 +1,11 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.SocialChoice.FairDivision.Indivisible.Efficiency
+public import EconCSLib.SocialChoice.FairDivision.Indivisible.Efficiency
 
 /-!
 # EconCSLib.SocialChoice.FairDivision.Indivisible.Checker
@@ -13,7 +15,7 @@ Noncomputable `Bool`-valued reflection helpers for indivisible-goods fairness pr
 For finite instances (finite agents and finite goods), these definitions package each
 fairness predicate as a Boolean together with a correctness theorem (`iff`). They are
 noncomputable because valuations are real-valued; they are not intended for `#eval` or
-`native_decide`.
+`decide +kernel`.
 
 ## Main definitions
 
@@ -38,6 +40,8 @@ The value codomain is fixed to `ℝ`, so no valuation-ordering typeclasses are n
 * Nisan et al., *Algorithmic Game Theory*, Chapter 11
 -/
 
+@[expose] public section
+
 namespace SocialChoice
 namespace FairDivision
 namespace Indivisible
@@ -60,7 +64,6 @@ theorem isEnvyFree_iff [Fintype N]
 
 /-! ### EF1 reflection -/
 
-set_option backward.isDefEq.respectTransparency false in
 /-- Noncomputable EF1 Boolean reflection helper.
     Returns `true` iff `A` is envy-free up to one good under valuation `v`. -/
 noncomputable def isEF1 [Fintype N] [DecidableEq N] [DecidableEq G]

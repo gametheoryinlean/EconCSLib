@@ -1,10 +1,12 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.GameTheory.ExtensiveGame.Execution.History
-import EconCSLib.GameTheory.ExtensiveGame.GameTreeNE
+public import EconCSLib.GameTheory.ExtensiveGame.Execution.History
+public import EconCSLib.GameTheory.ExtensiveGame.GameTreeNE
 
 /-!
 # EconCSLib.GameTheory.ExtensiveGame.FiniteArenaExtraction
@@ -33,6 +35,8 @@ small certified extraction constructors that can be extended case by case.
 * `ExtensiveGame.ExtractsGameTree.node_head_reachable` — the extracted head
   child is reached by one Arena transition.
 -/
+
+@[expose] public section
 
 namespace ExtensiveGame
 
@@ -70,6 +74,7 @@ The relation is intentionally assumption-explicit: each decision node supplies a
 complete nonempty action enumeration, a player owner, and extracted child trees
 for exactly that action list. -/
 mutual
+  /-- A state and a finite tree agree on terminal payoffs and possible moves. -/
   inductive ExtractsGameTree : G.State → GameTree N U → Prop where
     | leaf (s : G.State) (hs : G.isTerminal s) :
         ExtractsGameTree s (GameTree.Leaf (G.payoff s))
@@ -81,6 +86,7 @@ mutual
         (htail : ExtractsGameTreeList s tail tailTrees) :
         ExtractsGameTree s (GameTree.Node i headTree tailTrees)
 
+  /-- Relate an ordered list of actions to the corresponding list of child trees. -/
   inductive ExtractsGameTreeList :
       (s : G.State) → List (G.Action s) → List (GameTree N U) → Prop where
     | nil (s : G.State) : ExtractsGameTreeList s [] []

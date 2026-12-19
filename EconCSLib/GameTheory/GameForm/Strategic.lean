@@ -3,9 +3,10 @@ Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.GameTheory.GameForm.Basic
-import EconCSLib.GameTheory.StrategicGame.NashEquilibrium
+public import EconCSLib.GameTheory.GameForm.Basic
+public import EconCSLib.GameTheory.StrategicGame.NashEquilibrium
 
 /-!
 # Interpreting a game form as a strategic game
@@ -14,6 +15,8 @@ An outcome utility turns a deterministic game form into a strategic game.
 The two Nash predicates then coincide by definition. Keeping this bridge
 separate lets the other game forms import just the deterministic definitions.
 -/
+
+@[expose] public section
 
 namespace GameForm
 

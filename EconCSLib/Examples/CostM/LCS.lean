@@ -1,15 +1,17 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.Foundation.CostM
-import EconCSLib.Foundation.CostM.Visited
-import Mathlib.Data.Finset.Basic
-import Mathlib.Data.Finset.Card
-import Mathlib.Data.Finset.Lattice.Lemmas
-import Mathlib.Data.Finset.Prod
-import Mathlib.Data.Finset.Range
+public import EconCSLib.Foundation.CostM
+public import EconCSLib.Foundation.CostM.Visited
+public import Mathlib.Data.Finset.Basic
+public import Mathlib.Data.Finset.Card
+public import Mathlib.Data.Finset.Lattice.Lemmas
+public import Mathlib.Data.Finset.Prod
+public import Mathlib.Data.Finset.Range
 
 /-!
 # EconCSLib.Examples.CostM.LCS
@@ -48,6 +50,8 @@ deduplication algebraically.
 cardinality bound. This file uses `Visited (ℕ × ℕ)` (2-D index) and
 gets a polynomial bound — same monoid shape, one dimension higher.
 -/
+
+@[expose] public section
 
 namespace LCS
 

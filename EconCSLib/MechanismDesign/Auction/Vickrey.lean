@@ -1,10 +1,12 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.MechanismDesign.Auction.AuctionBasic
-import EconCSLib.Foundation.OrderedGroup
+public import EconCSLib.MechanismDesign.Auction.AuctionBasic
+public import EconCSLib.Foundation.OrderedGroup
 
 /-!
 # EconCSLib.MechanismDesign.Auction.Vickrey
@@ -57,6 +59,8 @@ Satisfied by `ℤ`, `ℚ`, `ℝ`, and any `LinearOrderedField`.
 * [Vickrey, *Counterspeculation, Auctions, and Competitive Sealed Tenders*, 1961]
 * Ma Jiajun, Wang Haocheng — original formalization in math-xmum/gametheory
 -/
+
+@[expose] public section
 
 variable {I : Type*} [Fintype I] [Nontrivial I] [DecidableEq I]
 variable {U : Type*} [AddCommGroup U] [LinearOrder U] [IsOrderedAddMonoid U]
@@ -118,12 +122,12 @@ variable {v : I → U}
 omit [IsOrderedAddMonoid U] in
 /-- If `i` is the winner, utility is `v i − secondPrice b`. -/
 lemma utility_winner {b : I → U} {i : I} (h : i = winner b) :
-    utility v b i = v i - secondPrice b := if_pos h
+    utility v b i = v i - secondPrice b := ite_eq_left h
 
 omit [IsOrderedAddMonoid U] in
 /-- If `i` is not the winner, utility is `0`. -/
 lemma utility_loser {b : I → U} {i : I} (h : i ≠ winner b) :
-    utility v b i = 0 := if_neg h
+    utility v b i = 0 := ite_eq_right h
 
 /-- Truthful bidding yields nonneg utility. -/
 lemma utility_nonneg {b : I → U} {i : I} (htruth : b i = v i) :
@@ -199,7 +203,8 @@ omit [IsOrderedAddMonoid U] in
 /-- `game v` equals the strategic game induced by `mechanism`.
 
   The payoffs agree because `paymentRule b i = if i = winner b then secondPrice b else 0`,
-  so `(fun w pay v i => if i = w then v i - pay i else 0) (winner b) (paymentRule b) v i = utility v b i`. -/
+  so `(fun w pay v i => if i = w then v i - pay i else 0) (winner b) (paymentRule b) v i
+    = utility v b i`. -/
 lemma game_eq_toStrategicGame (v : I → U) :
     game v = mechanism.toStrategicGame
       (fun (w : I) (pay : I → U) (vals : I → U) (i : I) => if i = w then vals i - pay i else 0)
@@ -210,7 +215,6 @@ lemma game_eq_toStrategicGame (v : I → U) :
   simp [utility, winner, secondPrice]
   split_ifs <;> simp_all
 
-set_option backward.isDefEq.respectTransparency false in
 /-- **Vickrey's Theorem** (mechanism design form):
   The second-price auction satisfies dominant-strategy incentive compatibility.
 
@@ -219,10 +223,16 @@ set_option backward.isDefEq.respectTransparency false in
   mechanism. Proof follows from `truthful_weakly_dominant` via `game_eq_toStrategicGame`. -/
 theorem mechanism_isDSIC :
     mechanism.isDSIC
-      (fun (w : I) (pay : I → U) (vals : I → U) (i : I) => if i = w then vals i - pay i else 0) := by
+      (fun (w : I) (pay : I → U) (vals : I → U) (i : I) => if i = w then vals i - pay i else 0) :=
+        by
   intro v i
-  convert truthful_weakly_dominant v i using 1
-  exact (game_eq_toStrategicGame v).symm
+  have h := truthful_weakly_dominant v i
+  unfold IsWeaklyDominant at h ⊢
+  intro s b
+  specialize h s b
+  simp only [game, mechanism, MechanismWithTransfers.toStrategicGame, utility,
+    StrategicGame.deviate] at h ⊢
+  split_ifs at * <;> assumption
 
 end SecondPrice
 

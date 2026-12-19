@@ -14,8 +14,8 @@ lean:
     - EconCSLib.GameTheory.StrategicGame.ZeroSum.MatrixGame
     - EconCSLib.GameTheory.StrategicGame.ZeroSum.MatrixGameNash
   declarations:
-    - MatrixGame.guarantee_I
-    - MatrixGame.guarantee_II
+    - MatrixGame.guaranteeI
+    - MatrixGame.guaranteeII
     - MatrixGame.maximin
     - MatrixGame.minimax
     - MatrixGame.value_eq_maximin

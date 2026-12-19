@@ -1,10 +1,12 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.SocialChoice.FairDivision.Divisible.Valuation
-import EconCSLib.SocialChoice.FairDivision.Fairness
+public import EconCSLib.SocialChoice.FairDivision.Divisible.Valuation
+public import EconCSLib.SocialChoice.FairDivision.Fairness
 
 /-!
 # EconCSLib.SocialChoice.FairDivision.Divisible.Basic
@@ -51,6 +53,8 @@ type `Set Ω`.
 * Robertson–Webb, *Cake-Cutting Algorithms* (1998)
 -/
 
+@[expose] public section
+
 namespace SocialChoice
 namespace FairDivision
 namespace Divisible
@@ -77,7 +81,7 @@ def IsProportional {N Ω V : Type*} [Preorder V] [Semiring V] (n : ℕ)
   ∀ i : N, μ.val i Set.univ ≤ (n : V) * μ.val i (A i)
 
 /-- Equitable: every agent assigns exactly the same value to their own piece. -/
-def IsEquitable {N Ω V : Type*} [Preorder V]
+def IsEquitable {N Ω V : Type*}
     (cv : CakeValuation N Ω V) (A : Allocation N Ω) : Prop :=
   ∀ i j : N, cv.val i (A i) = cv.val j (A j)
 

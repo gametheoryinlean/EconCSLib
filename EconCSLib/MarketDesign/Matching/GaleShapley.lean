@@ -1,15 +1,17 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.MarketDesign.Matching.Basic
-import Mathlib.Data.Fin.Basic
-import Mathlib.Data.List.Basic
-import Mathlib.Data.List.MinMax
-import Mathlib.Tactic
-import Mathlib.Data.Finset.Basic
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
+public import EconCSLib.MarketDesign.Matching.Basic
+public import Mathlib.Data.Fin.Basic
+public import Mathlib.Data.List.Basic
+public import Mathlib.Data.List.MinMax
+public import Mathlib.Tactic
+public import Mathlib.Data.Finset.Basic
+public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 
 /-!
 # EconCSLib.MarketDesign.Matching.GaleShapley
@@ -67,11 +69,11 @@ All preserved by every `daStep` (preservation lemmas listed in parentheses).
                 ▼
             finalState
             │   │   │
-            │   │   └─► holding_injective  ──┐
-            │   │                            ├─► gs_bijective ──┐
-            │   └─────► all men held        ─┘                  │
+            │   │   └─→ holding_injective  ──┐
+            │   │                            ├─→ gs_bijective ──┐
+            │   └─────→ all men held        ─┘                  │
             │                                                   ▼
-            └─────► RSInv@finalState ──► no blocking pair (stability)
+            └─────→ RSInv@finalState ──→ no blocking pair (stability)
                        │       └────── HoldInv@finalState
                        │
                        └── relies on rank-mono + JInv
@@ -93,6 +95,8 @@ and at termination `RSInv` rules out blocking pairs (`rsinv_stability`).
   deferred-acceptance algorithm and its stability theorem.
 -/
 
+@[expose] public section
+
 open List Finset
 
 namespace GS
@@ -102,6 +106,7 @@ namespace GS
 /-- List-based preferences: `prefs i` is a full permutation of `Fin n`,
     ordered from most to least preferred. -/
 structure Preferences (n : ℕ) where
+  /-- Each participant's list of partners in decreasing order of preference. -/
   prefs : Fin n → List (Fin n)
   valid : ∀ i, (prefs i).Nodup ∧ (prefs i).length = n
 
@@ -118,7 +123,9 @@ lemma pref_list_mem {n : ℕ} (l : List (Fin n)) (hnd : l.Nodup) (hlen : l.lengt
 
 /-- DA state: per-man proposal cursor + per-woman tentative hold. -/
 structure DAState (n : ℕ) where
+  /-- Index of each proposer's next choice. -/
   nextChoice : Fin n → ℕ
+  /-- The proposal currently held by each receiver, if any. -/
   holding    : Fin n → Option (Fin n)
 
 /-- Initial state: all women free, all men start at proposal index 0. -/
@@ -273,10 +280,10 @@ noncomputable def ofEquivData (wPrefs mPrefs : GS.Preferences n) :
         { reflexive := by intro ow; cases ow <;> simp
           transitive := by
             intro ow1 ow2 ow3 h12 h23
-            cases ow1 <;> cases ow2 <;> cases ow3 <;> simp_all
+            cases ow1 <;> cases ow2 <;> cases ow3 <;> simp_all only
             exact Nat.le_trans h12 h23
           total := by
-            intro ow1 ow2; cases ow1 <;> cases ow2 <;> simp
+            intro ow1 ow2; cases ow1 <;> cases ow2 <;> simp only [or_self, or_true, or_false]
             exact Nat.le_or_le _ _ } }
   prefW := fun j =>
     { rel := fun om1 om2 =>
@@ -289,10 +296,10 @@ noncomputable def ofEquivData (wPrefs mPrefs : GS.Preferences n) :
         { reflexive := by intro om; cases om <;> simp
           transitive := by
             intro om1 om2 om3 h12 h23
-            cases om1 <;> cases om2 <;> cases om3 <;> simp_all
+            cases om1 <;> cases om2 <;> cases om3 <;> simp_all only
             exact Nat.le_trans h12 h23
           total := by
-            intro om1 om2; cases om1 <;> cases om2 <;> simp
+            intro om1 om2; cases om1 <;> cases om2 <;> simp only [or_self, or_true, or_false]
             exact Nat.le_or_le _ _ } }
 
 end MatchingMarket
@@ -325,6 +332,7 @@ variable (w m : Preferences n)
 
 /-! #### Invariant 1: `holding` rank monotonically improves -/
 
+omit [NeZero n] in
 /-- After one `daStep`, woman `j`'s held man's rank can only decrease (she only upgrades). -/
 lemma holding_rank_mono_step (s : DAState n) (j : Fin n) {hval : Fin n}
     (hh : s.holding j = some hval) :
@@ -341,6 +349,7 @@ lemma holding_rank_mono_step (s : DAState n) (j : Fin n) {hval : Fin n}
       · exact ⟨p, rfl, Nat.le_of_lt hlt⟩
       · exact ⟨hval, rfl, le_refl _⟩
 
+omit [NeZero n] in
 /-- Rank-mono over any `daRun`. -/
 lemma holding_rank_mono_run (fuel : ℕ) (s : DAState n) (j : Fin n) {hval : Fin n}
     (hh : s.holding j = some hval) :
@@ -356,6 +365,7 @@ lemma holding_rank_mono_run (fuel : ℕ) (s : DAState n) (j : Fin n) {hval : Fin
         exact ⟨h2, hh2, Nat.le_trans hrk2 hrk1⟩
       · exact ⟨hval, hh, le_refl _⟩
 
+omit [NeZero n] in
 /-- Once held, always held over `daRun`. -/
 lemma held_preserved_run (fuel : ℕ) (s : DAState n) (j : Fin n) {hval : Fin n}
     (hh : s.holding j = some hval) :
@@ -378,6 +388,7 @@ private lemma pl_free_props {n : ℕ} (s : DAState n) (m : Preferences n) (j k :
     Finset.mem_univ, true_and, Bool.and_eq_true, beq_iff_eq] at hk
   exact hk
 
+omit [NeZero n] in
 /-- In `daStep`, `holding` remains injective. -/
 lemma holding_injective_step (s : DAState n)
     (hinj : ∀ j1 j2 : Fin n, ∀ i : Fin n,
@@ -408,7 +419,7 @@ lemma holding_injective_step (s : DAState n)
     simp only [hs, show (Finset.univ.filter (fun k =>
         isFree s k && (propTarget m k (s.nextChoice k) == some j))).val.toList.argmin
         (fun k => idxOf k (w.prefs j)) = bn j from rfl] at hj <;>
-    simp_all [bn] <;> split_ifs at hj with hlt <;> simp_all
+    simp_all [bn]; split_ifs at hj with hlt <;> simp_all
   rcases result_source j1 hj1 with hbn1 | hold1
   · -- i came via proposals to j1 → i was free in s
     have hi_free : isFree s i = true := (pl_free_props s m j1 i (bn_mem j1 i hbn1)).1
@@ -424,12 +435,14 @@ lemma holding_injective_step (s : DAState n)
     · -- both via old holding → induction hypothesis
       exact hinj j1 j2 i hold1 hold2
 
+omit [NeZero n] in
 /-- Over `daRun`, holding remains injective. -/
 lemma holding_injective_run (fuel : ℕ) (s : DAState n)
     (hinj : ∀ j1 j2 : Fin n, ∀ i : Fin n,
       s.holding j1 = some i → s.holding j2 = some i → j1 = j2) :
     ∀ j1 j2 : Fin n, ∀ i : Fin n,
-      (daRun w m fuel s).holding j1 = some i → (daRun w m fuel s).holding j2 = some i → j1 = j2 := by
+      (daRun w m fuel s).holding j1 = some i → (daRun w m fuel s).holding j2 = some i → j1 = j2 :=
+        by
   induction fuel generalizing s with
   | zero   => exact hinj
   | succ k ih =>
@@ -438,6 +451,7 @@ lemma holding_injective_run (fuel : ℕ) (s : DAState n)
       · exact ih (daStep w m s) (holding_injective_step w m s hinj)
       · exact hinj
 
+omit [NeZero n] in
 /-- `initState` has trivially injective holding (all `none`). -/
 lemma initState_injective :
     ∀ j1 j2 : Fin n, ∀ i : Fin n,
@@ -476,16 +490,19 @@ needs in both directions. -/
 private def JInv (m : Preferences n) (s : DAState n) : Prop :=
   ∀ i p : Fin n, p ∈ (m.prefs i).take (s.nextChoice i) → ∃ h : Fin n, s.holding p = some h
 
+omit [NeZero n] in
 private lemma jinv_init (m : Preferences n) : JInv m (initState n) := by
   intro i p hp; simp [initState] at hp
 
+omit [NeZero n] in
 /-- Free man `i` proposing to woman `p` makes her held in `daStep`. -/
 private lemma daStep_held_of_free_prop (w m : Preferences n) (s : DAState n) (i p : Fin n)
     (hfi : isFree s i = true) (hpt : propTarget m i (s.nextChoice i) = some p) :
     ∃ h : Fin n, (daStep w m s).holding p = some h := by
   have hi_in : i ∈ (Finset.univ.filter (fun k : Fin n =>
       isFree s k && (propTarget m k (s.nextChoice k) == some p))).val.toList :=
-    Multiset.mem_toList.mpr (Finset.mem_val.mpr (Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp [hfi, hpt]⟩))
+    Multiset.mem_toList.mpr (Finset.mem_val.mpr (Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp
+      [hfi, hpt]⟩))
   -- The proposer list is nonempty (i is in it), so argmin returns Some.
   set pl := (Finset.univ.filter (fun k : Fin n =>
       isFree s k && (propTarget m k (s.nextChoice k) == some p))).val.toList with hpl_def
@@ -495,9 +512,10 @@ private lemma daStep_held_of_free_prop (w m : Preferences n) (s : DAState n) (i 
   obtain ⟨q, hq⟩ := hbn
   simp only [daStep, ← hpl_def]
   cases hs : s.holding p with
-  | none   => simp only [hs, hq]; exact ⟨q, rfl⟩
-  | some h => simp only [hs, hq]; split_ifs <;> exact ⟨_, rfl⟩
+  | none   => simp only [hq]; exact ⟨q, rfl⟩
+  | some h => simp only [hq]; split_ifs <;> exact ⟨_, rfl⟩
 
+omit [NeZero n] in
 /-- `JInv` is preserved by one `daStep`. -/
 private lemma jinv_step (w m : Preferences n) (s : DAState n) (hj : JInv m s) :
     JInv m (daStep w m s) := by
@@ -532,6 +550,7 @@ private lemma jinv_step (w m : Preferences n) (s : DAState n) (hj : JInv m s) :
     rw [daStep_nc_held hfi] at hp
     obtain ⟨h, hh⟩ := hj i p hp; exact mono h hh
 
+omit [NeZero n] in
 /-- `JInv` over `daRun`. -/
 private lemma jinv_run (w m : Preferences n) (fuel : ℕ) (s : DAState n) (hj : JInv m s) :
     JInv m (daRun w m fuel s) := by
@@ -542,6 +561,7 @@ private lemma jinv_run (w m : Preferences n) (fuel : ℕ) (s : DAState n) (hj : 
       · exact ih _ (jinv_step w m s hj)
       · exact hj
 
+omit [NeZero n] in
 /-- `nextChoice i ≥ n` + injectivity + `JInv` → man `i` is not free. -/
 private lemma not_free_of_nc_ge (m : Preferences n) (s : DAState n) (i : Fin n)
     (hj : JInv m s)
@@ -566,6 +586,7 @@ private lemma not_free_of_nc_ge (m : Preferences n) (s : DAState n) (i : Fin n)
   obtain ⟨j, rfl⟩ := hfsurj i
   exact ⟨j, (hall j).choose_spec⟩
 
+omit [NeZero n] in
 /-- `nextChoice i ≤ n` for `daStep`. -/
 private lemma daStep_nc_le_n (w m : Preferences n) (s : DAState n)
     (hnc0 : ∀ i : Fin n, s.nextChoice i ≤ n)
@@ -574,10 +595,11 @@ private lemma daStep_nc_le_n (w m : Preferences n) (s : DAState n)
     (i : Fin n) : (daStep w m s).nextChoice i ≤ n := by
   by_cases hfi : isFree s i = true
   · rw [daStep_nc_free hfi]
-    by_contra h_gt; push_neg at h_gt
+    by_contra h_gt; push Not at h_gt
     exact absurd (not_free_of_nc_ge m s i hj hinj (by omega)) (by simp [hfi])
   · rw [daStep_nc_held (by simpa using hfi)]; exact hnc0 i
 
+omit [NeZero n] in
 /-- `nextChoice i ≤ n` over `daRun`. -/
 private lemma nc_le_n_run (w m : Preferences n) (fuel : ℕ) (s : DAState n)
     (hnc0 : ∀ i : Fin n, s.nextChoice i ≤ n)
@@ -592,6 +614,7 @@ private lemma nc_le_n_run (w m : Preferences n) (fuel : ℕ) (s : DAState n)
             (holding_injective_step w m s hinj)
       · exact hnc0 i
 
+omit [NeZero n] in
 /-- `∑ nextChoice` strictly increases when free men exist. -/
 private lemma nc_sum_increase (w m : Preferences n) (s : DAState n)
     (hne : (freeMenSet s).Nonempty) :
@@ -605,6 +628,7 @@ private lemma nc_sum_increase (w m : Preferences n) (s : DAState n)
     · simp [daStep_nc_held (by simpa using hfi)]
   · exact ⟨i0, Finset.mem_univ _, by simp [daStep_nc_free hi0]⟩
 
+omit [NeZero n] in
 /-- `∑ nextChoice ≤ n * n` is preserved over `daRun`. -/
 private lemma nc_sum_le_nn (w m : Preferences n) (fuel : ℕ) (s : DAState n)
     (hnc0 : ∀ i : Fin n, s.nextChoice i ≤ n)
@@ -622,9 +646,10 @@ private lemma nc_sum_le_nn (w m : Preferences n) (fuel : ℕ) (s : DAState n)
             ≤ ∑ _i : Fin n, n :=
               Finset.sum_le_sum (fun i _ => daStep_nc_le_n w m s hnc0 hj hinj i)
           _ = n * n := by
-              simp [Finset.sum_const, Finset.card_univ, Fintype.card_fin, mul_comm]
+              simp [Finset.sum_const, Finset.card_univ, Fintype.card_fin]
       · exact hsum0
 
+omit [NeZero n] in
 /-- After `fuel` rounds ending with free men, `∑ nextChoice` grew by ≥ `fuel`. -/
 private lemma nc_sum_grows (w m : Preferences n) (fuel : ℕ) (s : DAState n)
     (hnc0 : ∀ i : Fin n, s.nextChoice i ≤ n)
@@ -647,11 +672,12 @@ private lemma nc_sum_grows (w m : Preferences n) (fuel : ℕ) (s : DAState n)
         linarith
       · -- freeMenSet s = ∅: daRun (k+1) s = s
         simp only [Finset.not_nonempty_iff_eq_empty] at hne_s
-        simp only [daRun, hne_s, Finset.not_nonempty_iff_eq_empty, ↓reduceIte] at hne_end
+        simp only [daRun, hne_s] at hne_end
         exact absurd hne_s (Finset.nonempty_iff_ne_empty.mp hne_end)
 
 /-! #### Proposal rank bound: the core of Roth-Sotomayor -/
 
+omit [NeZero n] in
 /-- When free man `j` proposes to woman `i` in `daStep`, the resulting hold has rank ≤ j. -/
 private lemma proposal_rank_bound (w m : Preferences n) (s : DAState n) (j i : Fin n)
     (hfj : isFree s j = true) (hpt : propTarget m j (s.nextChoice j) = some i) :
@@ -676,14 +702,15 @@ private lemma proposal_rank_bound (w m : Preferences n) (s : DAState n) (j i : F
   simp only [daStep, ← hpl_def]
   cases hs : s.holding i with
   | none =>
-      simp only [hs, hq]
+      simp only [hq]
       exact ⟨q, rfl, hq_le⟩
   | some h =>
-      simp only [hs, hq]
+      simp only [hq]
       split_ifs with hlt
       · exact ⟨q, rfl, hq_le⟩
       · exact ⟨h, rfl, Nat.le_trans (Nat.le_of_not_lt hlt) hq_le⟩
 
+omit [NeZero n] in
 /-- Over a daRun, if man j proposed to woman i at the first step, woman i's final partner
     has rank ≤ j's rank in w.prefs i. -/
 private lemma proposal_rank_bound_run (w m : Preferences n) (fuel : ℕ) (s : DAState n)
@@ -735,13 +762,15 @@ private def RSInv (w m : Preferences n) (s : DAState n) : Prop :=
   ∀ j i : Fin n, i ∈ (m.prefs j).take (s.nextChoice j) →
     ∃ h : Fin n, s.holding i = some h ∧ (w.prefs i).idxOf h ≤ (w.prefs i).idxOf j
 
+omit [NeZero n] in
 private lemma rsinv_init (w m : Preferences n) : RSInv w m (initState n) := by
   intro j i hi; simp [initState] at hi
 
+omit [NeZero n] in
 /-- RSInv is preserved by one daStep. -/
 private lemma rsinv_step (w m : Preferences n) (s : DAState n)
     (hrs : RSInv w m s)
-    (hnc0 : ∀ k : Fin n, s.nextChoice k ≤ n) :
+    (_hnc0 : ∀ k : Fin n, s.nextChoice k ≤ n) :
     RSInv w m (daStep w m s) := by
   intro j i hi
   by_cases hfj : isFree s j = true
@@ -773,6 +802,7 @@ private lemma rsinv_step (w m : Preferences n) (s : DAState n)
     obtain ⟨h', hh', hrk'⟩ := holding_rank_mono_step w m s i hh
     exact ⟨h', hh', Nat.le_trans hrk' hrk⟩
 
+omit [NeZero n] in
 /-- RSInv over daRun. -/
 private lemma rsinv_run (w m : Preferences n) (fuel : ℕ) (s : DAState n)
     (hrs : RSInv w m s)
@@ -805,9 +835,11 @@ of [`galeShapley_isStable`] and the preservation lemma [`holdinv_step`]. -/
 def HoldInv (m : Preferences n) (s : DAState n) : Prop :=
   ∀ j p : Fin n, s.holding p = some j → p ∈ (m.prefs j).take (s.nextChoice j)
 
+omit [NeZero n] in
 lemma holdinv_init (m : Preferences n) : HoldInv m (initState n) := by
   intro j p hp; simp [initState] at hp
 
+omit [NeZero n] in
 /-- `HoldInv` is preserved by one DA step.
 
 Proof structure: case-analyze on the pair `(s.holding p, bestNew p)` that
@@ -908,6 +940,7 @@ lemma holdinv_step (w m : Preferences n) (s : DAState n)
           · -- `h` stays: same as Case 3 above.
             exact preserve_hold (Option.some.inj hp) hs
 
+omit [NeZero n] in
 private lemma holdinv_run (w m : Preferences n) (fuel : ℕ) (s : DAState n)
     (hh : HoldInv m s) : HoldInv m (daRun w m fuel s) := by
   induction fuel generalizing s with
@@ -917,10 +950,12 @@ private lemma holdinv_run (w m : Preferences n) (fuel : ℕ) (s : DAState n)
       · exact ih _ (holdinv_step w m s hh)
       · exact hh
 
+omit [NeZero n] in
 lemma holdinv_finalState (w m : Preferences n) :
     HoldInv m (finalState w m) :=
   holdinv_run w m (n * n + 1) (initState n) (holdinv_init m)
 
+omit [NeZero n] in
 /-- RSInv at finalState. -/
 private lemma rsinv_finalState (w m : Preferences n) :
     RSInv w m (finalState w m) := by
@@ -957,6 +992,7 @@ variable (w m : Preferences n)
 
 /-! #### Invariant 3: termination -/
 
+omit [NeZero n] in
 /-- At termination, every man is held (no free man remains).
     Proof: if a free man remained, `nc_sum_grows` would give `n*n + 1 ≤ n*n`, contradiction. -/
 lemma finalState_no_free_men :
@@ -984,11 +1020,13 @@ lemma finalState_no_free_men :
 
 /-! #### Total matching -/
 
+omit [NeZero n] in
 /-- At termination, every man is held by some woman. -/
 lemma final_all_men_held :
     ∀ i : Fin n, ∃ j : Fin n, (finalState w m).holding j = some i := by
   intro i; exact (not_isFree_iff _ _).mp (finalState_no_free_men w m i)
 
+omit [NeZero n] in
 /-- `finalState` holding is injective. -/
 lemma final_holding_injective :
     ∀ j1 j2 : Fin n, ∀ i : Fin n,
@@ -1000,7 +1038,7 @@ lemma final_all_women_hold :
     ∀ j : Fin n, ∃ i : Fin n, (finalState w m).holding j = some i := by
   intro j
   by_contra hnone
-  push_neg at hnone
+  push Not at hnone
   -- j holds nobody, but every man is held by some woman ≠ j (pigeon-hole).
   have hall := final_all_men_held w m
   have hinj := final_holding_injective w m
@@ -1033,7 +1071,7 @@ lemma gs_injective : Function.Injective (gs w m) := by
   simp only [gs] at heq
   obtain ⟨i1, hi1⟩ := final_all_women_hold w m j1
   obtain ⟨i2, hi2⟩ := final_all_women_hold w m j2
-  simp [hi1, hi2] at heq; subst heq
+  simp only [hi1, Fin.default_eq_zero, Option.getD_some, hi2] at heq; subst heq
   exact final_holding_injective w m j1 j2 i1 hi1 hi2
 
 /-- `gs w m` is a bijection on `Fin n`. -/
@@ -1050,7 +1088,7 @@ lemma gs_bijective : Function.Bijective (gs w m) :=
 -- Expected stable: a holds B(1), b holds A(0), c holds C(2).
 --
 -- `finalState` is `noncomputable` (uses classical choice via `argmin`), so
--- `#eval` is not available.  A `native_decide`-based checker can be added once
+-- `#eval` is not available.  A kernel-checked example can be added once
 -- a computable version is provided (future work).
 -- #eval (GS.finalState wPrefs3 mPrefs3).holding 0  -- expected: some 1
 

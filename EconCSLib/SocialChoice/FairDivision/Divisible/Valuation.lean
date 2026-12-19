@@ -1,10 +1,12 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.SocialChoice.FairDivision.Divisible.Allocation
-import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
+public import EconCSLib.SocialChoice.FairDivision.Divisible.Allocation
+public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
 
 /-!
 # EconCSLib.SocialChoice.FairDivision.Divisible.Valuation
@@ -14,6 +16,8 @@ Valuation-side infrastructure for divisible goods (cake cutting).
 This file contains the abstract cake-valuation interface, the standard
 measure-based specialization, and normalization vocabulary.
 -/
+
+@[expose] public section
 
 namespace SocialChoice
 namespace FairDivision

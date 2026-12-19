@@ -1,9 +1,11 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.GameTheory.ExtensiveGame.Execution.StoppedExecution
+public import EconCSLib.GameTheory.ExtensiveGame.Execution.StoppedExecution
 
 /-!
 # Terminal-aware stopped execution
@@ -12,12 +14,16 @@ This regression verifies that a history policy is never queried for an action
 after execution has reached a terminal state.
 -/
 
+@[expose] public section
+
 namespace Examples.TerminalStoppedExecution
 
+/-- The two states of the stopped-execution example. -/
 inductive State
   | root
   | terminal
 
+/-- An arena with a single move from the root to a terminal state. -/
 def arena : Arena where
   State := State
   Action
@@ -26,6 +32,7 @@ def arena : Arena where
   next
     | .root, _ => .terminal
 
+/-- Take the unique action whenever the history is nonterminal. -/
 def policy : arena.HistoryPolicy State.root :=
   fun current hnonterminal => by
     cases h : current.1 with
@@ -37,6 +44,7 @@ def policy : arena.HistoryPolicy State.root :=
           exact ⟨fun action => nomatch action⟩
         exact (hnonterminal hterminal).elim
 
+/-- Decide terminality by inspecting the endpoint. -/
 local instance terminalDecidable :
     (s : arena.State) → Decidable (arena.IsTerminal s) :=
   fun s =>

@@ -1,10 +1,12 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.SocialChoice.FairDivision.Welfare
-import Mathlib.Data.Real.Basic
+public import EconCSLib.SocialChoice.FairDivision.Welfare
+public import Mathlib.Basic.Real.Basic
 
 /-!
 # EconCSLib.SocialChoice.FairDivision.Cardinal
@@ -16,6 +18,8 @@ The primary interface here is the standard no-externality model
 share. It is independent from the ordinal `ShareInstance` layer; bridges derive
 ordinal preferences from utility when needed.
 -/
+
+@[expose] public section
 
 namespace SocialChoice
 namespace FairDivision

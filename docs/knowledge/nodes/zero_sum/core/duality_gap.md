@@ -50,8 +50,8 @@ player I can secure with $x$, so the two one-sided guarantees meet at the
 value.
 
 The Lean development uses the finite-mixed-strategy specialisation
-`L(y) = A.guarantee_II y` (maximum over pure rows) and
-`M(x) = A.guarantee_I x` (minimum over pure columns); the Loomis-style
+`L(y) = A.guaranteeII y` (maximum over pure rows) and
+`M(x) = A.guaranteeI x` (minimum over pure columns); the Loomis-style
 order-characterisation lemmas turn this into the full bilinear gap.
 
 ## References

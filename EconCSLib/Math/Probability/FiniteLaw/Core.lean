@@ -512,7 +512,7 @@ def expectRat (law : FiniteLaw α) (value : α → ℚ) : ℚ :=
 result independent of how the law is split into atoms. -/
 def expect {K : Type*} [DivisionSemiring K] [CharZero K]
     (law : FiniteLaw α) (value : α → K) : K :=
-  (law.atoms.map fun atom => (atom.2 : K) * value atom.1).sum
+  (law.atoms.map fun atom => NNRat.castHom K atom.2 * value atom.1).sum
 
 /-- The rational evaluator is the specialization of `expect` to ℚ. -/
 theorem expect_rat (law : FiniteLaw α) (value : α → ℚ) :

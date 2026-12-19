@@ -1,13 +1,11 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import Mathlib.Data.Fin.Tuple.Basic
-
-
-
-section
+public import Mathlib.Data.Fin.Tuple.Basic
 
 /-!
 # Boolean circuits and End-of-Line
@@ -17,6 +15,10 @@ End-of-Line relation; it does not assign solver-declared costs or prove a
 complexity-model equivalence. The optional Word-RAM reduction in `PCPForPPAD` uses
 structural bit encodings and `WordRAM.Search.Reduction`.
 -/
+
+@[expose] public section
+section
+
 namespace EconCSLib.OpenProblem.New.EconCSBench
 
 /-!
@@ -36,12 +38,14 @@ inductive BooleanGate (inputs previous : ℕ)
   | or (left right : BooleanGateInput inputs previous)
   | xor (left right : BooleanGateInput inputs previous)
 
+/-- Read an input bit or an earlier gate value. -/
 def BooleanGateInput.eval {inputs previous : ℕ}
     (primary : Fin inputs → Bool) (computed : Fin previous → Bool) :
     BooleanGateInput inputs previous → Bool
   | .input index => primary index
   | .previous index => computed index
 
+/-- Evaluate a Boolean gate from input bits and earlier gates. -/
 def BooleanGate.eval {inputs previous : ℕ}
     (primary : Fin inputs → Bool) (computed : Fin previous → Bool) :
     BooleanGate inputs previous → Bool
@@ -56,8 +60,11 @@ def BooleanGate.eval {inputs previous : ℕ}
 
 /-- A topologically ordered acyclic Boolean circuit. -/
 structure BooleanCircuit (inputs outputs : ℕ) where
+  /-- Number of gates in the circuit. -/
   gateCount : ℕ
+  /-- Gate at each position, restricted to earlier wires. -/
   gate : (index : Fin gateCount) → BooleanGate inputs index.val
+  /-- Wires read as the circuit outputs. -/
   output : Fin outputs → BooleanGateInput inputs gateCount
 
 /-- Evaluate the first `count` gates. -/
@@ -91,13 +98,17 @@ def BooleanCircuit.wordSize {inputs outputs : ℕ}
 ## End-of-Line
 -/
 
+/-- The all-zero vertex of the Boolean hypercube. -/
 def zeroBitVector (bits : ℕ) : Fin bits → Bool := fun _ => false
 
 /-- Succinct End-of-Line instance with the designated source promise `P(0)=0`, `S(0)≠0`,
 `P(S(0))=0`. -/
 structure EndOfLineInput where
+  /-- Bit length of a vertex. -/
   bits : ℕ
+  /-- Circuit computing the proposed successor. -/
   successor : BooleanCircuit bits bits
+  /-- Circuit computing the proposed predecessor. -/
   predecessor : BooleanCircuit bits bits
   predecessor_source : predecessor.eval (zeroBitVector bits) =
     zeroBitVector bits
@@ -107,6 +118,7 @@ structure EndOfLineInput where
   source_edge : predecessor.eval (successor.eval (zeroBitVector bits)) =
     zeroBitVector bits
 
+/-- Type of candidate witnesses for the given End-of-Line instance. -/
 abbrev EndOfLineOutput (input : EndOfLineInput) :=
   Fin input.bits → Bool
 

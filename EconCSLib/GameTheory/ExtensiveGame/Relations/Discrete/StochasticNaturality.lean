@@ -1,10 +1,12 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.GameTheory.ExtensiveGame.Execution.StochasticExecution
-import EconCSLib.GameTheory.ExtensiveGame.Relations.Discrete.Morphism
+public import EconCSLib.GameTheory.ExtensiveGame.Execution.StochasticExecution
+public import EconCSLib.GameTheory.ExtensiveGame.Relations.Discrete.Morphism
 
 /-!
 # Naturality of bounded stochastic history execution
@@ -13,6 +15,8 @@ This relation-side module proves exact FiniteLaw naturality under a strict
 isomorphism of complete-history unfoldings. The execution implementation
 therefore remains independent of the higher Arena relation hierarchy.
 -/
+
+@[expose] public section
 
 namespace Arena.Iso
 

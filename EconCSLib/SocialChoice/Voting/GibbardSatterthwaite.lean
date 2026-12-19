@@ -1,12 +1,14 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.SocialChoice.Voting.Arrow
-import EconCSLib.SocialChoice.Voting.ProfileSurgery
-import Mathlib.Data.Fintype.Basic
-import Mathlib.Data.Fintype.Card
+public import EconCSLib.SocialChoice.Voting.Arrow
+public import EconCSLib.SocialChoice.Voting.ProfileSurgery
+public import Mathlib.Data.Fintype.Basic
+public import Mathlib.Data.Fintype.Card
 
 /-!
 # EconCSLib.SocialChoice.Voting.GibbardSatterthwaite
@@ -29,6 +31,8 @@ voting architecture is being rebuilt.
 * [MSZ] Chapter 21, Theorems 21.27, 21.35, 21.39
 * Gibbard (1973), Satterthwaite (1975)
 -/
+
+@[expose] public section
 
 namespace SocialChoice
 namespace Voting
@@ -181,7 +185,7 @@ theorem monotonic_zProfile [Fintype N] [Fintype A]
 /-- If every voter strictly prefers `a` to `b`, then a unanimous monotonic
 resolute voting rule cannot choose `b`. This is the set-valued strict-profile
 form of [MSZ 21.32]. -/
-theorem unanimous_strict_pref_not_chosen [Fintype N] [Nonempty N] [Fintype A]
+theorem unanimous_strict_pref_not_chosen [Fintype N] [Fintype A]
     (f : VotingRule N A) (hU : Unanimity f) (_hM : Monotonicity f)
     (P : Profile N A) {a b : A}
     (hab : ∀ i : N, Prefers P i a b) :
@@ -191,7 +195,7 @@ theorem unanimous_strict_pref_not_chosen [Fintype N] [Nonempty N] [Fintype A]
 /-- Under unanimity and monotonicity, every winner of `zProfile P Q R` belongs
 to `R` whenever `R` is nonempty. This is the set-valued strict-profile form of
 [MSZ 21.33]. -/
-theorem zProfile_choice_mem [Fintype N] [Nonempty N] [Fintype A]
+theorem zProfile_choice_mem [Fintype N] [Fintype A]
     (f : VotingRule N A) (hU : Unanimity f) (_hM : Monotonicity f)
     (P Q : Profile N A) (R : Set A) [∀ a : A, Decidable (a ∈ R)]
     (hR : R.Nonempty) {a : A} (ha : a ∈ f (zProfile P Q R)) :
@@ -237,7 +241,7 @@ private noncomputable def revealedRel [Fintype N] [Fintype A]
   classical
   exact a = b ∨ a ∈ f (choiceProfile P (pairSet a b))
 
-private theorem revealedRel_total [Fintype N] [Nonempty N] [Fintype A]
+private theorem revealedRel_total [Fintype N] [Fintype A]
     (f : VotingRule N A) (hf_total : IsTotal f)
     (hU : Unanimity f) (hM : Monotonicity f)
     (P : Profile N A) (a b : A) :
@@ -267,7 +271,7 @@ private theorem revealedRel_total [Fintype N] [Nonempty N] [Fintype A]
           (mem_pair_left b a) hbChoice
       exact Or.inr hb
 
-private theorem revealedRel_trans [Fintype N] [Nonempty N] [Fintype A]
+private theorem revealedRel_trans [Fintype N] [Fintype A]
     (f : VotingRule N A) (hf_total : IsTotal f) (hf_res : Resolute f)
     (hU : Unanimity f) (hM : Monotonicity f)
     (P : Profile N A) :
@@ -328,7 +332,7 @@ private theorem revealedRel_trans [Fintype N] [Nonempty N] [Fintype A]
         simpa using hcBC
       exact hbc_eq this.symm
 
-private noncomputable def revealedSWF [Fintype N] [Nonempty N] [Fintype A]
+private noncomputable def revealedSWF [Fintype N] [Fintype A]
     (f : VotingRule N A) (hf_total : IsTotal f) (hf_res : Resolute f)
     (hU : Unanimity f) (hM : Monotonicity f) : SWF N A :=
   fun P =>
@@ -350,7 +354,7 @@ private theorem revealedSWF_unanimity [Fintype N] [Nonempty N] [Fintype A]
     let i : N := Classical.ofNonempty
     exact (Prefers.asymm P i (hab i)) (hab i)
   have hnotB : b ∉ f (choiceProfile P (pairSet a b)) := by
-    apply hU
+    refine hU _ a b ?_
     intro i
     simpa [choiceProfile] using
       (zProfile_prefers_inside P P (pairSet a b)
@@ -368,7 +372,7 @@ private theorem revealedSWF_unanimity [Fintype N] [Nonempty N] [Fintype A]
     rcases hba with hEq | hb
     · exact hne hEq.symm
     · have hnotB' : b ∉ f (choiceProfile P (pairSet b a)) := by
-        apply hU
+        refine hU _ a b ?_
         intro i
         simpa [choiceProfile] using
           (zProfile_prefers_inside P P (pairSet b a)
@@ -419,7 +423,7 @@ private theorem binary_choice_preserved [Fintype N] [Fintype A]
           (mem_pair_left a b) (by intro hx; exact hx.elim hxa_eq hxb) i
         exact False.elim ((Prefers.asymm (zProfile Q Q (pairSet a b)) i hax) hxa))
 
-private theorem revealedSWF_iia [Fintype N] [Nonempty N] [Fintype A]
+private theorem revealedSWF_iia [Fintype N] [Fintype A]
     (f : VotingRule N A) (hf_total : IsTotal f) (hf_res : Resolute f)
     (hU : Unanimity f) (hM : Monotonicity f) :
     SWF.IIA (revealedSWF f hf_total hf_res hU hM) := by

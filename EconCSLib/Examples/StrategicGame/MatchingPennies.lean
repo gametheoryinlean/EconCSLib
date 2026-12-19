@@ -1,10 +1,12 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.GameTheory.StrategicGame.ZeroSum.MatrixGameNash
-import EconCSLib.GameTheory.StrategicGame.ZeroSum.StochasticMatrix
+public import EconCSLib.GameTheory.StrategicGame.ZeroSum.MatrixGameNash
+public import EconCSLib.GameTheory.StrategicGame.ZeroSum.StochasticMatrix
 
 /-!
 # EconCSLib.Examples.StrategicGame.MatchingPennies
@@ -23,6 +25,8 @@ attained by both players' uniform strategy `(1/2, 1/2)`.
 [MFoGT Chapter 2, Section 2.2]
 -/
 
+@[expose] public section
+
 open EconCSLib.StrategicGame
 
 namespace EconCSLib.StrategicGame.Examples
@@ -36,14 +40,14 @@ def matchingPennies : MatrixGame (Fin 2) (Fin 2) ℝ where
     matchingPennies.g i j = if i = j then 1 else -1 := rfl
 
 /-- Both players' uniform mixed strategy `(1/2, 1/2)` on `Fin 2`. -/
-noncomputable abbrev matchingPenniesUniform : stdSimplex ℝ (Fin 2) :=
+noncomputable abbrev matchingPenniesUniform : simplexWeights ℝ (Fin 2) :=
   EconCSLib.StrategicGame.uniformDist
 
 /-- Player 1 uniformly mixing guarantees a payoff of at least `0` against
 every pure column. -/
 theorem matchingPennies_uniform_row_guarantee (j : Fin 2) :
     0 ≤ matchingPennies.Ej matchingPenniesUniform j := by
-  show (0 : ℝ) ≤ ∑ i, matchingPenniesUniform.val i * matchingPennies.g i j
+  change (0 : ℝ) ≤ ∑ i, matchingPenniesUniform.val i * matchingPennies.g i j
   simp only [matchingPennies_g, Fin.sum_univ_two, uniformDist_val,
              Fintype.card_fin]
   fin_cases j <;> norm_num
@@ -52,7 +56,7 @@ theorem matchingPennies_uniform_row_guarantee (j : Fin 2) :
 pure row. -/
 theorem matchingPennies_uniform_column_guarantee (i : Fin 2) :
     matchingPennies.Ei i matchingPenniesUniform ≤ 0 := by
-  show ∑ j, matchingPenniesUniform.val j * matchingPennies.g i j ≤ (0 : ℝ)
+  change ∑ j, matchingPenniesUniform.val j * matchingPennies.g i j ≤ (0 : ℝ)
   simp only [matchingPennies_g, Fin.sum_univ_two, uniformDist_val,
              Fintype.card_fin]
   fin_cases i <;> norm_num
@@ -73,7 +77,7 @@ theorem matchingPennies_uniform_row_optimal :
   rw [matchingPennies_value]
   have heq : matchingPennies.E matchingPenniesUniform y' =
       wsum y' (fun j => matchingPennies.Ej matchingPenniesUniform j) := by
-    show wsum matchingPenniesUniform (fun i => wsum y' (matchingPennies.g i))
+    change wsum matchingPenniesUniform (fun i => wsum y' (matchingPennies.g i))
         = wsum y' (fun j => wsum matchingPenniesUniform (fun i => matchingPennies.g i j))
     exact wsum_wsum_comm matchingPenniesUniform y' matchingPennies.g
   rw [heq]

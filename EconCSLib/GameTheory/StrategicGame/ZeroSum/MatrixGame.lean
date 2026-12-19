@@ -1,11 +1,13 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.Math.Simplex
-import EconCSLib.GameTheory.StrategicGame.ZeroSum.Basic
-import EconCSLib.Math.Minimax.Loomis
+public import EconCSLib.Math.Simplex
+public import EconCSLib.GameTheory.StrategicGame.ZeroSum.Basic
+public import EconCSLib.Math.Minimax.Loomis
 
 /-!
 # EconCSLib.GameTheory.StrategicGame.ZeroSum.MatrixGame
@@ -42,6 +44,8 @@ by Ma Jia-Jun, HXZ, yuxuan, and Lazyfill.
 * [LRS] Laraki, Renault, Sorin, Theorem 2.3.1
 -/
 
+@[expose] public section
+
 open Finset BigOperators Matrix
 
 /-! ### Matrix game -/
@@ -74,27 +78,27 @@ variable {𝕜 : Type} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜
 variable (A : MatrixGame I J 𝕜)
 
 /-- Expected payoff when Player I uses mixed strategy `x` against pure column `j`. -/
-noncomputable def payoffAgainstColumn (x : stdSimplex 𝕜 I) (j : J) : 𝕜 :=
+def payoffAgainstColumn (x : simplexWeights 𝕜 I) (j : J) : 𝕜 :=
   x ⬝ᵥ fun i => A.g i j
 
 /-- Expected payoff when pure row `i` faces Player II's mixed strategy `y`. -/
-noncomputable def payoffAgainstRow (i : I) (y : stdSimplex 𝕜 J) : 𝕜 :=
+def payoffAgainstRow (i : I) (y : simplexWeights 𝕜 J) : 𝕜 :=
   y ⬝ᵥ A.g i
 
 /-- Expected payoff when Player I uses mixed strategy `x` and Player II uses `y`. -/
-noncomputable def expectedPayoff (x : stdSimplex 𝕜 I) (y : stdSimplex 𝕜 J) : 𝕜 :=
+def expectedPayoff (x : simplexWeights 𝕜 I) (y : simplexWeights 𝕜 J) : 𝕜 :=
   x ⬝ᵥ fun i => A.payoffAgainstRow i y
 
 /-- Expected payoff when Player I uses mixed strategy `x` and Player II uses `y`. -/
-noncomputable def E (x : stdSimplex 𝕜 I) (y : stdSimplex 𝕜 J) : 𝕜 :=
+def E (x : simplexWeights 𝕜 I) (y : simplexWeights 𝕜 J) : 𝕜 :=
   A.expectedPayoff x y
 
 /-- Expected payoff when Player I uses `x` against pure column `j`. -/
-noncomputable def Ej (x : stdSimplex 𝕜 I) (j : J) : 𝕜 :=
+def Ej (x : simplexWeights 𝕜 I) (j : J) : 𝕜 :=
   A.payoffAgainstColumn x j
 
 /-- Expected payoff when pure row `i` faces Player II's mixed strategy `y`. -/
-noncomputable def Ei (i : I) (y : stdSimplex 𝕜 J) : 𝕜 :=
+def Ei (i : I) (y : simplexWeights 𝕜 J) : 𝕜 :=
   A.payoffAgainstRow i y
 
 /-! ### Pure-row / pure-column guarantees -/
@@ -104,12 +108,12 @@ noncomputable def Ei (i : I) (y : stdSimplex 𝕜 J) : 𝕜 :=
 
     A finite `Finset.inf'` over `J`, so only `[LinearOrder 𝕜]` is needed —
     no order completeness. -/
-noncomputable def guarantee_I (x : stdSimplex 𝕜 I) : 𝕜 :=
+def guaranteeI (x : simplexWeights 𝕜 I) : 𝕜 :=
   Finset.inf' univ Finset.univ_nonempty (fun j => A.Ej x j)
 
 /-- Player II's guaranteed loss using mixed strategy `y`:
     the maximum expected payoff (for Player I) over all of Player I's pure responses. -/
-noncomputable def guarantee_II (y : stdSimplex 𝕜 J) : 𝕜 :=
+def guaranteeII (y : simplexWeights 𝕜 J) : 𝕜 :=
   Finset.sup' univ Finset.univ_nonempty (fun i => A.Ei i y)
 
 /-! ### Value predicates (field-generic)
@@ -125,15 +129,15 @@ below are unavailable. -/
 least `v` (existence), and no strictly larger value is achievable
 (maximality). -/
 def IsMaximin (A : MatrixGame I J 𝕜) (v : 𝕜) : Prop :=
-  (∃ x : stdSimplex 𝕜 I, ∀ j, v ≤ A.Ej x j) ∧
-  (∀ w, (∃ x : stdSimplex 𝕜 I, ∀ j, w ≤ A.Ej x j) → w ≤ v)
+  (∃ x : simplexWeights 𝕜 I, ∀ j, v ≤ A.Ej x j) ∧
+  (∀ w, (∃ x : simplexWeights 𝕜 I, ∀ j, w ≤ A.Ej x j) → w ≤ v)
 
 /-- `v` is a **minimax value** of `A`: some column strategy caps player I's
 payoff at `v` (existence), and no strictly smaller cap is achievable
 (minimality). -/
 def IsMinimax (A : MatrixGame I J 𝕜) (v : 𝕜) : Prop :=
-  (∃ y : stdSimplex 𝕜 J, ∀ i, A.Ei i y ≤ v) ∧
-  (∀ w, (∃ y : stdSimplex 𝕜 J, ∀ i, A.Ei i y ≤ w) → v ≤ w)
+  (∃ y : simplexWeights 𝕜 J, ∀ i, A.Ei i y ≤ v) ∧
+  (∀ w, (∃ y : simplexWeights 𝕜 J, ∀ i, A.Ei i y ≤ w) → v ≤ w)
 
 /-- `v` is **the value** of `A` (saddle-point form): there exist a row
 mixed strategy `x` and column mixed strategy `y` such that `x` guarantees
@@ -141,7 +145,7 @@ at least `v` against every column and `y` caps player I's payoff at `v`
 against every row. Field-generic; `MatrixGame.value` below is the
 ℝ-valued specialisation (via `iSup`) when `𝕜` admits order completeness. -/
 def IsValue (A : MatrixGame I J 𝕜) (v : 𝕜) : Prop :=
-  ∃ x : stdSimplex 𝕜 I, ∃ y : stdSimplex 𝕜 J,
+  ∃ x : simplexWeights 𝕜 I, ∃ y : simplexWeights 𝕜 J,
     (∀ j, v ≤ A.Ej x j) ∧ (∀ i, A.Ei i y ≤ v)
 
 end LayerTwo
@@ -166,12 +170,12 @@ variable (A : MatrixGame I J 𝕜)
 /-- The maximin value: the best guarantee Player I can achieve.
     `maximin = sup_x inf_j E(x, j)` -/
 noncomputable def maximin : 𝕜 :=
-  iSup (fun x => A.guarantee_I x)
+  iSup (fun x => A.guaranteeI x)
 
 /-- The minimax value: the best guarantee Player II can achieve.
     `minimax = inf_y sup_i E(i, y)` -/
 noncomputable def minimax : 𝕜 :=
-  iInf (fun y => A.guarantee_II y)
+  iInf (fun y => A.guaranteeII y)
 
 end LayerThreeSup
 
@@ -212,7 +216,7 @@ theorem minimax_theorem : A.maximin = A.minimax :=
 
     [MSZ Theorem 5.11, LRS Theorem 2.3.1] -/
 theorem minimax_optimal_strategies :
-    ∃ (xx : stdSimplex ℝ I) (yy : stdSimplex ℝ J) (v : ℝ),
+    ∃ (xx : simplexWeights ℝ I) (yy : simplexWeights ℝ J) (v : ℝ),
       (∀ j : J, A.Ej xx j ≥ v) ∧
       (∀ i : I, A.Ei i yy ≤ v) := by
   obtain ⟨xx, Hxx⟩ := MinimaxLoomis.exists_xx_lam0 A.g

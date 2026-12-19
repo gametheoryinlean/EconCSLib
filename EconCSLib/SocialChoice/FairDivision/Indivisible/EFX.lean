@@ -1,13 +1,16 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.SocialChoice.FairDivision.Indivisible.Fairness
-import Mathlib.Tactic.FinCases
-import Mathlib.Data.Finset.Powerset
-import Mathlib.Data.Finset.Max
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
+public import Mathlib.Data.Fintype.EquivFin
+public import EconCSLib.SocialChoice.FairDivision.Indivisible.Fairness
+public import Mathlib.Tactic.FinCases
+public import Mathlib.Data.Finset.Powerset
+public import Mathlib.Data.Finset.Max
+public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 
 /-!
 # EconCSLib.SocialChoice.FairDivision.Indivisible.EFX
@@ -56,6 +59,8 @@ develops a separate EF1 algorithm for many agents.
 * Plaut–Roughgarden, "Almost Envy-Freeness with General Valuations" (SODA 2018)
 * Chaudhury, Garg, Mehlhorn — "EFX Allocations for Three Agents" (EC 2020)
 -/
+
+@[expose] public section
 
 open Finset
 
@@ -145,14 +150,15 @@ theorem efx_two_agents_two_goods [DecidableEq G]
     The residual case (Case C: the best-good argument for zero-v₁ goods) is handled
     by the minimization over `S_star.card`, which rules out keeping the same
     agent-1 value with a strictly smaller chosen bundle. -/
-
 private noncomputable def mkAlloc [DecidableEq G] (allGoods S : Finset G) :
     Allocation (Fin 2) G :=
   fun i => if i = 0 then S else allGoods \ S
 
 private lemma mkAlloc_isAllocation [DecidableEq G] (allGoods S : Finset G)
     (hS : S ⊆ allGoods) : IsAllocation allGoods (mkAlloc allGoods S) := by
-  constructor <;> simp_all +decide [ Finset.ext_iff ];
+  constructor <;> simp_all +decide only [ne_eq, Fin.forall_fin_two, Fin.isValue, disjoint_self,
+    bot_eq_empty, Finset.ext_iff, notMem_empty, iff_true, IsEmpty.forall_iff, forall_const,
+    true_and, and_true, mem_biUnion, mem_univ, Fin.exists_fin_two];
   · exact ⟨ Finset.disjoint_sdiff, Finset.disjoint_sdiff.symm ⟩;
   · intro g; unfold mkAlloc; by_cases hg : g ∈ S <;> aesop;
 
@@ -163,7 +169,8 @@ private lemma feasible_nonempty [DecidableEq G]
       (fun S => w.toValuation.val 0 (allGoods \ S) ≤ w.toValuation.val 0 S)).Nonempty := by
   -- Since `allGoods` itself satisfies the condition, the set is nonempty.
   use allGoods
-  simp
+  simp only [Fin.isValue, mem_filter, mem_powerset, Std.le_refl, sdiff_self, bot_eq_empty,
+    AdditiveValuation.toValuation_empty, true_and]
   exact Finset.sum_nonneg fun g _ => hnn₀ g
 
 private lemma optimal_exists [DecidableEq G]
@@ -179,10 +186,16 @@ private lemma optimal_exists [DecidableEq G]
         w.toValuation.val 0 (allGoods \ S') ≤ w.toValuation.val 0 S' →
         w.toValuation.val 1 S' = w.toValuation.val 1 S_star →
         S_star.card ≤ S'.card) := by
-  obtain ⟨S₁, hS₁⟩ : ∃ S₁ ∈ allGoods.powerset.filter (fun S => w.toValuation.val 0 (allGoods \ S) ≤ w.toValuation.val 0 S), ∀ S' ∈ allGoods.powerset.filter (fun S => w.toValuation.val 0 (allGoods \ S) ≤ w.toValuation.val 0 S), w.toValuation.val 1 S₁ ≤ w.toValuation.val 1 S' := by
+  obtain ⟨S₁, hS₁⟩ : ∃ S₁ ∈ allGoods.powerset.filter (fun S => w.toValuation.val 0 (allGoods \ S)
+      ≤ w.toValuation.val 0 S), ∀ S' ∈ allGoods.powerset.filter (fun S => w.toValuation.val 0
+      (allGoods \ S) ≤ w.toValuation.val 0 S), w.toValuation.val 1 S₁ ≤ w.toValuation.val 1 S' := by
     apply_rules [ Finset.exists_min_image ];
     exact feasible_nonempty w hnn₀ allGoods;
-  obtain ⟨S_star, hS_star⟩ : ∃ S_star ∈ (allGoods.powerset.filter (fun S => w.toValuation.val 0 (allGoods \ S) ≤ w.toValuation.val 0 S)).filter (fun S => w.toValuation.val 1 S = w.toValuation.val 1 S₁), ∀ S' ∈ (allGoods.powerset.filter (fun S => w.toValuation.val 0 (allGoods \ S) ≤ w.toValuation.val 0 S)).filter (fun S => w.toValuation.val 1 S = w.toValuation.val 1 S₁), S_star.card ≤ S'.card := by
+  obtain ⟨S_star, hS_star⟩ : ∃ S_star ∈ (allGoods.powerset.filter (fun S => w.toValuation.val 0
+      (allGoods \ S) ≤ w.toValuation.val 0 S)).filter (fun S => w.toValuation.val 1 S
+      = w.toValuation.val 1 S₁), ∀ S' ∈ (allGoods.powerset.filter (fun S => w.toValuation.val 0
+      (allGoods \ S) ≤ w.toValuation.val 0 S)).filter (fun S => w.toValuation.val 1 S
+      = w.toValuation.val 1 S₁), S_star.card ≤ S'.card := by
     apply_rules [ Finset.exists_min_image ];
     exact ⟨ S₁, by aesop ⟩;
   grind
@@ -209,17 +222,23 @@ private lemma agent1_efx [DecidableEq G]
     (g : G) (hg : g ∈ S_star) :
     w.toValuation.val 1 (S_star \ {g}) ≤ w.toValuation.val 1 (allGoods \ S_star) := by
   contrapose! hMinV;
-  refine' ⟨ if w.toValuation.val 0 ( allGoods \ ( S_star \ { g } ) ) ≤ w.toValuation.val 0 ( S_star \ { g } ) then S_star \ { g } else ( allGoods \ S_star ) ∪ { g }, _, _, _ ⟩ <;> simp_all +decide [ Finset.subset_iff ];
+  refine ⟨ if w.toValuation.val 0 ( allGoods \ ( S_star \ { g } ) ) ≤ w.toValuation.val 0 ( S_star \
+    { g } ) then S_star \ { g } else ( allGoods \ S_star ) ∪ { g }, ?_, ?_, ?_ ⟩ <;>
+    simp_all +decide only [Fin.isValue, subset_iff, union_singleton];
   · split_ifs <;> aesop;
-  · split_ifs <;> simp_all +decide [ Finset.sdiff_singleton_eq_erase ];
-    rw [ show allGoods \ insert g ( allGoods \ S_star ) = S_star \ { g } from ?_, show insert g ( allGoods \ S_star ) = ( allGoods \ S_star ) ∪ { g } from ?_ ];
+  · split_ifs <;> simp_all +decide only [Fin.isValue, sdiff_singleton_eq_erase, not_le];
+    rw [ show allGoods \ insert g ( allGoods \ S_star ) = S_star \ { g } from ?_, show insert g
+      ( allGoods \ S_star ) = ( allGoods \ S_star ) ∪ { g } from ?_ ];
     · convert le_trans _ ( le_of_lt ‹_› ) using 1;
-      · congr with x ; by_cases hx : x = g <;> aesop;
+      · congr with x; by_cases hx : x = g <;> aesop;
       · rw [ Finset.sdiff_singleton_eq_erase ];
     · aesop;
     · ext x; by_cases hx : x = g <;> aesop;
-  · split_ifs <;> simp_all +decide [ Finset.sdiff_singleton_eq_erase, AdditiveValuation.toValuation ];
-    · specialize hMinCard ( S_star.erase g ) ; simp_all +decide;
+  · split_ifs <;> simp_all +decide only [Fin.isValue, AdditiveValuation.toValuation,
+      sdiff_singleton_eq_erase, sum_erase_eq_sub, sub_lt_self_iff, not_le, mem_sdiff,
+      not_true_eq_false, and_false, not_false_eq_true, sum_insert];
+    · specialize hMinCard ( S_star.erase g ); simp_all +decide only [Fin.isValue, mem_erase, ne_eq,
+        implies_true, sum_erase_eq_sub, sub_eq_self, card_erase_of_mem, forall_const];
       exact lt_of_le_of_ne (hnn₁ g) fun h => absurd (hMinCard h.symm)
         ( Nat.not_le_of_gt ( Nat.sub_lt ( Finset.card_pos.mpr ⟨ g, hg ⟩ ) zero_lt_one ) );
     · have hsum : (∑ x ∈ S_star.erase g, w.weight 1 x) =
@@ -230,16 +249,19 @@ private lemma agent1_efx [DecidableEq G]
       simpa [add_comm, add_left_comm, add_assoc, sub_eq_add_neg] using hlt
 
 /-- **EFX existence for 2 agents** (general m goods, additive nonneg valuations). -/
-theorem efx_exists_two_agents [Fintype G] [DecidableEq G]
+theorem efx_exists_two_agents [Finite G] [DecidableEq G]
     (w : AdditiveValuation (Fin 2) G)
     (hnn₀ : ∀ g, 0 ≤ w.weight 0 g)
     (hnn₁ : ∀ g, 0 ≤ w.weight 1 g)
     (allGoods : Finset G) :
     ∃ A : Allocation (Fin 2) G, IsAllocation allGoods A ∧ IsEFX w.toValuation A := by
+  let := Fintype.ofFinite G
   obtain ⟨S_star, hSub, hfeas, hMinV, hMinCard⟩ := optimal_exists w hnn₀ allGoods
   refine ⟨mkAlloc allGoods S_star, mkAlloc_isAllocation allGoods S_star hSub, ?_⟩
   intro i j hij g hg
-  fin_cases i <;> fin_cases j <;> simp_all [mkAlloc]
+  fin_cases i <;> fin_cases j <;> simp_all only [Fin.isValue, mkAlloc, Fin.zero_eta, ↓reduceIte,
+    ne_eq, not_true_eq_false, Fin.mk_one, Fin.one_eq_zero_iff, zero_add, OfNat.ofNat_ne_one,
+    mem_sdiff, Fin.zero_eq_one_iff, Nat.reduceAdd, not_false_eq_true]
   · exact agent0_efx w hnn₀ allGoods S_star hfeas g
   · exact agent1_efx w hnn₁ allGoods S_star hSub hMinV hMinCard g hg
 

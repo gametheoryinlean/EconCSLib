@@ -1,13 +1,11 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.OpenProblem.New.Complexity.ResourceBounds
-
-
-
-section
+public import EconCSLib.OpenProblem.New.Complexity.ResourceBounds
 
 /-!
 # Deterministic public-blackboard communication
@@ -20,6 +18,9 @@ require multiple bit nodes.
 This is a public-blackboard. See [Roughgarden, Communication Complexity (for Algorithm
 Designers), §§4.2, 7.3], https://arxiv.org/abs/1509.06257.
 -/
+
+@[expose] public section
+section
 
 namespace EconCSLib.OpenProblem.New.EconCSBench
 universe u v w
@@ -59,6 +60,7 @@ def BitCommunicationTree.communicationCost
 structure BitCommunicationProtocol
     (Party : Type u) (PrivateInput : Party → Type v) {Output : Type w}
     (function : ((party : Party) → PrivateInput party) → Output) where
+  /-- Communication tree implementing the protocol. -/
   tree : BitCommunicationTree Party PrivateInput Output
   correct : ∀ profile, (tree.run profile).1 = function profile
 

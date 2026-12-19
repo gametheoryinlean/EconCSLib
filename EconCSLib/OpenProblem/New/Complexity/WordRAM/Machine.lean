@@ -1,14 +1,12 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import Mathlib.Data.Nat.Bits
-import Mathlib.Data.Nat.Log
-
-
-
-section
+public import Mathlib.Data.Nat.Bits
+public import Mathlib.Data.Nat.Log
 
 /-!
 # Bounded Word-RAM
@@ -26,6 +24,9 @@ zero-initialized registers and working memory.
 `Implementation` consists of a program, a fuel bound, and correctness for the fixed
 encodings. Input size is the array's bit capacity, `m * wordWidth`.
 -/
+
+@[expose] public section
+section
 
 namespace EconCSLib.OpenProblem.New.WordRAM
 
@@ -56,12 +57,15 @@ execution and independent of the input. Fixing a `Model` outside an `Implementat
 makes algorithms compared at that model use the same width; the full complexity class
 may quantify over a fixed factor together with the chosen implementation. -/
 structure Model where
+  /-- Factor governing the word width as a function of input length. -/
   widthFactor : ℕ
   widthFactor_pos : 0 < widthFactor
 
 /-- A fixed lossless representation as a finite list of unsigned words. -/
 structure Encoding (Input : Type u) where
+  /-- Serialize an input into machine words. -/
   encode : Input → List ℕ
+  /-- Recover an input from words when the encoding is valid. -/
   decode : List ℕ → Option Input
   decode_encode : ∀ input, decode (encode input) = some input
 
@@ -83,7 +87,9 @@ def Encoding.bitSize {Input : Type u} (encoding : Encoding Input)
 
 /-- A lossless output representation whose type may depend on the input. -/
 structure DependentEncoding {Input : Type u} (Output : Input → Type v) where
+  /-- Serialize an output for the given input. -/
   encode : (input : Input) → Output input → List ℕ
+  /-- Decode an output relative to the given input. -/
   decode : (input : Input) → List ℕ → Option (Output input)
   decode_encode : ∀ input output,
     decode input (encode input output) = some output
@@ -150,6 +156,7 @@ inductive Instruction
 
 /-- A single finite program, independent of the input. -/
 structure Program where
+  /-- Encoded machine instructions. -/
   code : Array Instruction
 
 /-- Total-map states need not be bounded or default-initialized in isolation.
@@ -157,8 +164,11 @@ structure Program where
 bounded words and modify finitely many cells. Runtime claims must not replace this
 canonical input state with arbitrary preloaded memory. -/
 structure MachineState where
+  /-- Address of the current instruction. -/
   pc : ℕ
+  /-- Register contents indexed by register number. -/
   registers : ℕ → ℕ
+  /-- Machine words stored at each address. -/
   memory : ℕ → ℕ
 
 private def inputMemory (input : List ℕ) : ℕ → ℕ :=
@@ -166,7 +176,7 @@ private def inputMemory (input : List ℕ) : ℕ → ℕ :=
 
 /-- Initial state: input word `i` is stored at memory address `i`, and register zero
 contains the number of input words. -/
-def MachineState.initial (width : ℕ) (input : List ℕ) : MachineState where
+@[no_expose] def MachineState.initial (width : ℕ) (input : List ℕ) : MachineState where
   pc := 0
   registers := Function.update (fun _ ↦ 0) 0
     (normalizeWord width input.length)
@@ -184,14 +194,19 @@ private def writeRegister (width : ℕ) (state : MachineState)
 private def readWords (memory : ℕ → ℕ) (start length : ℕ) : List ℕ :=
   (List.range length).map fun offset => memory (start + offset)
 
+/-- Possible control outcomes of a single machine step. -/
 inductive StepStatus
   | running
   | halted (output : List ℕ)
   | faulted
 
+/-- State, status and charge returned by a step. -/
 structure StepOutcome where
+  /-- Configuration after the step. -/
   state : MachineState
+  /-- Control outcome of the step. -/
   status : StepStatus
+  /-- Cost incurred by the instruction. -/
   cost : ℕ
 
 private def running (state : MachineState) : StepOutcome :=
@@ -208,7 +223,7 @@ private def binary (width : ℕ) (state : MachineState)
   | none => fault state
 
 /-- Execute one fetched instruction. -/
-def step (width : ℕ) (program : Program) (state : MachineState) : StepOutcome :=
+@[no_expose] def step (width : ℕ) (program : Program) (state : MachineState) : StepOutcome :=
   match program.code[state.pc]? with
   | none => fault state
   | some instruction =>
@@ -292,15 +307,20 @@ def step (width : ℕ) (program : Program) (state : MachineState) : StepOutcome 
             { state with pc :=
                 if state.registers conditionRegister = 0 then ifFalse else ifTrue }
 
+/-- Reasons a bounded run can stop. -/
 inductive Termination
   | halted (output : List ℕ)
   | faulted
   | outOfFuel
   deriving DecidableEq
 
+/-- Result of executing the machine with a step budget. -/
 structure ExecutionResult where
+  /-- Reason for termination. -/
   termination : Termination
+  /-- Last machine configuration. -/
   state : MachineState
+  /-- Total cost accumulated during execution. -/
   cost : ℕ
 
 /-- Fuelled deterministic execution. Fuel is a proof device and is not charged; every
@@ -337,7 +357,9 @@ structure Implementation
     (inputEncoding : Encoding Input)
     (outputEncoding : DependentEncoding Output)
     (function : (input : Input) → Output input) where
+  /-- Program run by the machine. -/
   program : Program
+  /-- Number of steps available to the program. -/
   fuel : Input → ℕ
   input_fits : ∀ input word, word ∈ inputEncoding.encode input →
     FitsInWord (inputEncoding.width model input) word

@@ -1,9 +1,11 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.GameTheory.ExtensiveGame.Execution.History
+public import EconCSLib.GameTheory.ExtensiveGame.Execution.History
 
 /-!
 # Legacy payoff-aware API migration
@@ -13,14 +15,16 @@ over the canonical payoff-free structural owners. It deliberately covers only
 the compatibility surface introduced by the minimal-core migration.
 -/
 
+@[expose] public section
+
 namespace Examples.ExtensiveGame.LegacyApiMigration
 
 universe uN uU
 
 variable {N : Type uN} {U : Type uU}
 
-#check _root_.ExtensiveGame.ofArena
-#check _root_.ExtensiveGame.ofControlledGame
+example := @_root_.ExtensiveGame.ofArena
+example := @_root_.ExtensiveGame.ofControlledGame
 
 /-- Forgetting structural data and reattaching the existing payoff is a
 round-trip. -/

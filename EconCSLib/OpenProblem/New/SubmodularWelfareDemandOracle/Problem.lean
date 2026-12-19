@@ -1,18 +1,22 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.OpenProblem.New.Complexity.All
-import EconCSLib.OpenProblem.SubmodularWelfareDemandOracle
-import EconCSLib.OpenProblem.Util.Answer
-import Mathlib.Analysis.SpecialFunctions.Exp
-import Mathlib.Data.Fintype.Pi
-import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
+public import EconCSLib.OpenProblem.New.Complexity.All
+public import EconCSLib.OpenProblem.SubmodularWelfareDemandOracle
+public import EconCSLib.OpenProblem.Util.Answer
+public import Mathlib.Analysis.SpecialFunctions.Exp
+public import Mathlib.Data.Fintype.Pi
+public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
 
 /-!
 # 23. Submodular welfare maximization with demand oracles
 -/
+
+@[expose] public section
 
 
 
@@ -31,25 +35,32 @@ open scoped BigOperators
 
 namespace EconCSLib.OpenProblem.New.EconCSBench.SubmodularWelfareDemandOracle
 
+/-- One real-valued bundle valuation per agent. -/
 abbrev SWMProfile (agents items : ℕ) :=
   Fin agents → SubmodularBundleValuation (Finset.univ : Finset (Fin items))
 
+/-- A bundle represented by a finite set of items. -/
 abbrev SWMBundle (items : ℕ) := Finset (Fin items)
 
+/-- Assignment of every item to one agent. -/
 abbrev SWMAssignment (agents items : ℕ) := Fin items → Fin agents
 
+/-- View a finite set of items as a bundle for the valuation interface. -/
 def asBundle {items : ℕ} (S : SWMBundle items) :
     BundleAllocation (Finset.univ : Finset (Fin items)) :=
   ⟨S, Finset.subset_univ _⟩
 
+/-- Value an agent assigns to the given bundle. -/
 noncomputable def value {agents items : ℕ} (v : SWMProfile agents items)
     (i : Fin agents) (S : SWMBundle items) : ℝ :=
   (v i).val (asBundle S)
 
+/-- Items allocated to an agent by the assignment. -/
 def assignedBundle {agents items : ℕ} (A : SWMAssignment agents items)
     (i : Fin agents) : SWMBundle items :=
   Finset.univ.filter fun j => A j = i
 
+/-- Sum of the agents' values for their assigned bundles. -/
 noncomputable def welfare {agents items : ℕ} (v : SWMProfile agents items)
     (A : SWMAssignment agents items) : ℝ :=
   ∑ i, value v i (assignedBundle A i)
@@ -57,6 +68,7 @@ noncomputable def welfare {agents items : ℕ} (v : SWMProfile agents items)
 /-- The exact target 1 - 1/e + 0.01, without rounding or an unspecified epsilon. -/
 noncomputable def targetRatio : ℝ := 1 - 1 / Real.exp 1 + 1 / 100
 
+/-- Random tape with the indicated finite number of bits. -/
 abbrev SWMRandomTape (bits : ℕ) := Fin bits → Bool
 
 /-- Exact expectation over fixed-length fair-bit tapes, with no prior on valuations or
@@ -94,22 +106,29 @@ namespace EconCSLib.OpenProblem.New.EconCSBench.SubmodularWelfareDemandOracle
 open MeasureTheory
 open scoped BigOperators
 
+/-- Demand query addressed to one agent at real item prices. -/
 structure RealDemandQuery (agents items : ℕ) where
+  /-- Agent asked to choose a bundle. -/
   agent : Fin agents
+  /-- Prices posted for the individual items. -/
   price : Fin items → ℝ
   nonnegative : ∀ j, 0 ≤ price j
 
+/-- Value of a bundle less its total price. -/
 noncomputable def realDemandUtility {agents items : ℕ} (v : SWMProfile agents items)
     (q : RealDemandQuery agents items) (S : SWMBundle items) : ℝ :=
   value v q.agent S - ∑ j ∈ S, q.price j
 
+/-- The returned bundle maximizes utility at the queried prices. -/
 def IsRealDemandAnswer {agents items : ℕ} (v : SWMProfile agents items)
     (q : RealDemandQuery agents items) (S : SWMBundle items) : Prop :=
   ∀ T, realDemandUtility v q T ≤ realDemandUtility v q S
 
+/-- Oracle returning a bundle in response to a real demand query. -/
 abbrev RealDemandOracle (agents items : ℕ) :=
   RealDemandQuery agents items → SWMBundle items
 
+/-- Every response maximizes the queried agent's utility. -/
 def IsValidRealDemandOracle {agents items : ℕ} (v : SWMProfile agents items)
     (oracle : RealDemandOracle agents items) : Prop :=
   ∀ q, IsRealDemandAnswer v q (oracle q)
@@ -120,11 +139,13 @@ def IsValueReportingDemandAnswer {agents items : ℕ} (v : SWMProfile agents ite
     (q : RealDemandQuery agents items) (answer : SWMBundle items × ℝ) : Prop :=
   IsRealDemandAnswer v q answer.1 ∧ answer.2 = value v q.agent answer.1
 
+/-- Permitted combinations of oracle access in the real model. -/
 inductive RealOracleConvention
   | bundleOnly
   | valueAndDemand
   deriving DecidableEq
 
+/-- Adaptive query tree for the real welfare problem. -/
 inductive RealSWMQueryTree (agents items : ℕ)
   | done (assignment : SWMAssignment agents items)
   | demand (query : RealDemandQuery agents items)
@@ -132,12 +153,14 @@ inductive RealSWMQueryTree (agents items : ℕ)
   | value (agent : Fin agents) (bundle : SWMBundle items)
       (next : ℝ → RealSWMQueryTree agents items)
 
+/-- All nodes of the tree respect the chosen oracle convention. -/
 def RealSWMQueryTree.Allowed {agents items : ℕ} (mode : RealOracleConvention) :
     RealSWMQueryTree agents items → Prop
   | .done _ => True
   | .demand _ next => ∀ answer, (next answer).Allowed mode
   | .value _ _ next => mode = .valueAndDemand ∧ ∀ answer, (next answer).Allowed mode
 
+/-- Evaluate the query tree using the supplied oracle responses. -/
 noncomputable def RealSWMQueryTree.run {agents items : ℕ}
     (v : SWMProfile agents items) (oracle : RealDemandOracle agents items) :
     RealSWMQueryTree agents items → SWMAssignment agents items × ℕ
@@ -146,20 +169,26 @@ noncomputable def RealSWMQueryTree.run {agents items : ℕ}
       let rest := (next (oracle query)).run v oracle
       (rest.1, rest.2 + 1)
   | .value agent bundle next =>
-      let rest := (next (EconCSLib.OpenProblem.New.EconCSBench.SubmodularWelfareDemandOracle.value v agent bundle)).run v oracle
+      let rest := (next (EconCSLib.OpenProblem.New.EconCSBench.SubmodularWelfareDemandOracle.value v
+          agent bundle)).run v oracle
       (rest.1, rest.2 + 1)
 
+/-- Random choice of an adaptive real query tree. -/
 structure RealSWMQueryAlgorithm (agents items : ℕ) where
+  /-- Space of random seeds. -/
   Seed : Type
   [seedMeasurable : MeasurableSpace Seed]
+  /-- Probability law used to choose the seed. -/
   law : Measure Seed
   probability : IsProbabilityMeasure law
+  /-- Query tree selected by a seed. -/
   program : Seed → RealSWMQueryTree agents items
   measurable_events : ∀ v oracle, IsValidRealDemandOracle v oracle → ∀ assignment,
     MeasurableSet {seed | ((program seed).run v oracle).1 = assignment}
 
 attribute [instance] RealSWMQueryAlgorithm.seedMeasurable
 
+/-- Mean welfare of the resulting assignments over the seed distribution. -/
 noncomputable def RealSWMQueryAlgorithm.expectedWelfare {agents items : ℕ}
     (A : RealSWMQueryAlgorithm agents items) (v : SWMProfile agents items)
     (oracle : RealDemandOracle agents items) : ℝ :=
@@ -209,17 +238,24 @@ inductive RealSWMCommand (agents items : ℕ) (State : Type)
 /-- A fixed operational meaning of finite programs. Local-step accounting is an explicit
 trust boundary. -/
 structure RealSWMExecutionSchema where
+  /-- Internal state of the welfare computation. -/
   State : ℕ → ℕ → Type
+  /-- State at the start of execution. -/
   initial : Code → (agents items : ℕ) → State agents items
+  /-- Transition of the welfare computation. -/
   step : {agents items : ℕ} → State agents items →
     RealSWMCommand agents items (State agents items)
 
 /-- Output and all charged resources from one execution; `none` denotes fuel or tape
 exhaustion. -/
 structure RealSWMExecutionResult (agents items : ℕ) where
+  /-- Assignment read from the computation state. -/
   output : Option (SWMAssignment agents items)
+  /-- Number of computation steps. -/
   steps : ℕ
+  /-- Number of oracle queries. -/
   queries : ℕ
+  /-- Number of random bits consumed. -/
   randomBits : ℕ
 
 /-- Add the command just executed to the same result's counters. -/
@@ -271,25 +307,35 @@ namespace ExactReal
 
 open ExactRealController
 
-set_option backward.isDefEq.respectTransparency false in
 /-- No external local-computation callback is available. -/
 inductive Operation
   | value
   | demand
   | randomBit
-  deriving DecidableEq, Fintype
+  deriving DecidableEq
+
+/-- Explicit enumeration of the available choices. -/
+instance : Fintype Operation where
+  elems := {.value, .demand, .randomBit}
+  complete x := by cases x <;> simp
 
 /-- Value: a=agent word register, b=bundle-start word register, c=real result register.
 Demand: a=agent, b=real-price-start, c=bundle-output-start word registers. RandomBit:
 a=destination word register. Unused operands are ignored. -/
 abbrev Program := ExactRealController.Program Operation
 
+/-- Assignment and resources consumed by a run. -/
 structure Result (agents items : ℕ) where
+  /-- Assignment produced by the run. -/
   output : Option (SWMAssignment agents items)
+  /-- Total computational cost. -/
   cost : ℕ
+  /-- Number of oracle calls charged. -/
   queries : ℕ
+  /-- Number of random bits charged. -/
   randomBits : ℕ
 
+/-- Accumulate the resource cost of an operation. -/
 def Result.charge {agents items : ℕ} (result : Result agents items)
     (cost queries randomBits : ℕ) : Result agents items :=
   { result with cost := result.cost + cost
@@ -393,7 +439,8 @@ def PolynomialApproximationQuestion : Prop :=
           ∃ outcome : SWMRandomTape (budget (agents + items + 1)) →
               SWMAssignment agents items,
             (∀ tape,
-              let result := run model program agents items (budget (agents + items + 1)) v oracle tape
+              let result := run model program agents items (budget (agents + items + 1)) v oracle
+                  tape
               result.output = some (outcome tape) ∧
               result.cost ≤ budget (agents + items + 1) ∧
               result.queries ≤ budget (agents + items + 1) ∧

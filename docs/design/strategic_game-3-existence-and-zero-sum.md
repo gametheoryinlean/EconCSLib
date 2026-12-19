@@ -37,7 +37,7 @@ the door of this file. Everything `ℚ`-flavoured (executable examples) stays in
 ### Working with the raw product simplex
 
 ```lean
-abbrev MixedS := ∀ i, stdSimplex ℝ (G.strategy i)
+abbrev MixedS := ∀ i, simplexWeights ℝ (G.strategy i)
 ```
 
 | name | Minimal assumptions | Meaning |
@@ -45,7 +45,7 @@ abbrev MixedS := ∀ i, stdSimplex ℝ (G.strategy i)
 | `MixedS G` | the ℝ block above | Product of per-player standard simplices. |
 
 Deliberately **not** `MixedProfile G` from §4 (even though they are defeq). It is
-an `abbrev` over the raw `∀ i, stdSimplex ℝ …` so that Lean's typeclass search
+an `abbrev` over the raw `∀ i, simplexWeights ℝ …` so that Lean's typeclass search
 finds the *product topology* automatically. A named `def` would hide the product
 structure and break instance resolution for continuity. Small but load-bearing:
 the existence proof is entirely about topology, so the type must wear its
@@ -54,69 +54,69 @@ topology on its sleeve.
 ### The payoff functional and best-response map
 
 ```lean
-def evaluate_at_mixed (i) (σ : MixedS G) : ℝ := ∑ s : G.Profile, (∏ j, (σ j).val (s j)) * G.payoff s i
-def mixed_g (i) (m : ∀ i, G.strategy i → ℝ) : ℝ := ∑ s, (∏ j, m j (s j)) * G.payoff s i
-def g_function (i) (σ) (a) : ℝ := (σ i).val a + max 0 (evaluate_at_mixed G i (update σ i (pure a)) - evaluate_at_mixed G i σ)
-def nash_map (σ : MixedS G) : MixedS G := fun i => ⟨nash_map_aux G σ i, nash_map_cert G σ i⟩
+def evaluateAtMixed (i) (σ : MixedS G) : ℝ := ∑ s : G.Profile, (∏ j, (σ j).val (s j)) * G.payoff s i
+def mixedG (i) (m : ∀ i, G.strategy i → ℝ) : ℝ := ∑ s, (∏ j, m j (s j)) * G.payoff s i
+def gFunction (i) (σ) (a) : ℝ := (σ i).val a + max 0 (evaluateAtMixed G i (update σ i (pure a)) - evaluateAtMixed G i σ)
+def nashMap (σ : MixedS G) : MixedS G := fun i => ⟨nashMapAux G σ i, nash_map_cert G σ i⟩
 ```
 
 | name | Meaning |
 |------|---------|
-| `evaluate_at_mixed G i σ` | Player `i`'s expected payoff under mixed profile `σ`. |
-| `mixed_g G i m` | Same multilinear sum on *un-normalized* weights `m`; the form continuity is proved on. |
-| `g_function G i σ a` | `σ_i(a)` **plus** the positive part of the gain from deviating to pure `a`. |
-| `nash_map G σ` | Normalize `g_function` over `a` to a mixed profile; the Brouwer self-map. |
+| `evaluateAtMixed G i σ` | Player `i`'s expected payoff under mixed profile `σ`. |
+| `mixedG G i m` | Same multilinear sum on *un-normalized* weights `m`; the form continuity is proved on. |
+| `gFunction G i σ a` | `σ_i(a)` **plus** the positive part of the gain from deviating to pure `a`. |
+| `nashMap G σ` | Normalize `gFunction` over `a` to a mixed profile; the Brouwer self-map. |
 
-The construction is the classic Nash 1951 map. `g_function` adds, to each pure
+The construction is the classic Nash 1951 map. `gFunction` adds, to each pure
 strategy's current weight, the "regret" `max 0 (gain from switching to a)`. Three
 lemmas certify the normalization is well-defined:
 
 | name | Meaning |
 |------|---------|
-| `sigma_le_g_function` | `σ_i(a) ≤ g_function i σ a` (adding a nonneg term). |
-| `g_function_nonneg` | `0 ≤ g_function i σ a`. |
-| `one_le_sum_g` | `1 ≤ ∑_a g_function i σ a` (so dividing by the sum is safe). |
+| `sigma_le_g_function` | `σ_i(a) ≤ gFunction i σ a` (adding a nonneg term). |
+| `g_function_nonneg` | `0 ≤ gFunction i σ a`. |
+| `one_le_sum_g` | `1 ≤ ∑_a gFunction i σ a` (so dividing by the sum is safe). |
 
-`mixed_g` exists only as an intermediate: continuity is easiest to prove on the
-un-normalized multilinear form, then transferred to `evaluate_at_mixed` via
+`mixedG` exists only as an intermediate: continuity is easiest to prove on the
+un-normalized multilinear form, then transferred to `evaluateAtMixed` via
 `evaluate_at_mixed_eq_mixed_g`.
 
 ### Continuity and existence
 
 ```lean
-theorem nash_map_cont : Continuous (nash_map G)
-def mixedNashEquilibrium (G) … : MixedS G → Prop :=
-  fun σ => ∀ i (τ : stdSimplex ℝ (G.strategy i)),
-    evaluate_at_mixed G i (update σ i τ) ≤ evaluate_at_mixed G i σ
+theorem nash_map_cont : Continuous (nashMap G)
+def mixedNashEquilibrium [DecidableEq N] (G) … : MixedS G → Prop :=
+  fun σ => ∀ i (τ : simplexWeights ℝ (G.strategy i)),
+    evaluateAtMixed G i (update σ i τ) ≤ evaluateAtMixed G i σ
 theorem exists_mixed_nash_equilibrium_finite (G) … [Inhabited N] :
     ∃ σ : MixedS G, mixedNashEquilibrium G σ
 ```
 
 | name | Minimal assumptions | Meaning |
 |------|--------------------|---------|
-| `nash_map_cont` | ℝ block | `nash_map G` is a continuous self-map of `MixedS G`. |
-| `mixedNashEquilibrium G σ` | `[Fintype N] [∀ i, Fintype (G.strategy i)]` | No player improves by deviating to any **mixed** strategy `τ`. |
-| `exists_mixed_nash_equilibrium_finite` | `+ [DecidableEq N] [∀ i, DecidableEq] [∀ i, Inhabited] [Inhabited N]` | Every finite n-player game has a mixed Nash equilibrium. |
+| `nash_map_cont` | ℝ block | `nashMap G` is a continuous self-map of `MixedS G`. |
+| `mixedNashEquilibrium G σ` | `[DecidableEq N] [Fintype N] [∀ i, Fintype (G.strategy i)]` | No player improves by deviating to any **mixed** strategy `τ`. |
+| `exists_mixed_nash_equilibrium_finite` | `+ [∀ i, Inhabited (G.strategy i)] [Inhabited N]` | Every finite n-player game has a mixed Nash equilibrium. |
 
 Two things to note about the existence theorem:
 
 1. **`mixedNashEquilibrium` is the mixed-deviation form** — it quantifies over
-   arbitrary `τ : stdSimplex`, not just pure deviations like §4's `IsMixedNashEq`.
-   The proof produces a fixed point of `nash_map`, and reading Nash off a fixed
+   arbitrary `τ : simplexWeights`, not just pure deviations like §4's `IsMixedNashEq`.
+   The proof produces a fixed point of `nashMap`, and reading Nash off a fixed
    point naturally gives the mixed-deviation statement. The two forms agree by
    linearity (§4), but the existence proof speaks this one.
 
 2. **The proof is "transport to `Fin n`, Brouwer, transport back".** Per the
    source docstring: reindex players as `Fin n` and strategies by cardinality,
    land in a `ProductSimplices`, apply `Brouwer_Product` (from
-   `Math/FixedPoint/Brouwer_product`) to get a fixed point, transport back along
-   the equivalences, then use the fixed-point equation `nash_map σ = σ` together
+   `Math/FixedPoint/BrouwerProduct`) to get a fixed point, transport back along
+   the equivalences, then use the fixed-point equation `nashMap σ = σ` together
    with `wsum_magic_ineq` (a weighted-average lemma) to certify no profitable
    deviation. The extra `[Inhabited]` assumptions are what make the reindexing
    total.
 
 `Brouwer_Product` lives in the `Math/` layer
-([`Math/FixedPoint/Brouwer_product`](../../../EconCSLib/Math/FixedPoint/Brouwer_product.lean)),
+([`Math/FixedPoint/BrouwerProduct`](../../../EconCSLib/Math/FixedPoint/BrouwerProduct.lean)),
 not here. That is the layering rule (`design.md` §2) at work: the fixed-point
 theorem is *reusable mathematics*, so it belongs in `Math/`; this file is the
 *domain application* that wires a game's best-response map into it. The
@@ -148,7 +148,7 @@ def IsConstantSum [Add U] (G : StrategicGame (Fin 2) U) (c : U) : Prop
 |------|--------------------|---------|
 | `IsZeroSum G` | `[Add U] [Zero U]` | `payoff σ 0 + payoff σ 1 = 0` for all `σ`. |
 | `IsConstantSum G c` | `[Add U]` | The two payoffs always sum to a constant `c`. |
-| `IsZeroSum.decidable` | `+ [DecidableEq U] [∀ i, Fintype (G.strategy i)]` | `decide`/`native_decide` checkable (§3). |
+| `IsZeroSum.decidable` | `+ [DecidableEq U] [∀ i, Fintype (G.strategy i)]` | `decide +kernel` checkable (§3). |
 | `IsZeroSum.nash_payoff_eq` (`[MSZ 4.44]`) | `[Field U] [LinearOrder U] [IsStrictOrderedRing U]` | All Nash equilibria give player 0 the same payoff. |
 
 The same layering discipline as everywhere else: the *predicates* sit at
@@ -182,7 +182,7 @@ The arithmetic layer is field-generic
 | `payoffAgainstColumn x j`, `payoffAgainstRow i y` | mixed-vs-pure dot products. |
 | `expectedPayoff x y`, `E x y` | mixed-vs-mixed expected payoff. |
 | `Ej x j`, `Ei i y` | shorthand for the two mixed-vs-pure forms. |
-| `guarantee_I x`, `guarantee_II y` | the `inf'`/`sup'` a mixed strategy guarantees. |
+| `guaranteeI x`, `guaranteeII y` | the `inf'`/`sup'` a mixed strategy guarantees. |
 | `IsMaximin A v`, `IsMinimax A v`, `IsValue A v` | value predicates (existence + extremality / saddle form). |
 
 `IsMaximin/IsMinimax/IsValue` are **inequality predicates only**, so they live at

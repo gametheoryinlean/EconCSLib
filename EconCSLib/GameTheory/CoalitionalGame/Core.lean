@@ -1,10 +1,12 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import Mathlib
-import EconCSLib.GameTheory.CoalitionalGame.Basic
+public import Mathlib.Basic.Real.Basic
+public import EconCSLib.GameTheory.CoalitionalGame.Basic
 
 /-!
 # EconCSLib.GameTheory.CoalitionalGame.Core
@@ -25,6 +27,8 @@ can improve upon.
 
 * [MSZ] Chapter 17
 -/
+
+@[expose] public section
 
 open Finset BigOperators
 
@@ -52,7 +56,7 @@ theorem core_subset_imputations :
   intro x ⟨heff, hcoal⟩
   refine ⟨heff, fun i => ?_⟩
   have h := hcoal {i}
-  simp [coalitionPayoff] at h
+  simp only [coalitionPayoff, sum_singleton, ge_iff_le] at h
   exact h
 
 /-! ### Balanced collections -/

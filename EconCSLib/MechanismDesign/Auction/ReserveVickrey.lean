@@ -1,9 +1,11 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.MechanismDesign.Auction.Vickrey
+public import EconCSLib.MechanismDesign.Auction.Vickrey
 
 /-!
 # EconCSLib.MechanismDesign.Auction.ReserveVickrey
@@ -65,6 +67,8 @@ The winner, when the reserve is met, is the highest bidder selected by
 * [Nisan et al., *Algorithmic Game Theory*, Ch. 9]
 * [Roughgarden, *Twenty Lectures on Algorithmic Game Theory*, Lecture 3]
 -/
+
+@[expose] public section
 
 variable {I : Type*} [Fintype I] [Nontrivial I] [DecidableEq I]
 variable {U : Type*} [AddCommGroup U] [LinearOrder U] [IsOrderedAddMonoid U]
@@ -217,11 +221,11 @@ variable {reserve : U} {v : I → U}
 
 omit [IsOrderedAddMonoid U] in
 lemma utility_winner {b : I → U} {i : I} (h : allocation reserve b = some i) :
-    utility reserve v b i = v i - clearingPrice reserve b := if_pos h
+    utility reserve v b i = v i - clearingPrice reserve b := ite_eq_left h
 
 omit [IsOrderedAddMonoid U] in
 lemma utility_loser {b : I → U} {i : I} (h : allocation reserve b ≠ some i) :
-    utility reserve v b i = 0 := if_neg h
+    utility reserve v b i = 0 := ite_eq_right h
 
 /-- Truthful bidding yields nonnegative utility. -/
 lemma utility_nonneg {b : I → U} {i : I} (htruth : b i = v i) :
@@ -306,14 +310,14 @@ omit [IsOrderedAddMonoid U] in
 lemma mechanism_payment_of_allocation_eq_some {reserve : U} {b : I → U} {i : I}
     (halloc : allocation reserve b = some i) :
     (mechanism reserve).paymentRule b i = clearingPrice reserve b := by
-  rw [mechanism_paymentRule, if_pos halloc]
+  rw [mechanism_paymentRule, ite_eq_left halloc]
 
 omit [IsOrderedAddMonoid U] in
 /-- A bidder who is not allocated the item pays zero. -/
 lemma mechanism_payment_of_allocation_ne_some {reserve : U} {b : I → U} {i : I}
     (halloc : allocation reserve b ≠ some i) :
     (mechanism reserve).paymentRule b i = 0 := by
-  rw [mechanism_paymentRule, if_neg halloc]
+  rw [mechanism_paymentRule, ite_eq_right halloc]
 
 omit [IsOrderedAddMonoid U] in
 /-- If the item is withheld, every bidder pays zero. -/
@@ -344,15 +348,19 @@ lemma game_eq_toStrategicGame (reserve : U) (v : I → U) :
   simp [utility]
   split_ifs <;> rfl
 
-set_option backward.isDefEq.respectTransparency false in
 /-- The reserve second-price auction satisfies dominant-strategy incentive compatibility. -/
 theorem mechanism_isDSIC (reserve : U) :
     (mechanism reserve).isDSIC
       (fun (w : Option I) (pay : I → U) (vals : I → U) (i : I) =>
         if w = some i then vals i - pay i else 0) := by
   intro v i
-  convert truthful_weakly_dominant reserve v i using 1
-  exact (game_eq_toStrategicGame reserve v).symm
+  have h := truthful_weakly_dominant reserve v i
+  unfold IsWeaklyDominant at h ⊢
+  intro s b
+  specialize h s b
+  simp only [game, mechanism, MechanismWithTransfers.toStrategicGame, utility,
+    StrategicGame.deviate] at h ⊢
+  split_ifs at * <;> assumption
 
 end ReserveSecondPrice
 

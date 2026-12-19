@@ -1,13 +1,15 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.Foundation.CostM
-import EconCSLib.Foundation.CostM.Visited
-import Mathlib.Data.Finset.Card
-import Mathlib.Data.Finset.Range
-import Mathlib.Data.Nat.Fib.Basic
+public import EconCSLib.Foundation.CostM
+public import EconCSLib.Foundation.CostM.Visited
+public import Mathlib.Data.Finset.Card
+public import Mathlib.Data.Finset.Range
+public import Mathlib.Data.Nat.Fib.Basic
 
 /-!
 # EconCSLib.Examples.CostM.MemoFib
@@ -38,6 +40,8 @@ matches: every index is hit once).
 * `fib_cost_card` — exactly `n + 1` distinct sub-problems are touched.
 -/
 
+@[expose] public section
+
 namespace MemoFib
 
 open Visited (singleton)
@@ -63,12 +67,12 @@ theorem fibAux_ret (n : ℕ) :
   induction n with
   | zero => rfl
   | succ k ih =>
-    show ((fibAux k) >>= _).ret = _
+    change ((fibAux k) >>= _).ret = _
     simp [CostM.ret_bind, ih, Nat.fib_add_two]
 
 /-- The value computed by `fib n` is the `n`-th Fibonacci number. -/
 theorem fib_value (n : ℕ) : (fib n).ret = Nat.fib n := by
-  show ((fibAux n) >>= _).ret = _
+  change ((fibAux n) >>= _).ret = _
   simp [fibAux_ret]
 
 /-! ### Cost analysis -/
@@ -78,7 +82,7 @@ theorem fibAux_cost (n : ℕ) :
   induction n with
   | zero => simp [fibAux]
   | succ k ih =>
-    show ((fibAux k) >>= _).cost.toFinset = _
+    change ((fibAux k) >>= _).cost.toFinset = _
     simp only [CostM.cost_bind, CostM.cost_tick, CostM.cost_pure,
       Visited.toFinset_add, Visited.toFinset_singleton, Visited.toFinset_zero,
       Finset.union_empty]
@@ -90,7 +94,7 @@ theorem fibAux_cost (n : ℕ) :
 /-- The set of sub-problems touched by `fib n` is exactly `{0, …, n}`. -/
 theorem fib_cost (n : ℕ) :
     (fib n).cost.toFinset = Finset.range (n + 1) := by
-  show ((fibAux n) >>= _).cost.toFinset = _
+  change ((fibAux n) >>= _).cost.toFinset = _
   simp only [CostM.cost_bind, CostM.cost_pure,
     Visited.toFinset_add, Visited.toFinset_zero, Finset.union_empty]
   exact fibAux_cost n

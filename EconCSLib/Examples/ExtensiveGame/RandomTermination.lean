@@ -1,10 +1,12 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.GameTheory.ExtensiveGame.Execution.InfiniteTrajectory
-import Mathlib.Tactic
+public import EconCSLib.GameTheory.ExtensiveGame.Execution.InfiniteTrajectory
+public import Mathlib.Tactic
 
 /-!
 # Random finite-time termination regression
@@ -18,11 +20,14 @@ and checks the explicitly partial bounded terminal-time/payoff interface.
 This is a discrete event-time example; it does not claim continuous time.
 -/
 
+@[expose] public section
+
 open MeasureTheory ProbabilityTheory
 open scoped NNReal
 
 namespace Examples.RandomTermination
 
+/-- Nodes of the arena with an immediate win and a delayed smaller reward. -/
 inductive State
   | root
   | delayed
@@ -37,6 +42,7 @@ instance : Countable State :=
       | .root => 0 | .delayed => 1 | .win => 2 | .small => 3),
     by intro a b h; cases a <;> cases b <;> simp_all⟩⟩
 
+/-- The root offers a choice between stopping and taking one more step. -/
 abbrev arena : Arena where
   State := State
   Action
@@ -55,8 +61,10 @@ instance (s : arena.State) : Decidable (arena.IsTerminal s) := by
   · exact isTrue ⟨PEmpty.elim⟩
   · exact isTrue ⟨PEmpty.elim⟩
 
+/-- Histories beginning at the root of the example. -/
 abbrev History := arena.HistoryFrom State.root
 
+/-- A finite code for each of the four possible histories. -/
 inductive HistoryCode
   | root
   | delayed
@@ -68,6 +76,7 @@ instance : Countable HistoryCode :=
       | .root => 0 | .delayed => 1 | .win => 2 | .small => 3),
     by intro a b h; cases a <;> cases b <;> simp_all⟩⟩
 
+/-- Reconstruct the history represented by a code. -/
 def decodeHistory : HistoryCode → History
   | .root => ⟨_, Arena.History.nil⟩
   | .delayed =>
@@ -125,15 +134,19 @@ instance : MeasurableSpace History := ⊤
 instance : MeasurableSingletonClass History := by
   infer_instance
 
+/-- The empty history at the root. -/
 def initial : History :=
   decodeHistory .root
 
+/-- History after choosing to delay. -/
 def delayed : History :=
   decodeHistory .delayed
 
+/-- Terminal history reached by stopping immediately. -/
 def win : History :=
   decodeHistory .win
 
+/-- Terminal history reached after the delay. -/
 def small : History :=
   decodeHistory .small
 
@@ -162,6 +175,7 @@ def fairCoin : FiniteLaw Bool where
   atoms := [(false, 1 / 2), (true, 1 / 2)]
   normalized := by norm_num
 
+/-- Choose each root action with probability one half, then finish deterministically. -/
 def balancedPolicy :
     arena.StochasticHistoryPolicy State.root :=
   fun history hnonterminal => by
@@ -182,6 +196,7 @@ def balancedPolicy :
         rw [hstate]
         exact ⟨PEmpty.elim⟩
 
+/-- Stop at the root with probability one. -/
 def immediatePolicy :
     arena.StochasticHistoryPolicy State.root :=
   fun history hnonterminal => by
@@ -222,9 +237,11 @@ theorem balancedPolicy_delayed :
   rw [balancedPolicy]
   rfl
 
+/-- The history after applying the Boolean stop decision at the root. -/
 def rootExtension (stop : Bool) : History :=
   if stop = true then win else delayed
 
+/-- The terminal history determined by the initial stop decision. -/
 def finalExtension (stop : Bool) : History :=
   if stop = true then win else small
 
@@ -375,6 +392,7 @@ example :
     Arena.terminalTime (A := arena) delayedPath 2 = some 2 := by
   rfl
 
+/-- Pay two for an immediate win and one for a delayed finish. -/
 def payoff (history : History) : ℝ :=
   match history.1 with
   | .win => 2

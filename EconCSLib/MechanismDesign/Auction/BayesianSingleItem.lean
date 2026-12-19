@@ -1,21 +1,23 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.MechanismDesign.Auction.AuctionBasic
-import EconCSLib.MechanismDesign.Auction.MechBayesian
-import Mathlib.Analysis.Convex.Continuous
-import Mathlib.Analysis.Convex.Deriv
-import Mathlib.MeasureTheory.Function.AbsolutelyContinuous
-import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
-import Mathlib.MeasureTheory.Integral.Pi
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import Mathlib.MeasureTheory.Measure.WithDensity
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Ring
+public import EconCSLib.MechanismDesign.Auction.AuctionBasic
+public import EconCSLib.MechanismDesign.Auction.MechBayesian
+public import Mathlib.Analysis.Convex.Continuous
+public import Mathlib.Analysis.Convex.Deriv
+public import Mathlib.MeasureTheory.Function.AbsolutelyContinuous
+public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+public import Mathlib.MeasureTheory.Integral.Pi
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+public import Mathlib.MeasureTheory.Measure.WithDensity
+public import Mathlib.Tactic.Linarith
+public import Mathlib.Tactic.Ring
 
 /-!
 # EconCSLib.MechanismDesign.Auction.BayesianSingleItem
@@ -50,6 +52,8 @@ MechanismWithTransfers I (fun _ => ℝ) (I → ℝ) ℝ
             └─ toSingleParameterMechanism
 ```
 -/
+
+@[expose] public section
 
 open MeasureTheory
 
@@ -92,7 +96,6 @@ The mechanism is direct: the message space equals the type space, which is taken
 to be `ℝ` for each agent, and payments are real-valued. Continuous-type data
 are stored separately in `typeData`, while the Bayesian prior is recorded by
 extra fields. -/
-
 structure BayesianSingleItemAuction (I : Type*)
     extends SingleParameterMechanism I ℝ where
   /-- Common prior probability measure over true type profiles. -/
@@ -488,10 +491,10 @@ theorem measurePreserving_profileSplitMeasurableEquiv_productPrior
     [∀ i : I, IsProbabilityMeasure (A.typeMeasure i)] (i : I) :
     MeasurePreserving (profileSplitMeasurableEquiv i) A.productPrior
       ((A.typeMeasure i).prod (A.opponentProductPrior i)) := by
-  letI : Subsingleton {j : I // j = i} :=
+  let : Subsingleton {j : I // j = i} :=
     ⟨fun a b => Subtype.ext (a.property.trans b.property.symm)⟩
-  letI : Unique {j : I // j = i} := uniqueOfSubsingleton ⟨i, rfl⟩
-  letI : Fintype {j : I // j = i} := Subtype.fintype fun j : I => j = i
+  let : Unique {j : I // j = i} := uniqueOfSubsingleton ⟨i, rfl⟩
+  let : Fintype {j : I // j = i} := Subtype.fintype fun j : I => j = i
   let e₀ := MeasurableEquiv.piEquivPiSubtypeProd (fun _ : I => ℝ) (fun j => j = i)
   let e₁ :=
     MeasurableEquiv.prodCongr
@@ -1383,7 +1386,7 @@ theorem hasInterimPaymentFormula_of_isIncentiveCompatible
     (A.hasInterimEnvelopeFormula_of_isIncentiveCompatible hIC)
 
 /-- Envelope and payment identities from IC and the derivative condition. -/
-theorem interimEnvelopeFormula_and_paymentFormula_of_isIncentiveCompatible_of_hasInterimEnvelopeDerivative
+theorem interimEnvelopeFormula_and_paymentFormula_of_IC_of_hasInterimEnvelopeDerivative
     (A : BayesianSingleItemAuction I)
     (hIC : A.IsIncentiveCompatible)
     (hderiv : A.HasInterimEnvelopeDerivative) :
@@ -1519,7 +1522,7 @@ theorem interimExpectedPayment_zero_nonpos_of_isIndividuallyRationalOnSupport
   linarith
 
 /-- IC and IR bound interim expected payment by the envelope term. -/
-theorem interimExpectedPayment_le_alloc_mul_sub_integral_of_isIncentiveCompatible_of_isIndividuallyRationalOnSupport
+theorem interimExpectedPayment_le_alloc_mul_sub_integral_of_IC_of_IR_onSupport
     (A : BayesianSingleItemAuction I)
     (hIC : A.IsIncentiveCompatible)
     (hIR : A.IsIndividuallyRationalOnSupport)

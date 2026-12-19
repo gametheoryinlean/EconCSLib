@@ -1,13 +1,11 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.OpenProblem.New.Complexity.WordRAM.Search
-
-
-
-section
+public import EconCSLib.OpenProblem.New.Complexity.WordRAM.Search
 
 /-!
 # Representations and execution contracts
@@ -17,6 +15,10 @@ describe its represented domain. `Realization` relates the decoded output and co
 a machine execution to the mathematical specification. `HasUniformPolynomialEnvelope`
 bounds executions at every input size.
 -/
+
+@[expose] public section
+section
+
 namespace EconCSLib.OpenProblem.New.ExecutionContracts
 open WordRAM.FiniteData
 universe u v
@@ -30,7 +32,9 @@ def HasUniformPolynomialEnvelope {Input : Type u}
 
 /-- A fixed finite presentation. Full-real surjectivity is not assumed. -/
 structure Presentation (Input : Type u) (Output : Type v) where
+  /-- Decode a machine input, rejecting invalid codes. -/
   decodeInput : Code → Option Input
+  /-- Decode a machine output, rejecting invalid codes. -/
   decodeOutput : Code → Option Output
 
 /-- Coverage of an explicitly declared semantic domain. This is a separate obligation: an
@@ -79,8 +83,11 @@ output function or freely annotated execution cost. -/
 structure Realization {Input : Type u} {Output : Type v}
     (P : Presentation Input Output) (valid : Input → Prop)
     (solve : Input → Output) where
+  /-- Word RAM model used for the computation. -/
   model : WordRAM.Model
+  /-- Program realizing the execution contract. -/
   program : WordRAM.Program
+  /-- Step budget for running the program. -/
   fuel : Code → ℕ
   correct : ∀ code input, P.decodeInput code = some input → valid input →
     ∃ outputCode,

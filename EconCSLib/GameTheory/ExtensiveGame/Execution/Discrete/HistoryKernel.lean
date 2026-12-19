@@ -1,9 +1,11 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.GameTheory.ExtensiveGame.Execution.Discrete.KernelTrajectory
+public import EconCSLib.GameTheory.ExtensiveGame.Execution.Discrete.KernelTrajectory
 
 /-!
 # Discrete history-dependent stochastic execution
@@ -35,6 +37,8 @@ policy clock.  No state-space `Fintype` or `DecidableEq` instance is required.
 All declarations in this file are executable.  Measure and kernel
 interpretations belong to the analytic correspondence layer.
 -/
+
+@[expose] public section
 
 namespace KernelArena
 
@@ -384,7 +388,7 @@ theorem stateLawFrom_add
         simp [stateLawFrom_of_terminal policy state hterminal]
       · rw [Nat.succ_add]
         simp only [stateLawFrom]
-        simp [hterminal, FiniteLaw.bind_bind]
+        simp only [hterminal, ↓reduceDIte, FiniteLaw.bind_bind]
         apply congrArg
           (fun continuation =>
             (A.stepLaw policy state hterminal).bind continuation)

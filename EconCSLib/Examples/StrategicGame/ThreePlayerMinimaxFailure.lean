@@ -1,11 +1,13 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Polyrith
-import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.Tactic.Linarith
+public import Mathlib.Tactic.Polyrith
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # EconCSLib.Examples.StrategicGame.ThreePlayerMinimaxFailure
@@ -36,6 +38,8 @@ the maximin would rise to `1/2` (matching the minimax) — independent
 mixing is what breaks the equality.
 -/
 
+@[expose] public section
+
 namespace EconCSLib.StrategicGame.Examples.ThreePlayerMinimaxFailure
 
 /-- Expected payoff `G(x, y, z) = z · xy + (1 − z) · (1 − x)(1 − y)`. -/
@@ -51,7 +55,7 @@ theorem G_pure_W (x y : ℝ) : G x y 1 = x * y := by
 
 /-- For each `(x, y) ∈ [0,1]²`, the minimiser's best response is at
 `z = 0` or `z = 1`, giving `min { xy, (1−x)(1−y) }`. -/
-theorem min_over_z (x y : ℝ) (hx0 : 0 ≤ x) (hx1 : x ≤ 1) (hy0 : 0 ≤ y) (hy1 : y ≤ 1) :
+theorem min_over_z (x y : ℝ) (_hx0 : 0 ≤ x) (_hx1 : x ≤ 1) (_hy0 : 0 ≤ y) (_hy1 : y ≤ 1) :
     ∀ z, 0 ≤ z → z ≤ 1 → min (x * y) ((1 - x) * (1 - y)) ≤ G x y z := by
   intro z hz0 hz1
   have hmin_xy : min (x * y) ((1 - x) * (1 - y)) ≤ x * y := min_le_left _ _
@@ -65,7 +69,7 @@ theorem min_over_z (x y : ℝ) (hx0 : 0 ≤ x) (hx1 : x ≤ 1) (hy0 : 0 ≤ y) (
   have hconv : z * min (x * y) ((1 - x) * (1 - y))
               + (1 - z) * min (x * y) ((1 - x) * (1 - y))
             = min (x * y) ((1 - x) * (1 - y)) := by ring
-  show min (x * y) ((1 - x) * (1 - y)) ≤ G x y z
+  change min (x * y) ((1 - x) * (1 - y)) ≤ G x y z
   unfold G
   linarith [key, hconv]
 
@@ -119,7 +123,7 @@ theorem maximin_upper_bound (x y : ℝ)
       _ ≤ 1 / 16 := hprod
   -- min ≤ sqrt(1/16) = 1/4.
   have : min (x * y) ((1 - x) * (1 - y)) ≤ 1 / 4 := by
-    by_contra h; push_neg at h
+    by_contra h; push Not at h
     have : (1 / 4 : ℝ) ^ 2 < (min (x * y) ((1 - x) * (1 - y))) ^ 2 := by
       have := sq_lt_sq' (by linarith) h
       simpa using this
@@ -143,7 +147,7 @@ theorem maximin_eq_one_quarter :
 
 /-- For `z ∈ [0,1]`, the maximisers can force payoff ≥ `max{z, 1-z}` by
 picking `x = y = 1` (gives `z`) or `x = y = 0` (gives `1 - z`). -/
-theorem max_over_xy (z : ℝ) (hz0 : 0 ≤ z) (hz1 : z ≤ 1) :
+theorem max_over_xy (z : ℝ) (_hz0 : 0 ≤ z) (_hz1 : z ≤ 1) :
     max z (1 - z) ≤ max (G 1 1 z) (G 0 0 z) := by
   have h1 : G 1 1 z = z := by unfold G; ring
   have h2 : G 0 0 z = 1 - z := by unfold G; ring
@@ -168,7 +172,7 @@ theorem minimax_lower_bound (z : ℝ) (hz0 : 0 ≤ z) (hz1 : z ≤ 1) :
   have hmax_ge : (1 / 2 : ℝ) ≤ max z (1 - z) := by
     by_cases h : z ≤ 1/2
     · exact le_max_of_le_right (by linarith)
-    · push_neg at h; exact le_max_of_le_left (by linarith)
+    · push Not at h; exact le_max_of_le_left (by linarith)
   exact le_trans hmax_ge (max_over_xy z hz0 hz1)
 
 /-- **Minimax equality**: `min_{z ∈ [0,1]} max_{x,y} G(x,y,z) = 1/2`. -/
