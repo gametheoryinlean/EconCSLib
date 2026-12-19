@@ -12,21 +12,14 @@ public import Mathlib.Probability.Kernel.IonescuTulcea.Traj
 /-!
 # Kernel.StatePath — infinite state paths for measurable kernel arenas
 
-Supplied Ionescu--Tulcea path semantics for a terminal-aware
-`MeasurableKernelArena.ActionPolicy`.
-
 The stopped state-step kernel is pulled back along the latest-state projection
-of each finite history. `PathExecution` supplies the complete law, prefix
-measures, and coordinate measures with exact certificates. Analytic existence
-is proved only in `Prop`; the data projections do not construct measures.
-The main marginal theorem proves
-that coordinate `n` is exactly the finite `endpointMeasure` already audited;
-embedded discrete policies therefore recover `KernelArena.stateLawFrom`
-coordinate by coordinate.
+of each finite history. Mathlib's Ionescu--Tulcea construction gives a
+probability law on infinite paths. Its coordinate `n` has the same law as
+the finite `endpointMeasure`. Embedded discrete policies therefore recover
+`KernelArena.stateLawFrom` coordinate by coordinate.
 
 ## Main definitions
 
-* `ActionPolicy.PathExecution` — supplied complete law and exact marginals.
 * `ActionPolicy.pathStepKernel` — next-state kernel on finite state histories.
 * `ActionPolicy.pathMeasure` — probability measure on `ℕ → A.State`.
 * `ActionPolicy.prefixMeasure` — joint finite-prefix law.
@@ -110,84 +103,23 @@ instance pathStepKernel_isMarkov (policy : A.ActionPolicy)
   rw [pathStepKernel]
   infer_instance
 
-/-- Supplied infinite state laws and their observable marginals.
-
-The complete law and both finite observations are data. Exact equations tie
-these fields to the stopped policy and to each other; no measure pushforward
-or infinite extension is performed by the data projections below. -/
-class PathExecution (policy : A.ActionPolicy)
-    (hterminal : MeasurableSet A.terminalSet) where
-  /-- Complete state-path law at each initial state. -/
-  path : A.State → Measure (ℕ → A.State)
-  /-- The supplied law is the stopped Ionescu--Tulcea law. -/
-  path_eq : ∀ initialState, path initialState =
-    Kernel.traj (policy.pathStepKernel hterminal) 0 (fun _ => initialState)
-  /-- Joint finite-prefix measures, supplied independently of computation. -/
-  prefixLaw : (initialState : A.State) → (time : ℕ) →
-    Measure (Π _index : Finset.Iic time, A.State)
-  /-- The supplied prefixes are exact restrictions of the complete law. -/
-  prefix_eq : ∀ initialState time, prefixLaw initialState time =
-    (path initialState).map (Preorder.frestrictLe time)
-  /-- Single-coordinate measures. -/
-  coordinate : A.State → ℕ → Measure A.State
-  /-- The supplied coordinates are exact evaluations of the complete law. -/
-  coordinate_eq : ∀ initialState time, coordinate initialState time =
-    (path initialState).map (fun path => path time)
-
-/-- The trajectory and both kinds of observation are fixed by the policy.
-Two supplied implementations therefore agree as data. -/
-instance PathExecution.instSubsingleton (policy : A.ActionPolicy)
-    (hterminal : MeasurableSet A.terminalSet) :
-    Subsingleton (PathExecution policy hterminal) where
-  allEq x y := by
-    have hp : x.path = y.path := funext fun i => (x.path_eq i).trans (y.path_eq i).symm
-    have hf : x.prefixLaw = y.prefixLaw := by
-      funext i n
-      rw [x.prefix_eq, y.prefix_eq, hp]
-    have hc : x.coordinate = y.coordinate := by
-      funext i n
-      rw [x.coordinate_eq, y.coordinate_eq, hp]
-    cases x
-    cases y
-    congr
-
-/-- Infinite extension and its marginal measures exist as mathematical data.
-This theorem provides no executable selection of those measures. -/
-theorem PathExecution.nonempty (policy : A.ActionPolicy)
-    (hterminal : MeasurableSet A.terminalSet) :
-    Nonempty (PathExecution policy hterminal) := by
-  let law := fun initialState =>
-    Kernel.traj (policy.pathStepKernel hterminal) 0 (fun _ => initialState)
-  exact ⟨{
-    path := law
-    path_eq := fun _ => rfl
-    prefixLaw := fun initialState time =>
-      (law initialState).map (Preorder.frestrictLe time)
-    prefix_eq := fun _ _ => rfl
-    coordinate := fun initialState time =>
-      (law initialState).map (fun path => path time)
-    coordinate_eq := fun _ _ => rfl }⟩
-
-/-- Infinite discrete-event state-path law supplied for an initial state. -/
-def pathMeasure (policy : A.ActionPolicy)
+/-- The stopped infinite state-path law starting from a single initial state. -/
+noncomputable def pathMeasure (policy : A.ActionPolicy)
     (hterminal : MeasurableSet A.terminalSet)
-    [execution : PathExecution policy hterminal]
     (initialState : A.State) : Measure (ℕ → A.State) :=
-  execution.path initialState
+  Kernel.traj (policy.pathStepKernel hterminal) 0 (fun _ => initialState)
 
 /-- The deterministic-initial-state path law is exactly Mathlib's
 `trajMeasure` started from the corresponding Dirac measure. -/
 theorem pathMeasure_eq_trajMeasure (policy : A.ActionPolicy)
     (hterminal : MeasurableSet A.terminalSet)
-    [PathExecution policy hterminal]
     (initialState : A.State) :
     policy.pathMeasure hterminal initialState =
       Kernel.trajMeasure
         (X := StateAt A)
         (Measure.dirac initialState)
         (policy.pathStepKernel hterminal) := by
-  change PathExecution.path policy hterminal initialState = _
-  rw [PathExecution.path_eq, Kernel.trajMeasure]
+  rw [pathMeasure, Kernel.trajMeasure]
   rw [Measure.map_dirac' (by fun_prop)]
   change
     Kernel.traj (policy.pathStepKernel hterminal) 0
@@ -201,41 +133,34 @@ theorem pathMeasure_eq_trajMeasure (policy : A.ActionPolicy)
 /-- The Ionescu--Tulcea state-path law is a probability measure. -/
 instance pathMeasure_isProbability (policy : A.ActionPolicy)
     (hterminal : MeasurableSet A.terminalSet)
-    [PathExecution policy hterminal]
     (initialState : A.State) :
     IsProbabilityMeasure
       (policy.pathMeasure hterminal initialState) := by
-  change IsProbabilityMeasure (PathExecution.path policy hterminal initialState)
-  rw [PathExecution.path_eq]
+  unfold pathMeasure
   infer_instance
 
 /-- Marginal state law at one path coordinate. -/
-def coordinateMeasure (policy : A.ActionPolicy)
+noncomputable def coordinateMeasure (policy : A.ActionPolicy)
     (hterminal : MeasurableSet A.terminalSet)
-    [execution : PathExecution policy hterminal]
     (initialState : A.State) (time : ℕ) : Measure A.State :=
-  execution.coordinate initialState time
+  (policy.pathMeasure hterminal initialState).map (fun path => path time)
 
-/-- Joint law of the supplied path prefix through `time`. -/
-def prefixMeasure (policy : A.ActionPolicy)
+/-- Joint law of the state prefix through `time`. -/
+noncomputable def prefixMeasure (policy : A.ActionPolicy)
     (hterminal : MeasurableSet A.terminalSet)
-    [execution : PathExecution policy hterminal]
     (initialState : A.State) (time : ℕ) :
     Measure (Π _index : Finset.Iic time, A.State) :=
-  execution.prefixLaw initialState time
+  (policy.pathMeasure hterminal initialState).map (Preorder.frestrictLe time)
 
 /-- Ionescu--Tulcea identifies each prefix law with the corresponding
 finite partial-trajectory kernel. -/
 theorem prefixMeasure_eq_partialTraj (policy : A.ActionPolicy)
     (hterminal : MeasurableSet A.terminalSet)
-    [PathExecution policy hterminal]
     (initialState : A.State) (time : ℕ) :
     policy.prefixMeasure hterminal initialState time =
       Kernel.partialTraj
         (policy.pathStepKernel hterminal) 0 time
         (fun _ => initialState) := by
-  change PathExecution.prefixLaw policy hterminal initialState time = _
-  rw [PathExecution.prefix_eq, PathExecution.path_eq]
   exact
     @Kernel.traj_map_frestrictLe_apply
       (StateAt A) (fun _ => inferInstance)
@@ -291,14 +216,11 @@ theorem pathStepKernel_comp (policy : A.ActionPolicy)
 law. -/
 theorem coordinateMeasure_eq_map_prefix (policy : A.ActionPolicy)
     (hterminal : MeasurableSet A.terminalSet)
-    [PathExecution policy hterminal]
     (initialState : A.State) (time : ℕ) :
     policy.coordinateMeasure hterminal initialState time =
       (policy.prefixMeasure hterminal initialState time).map
         (latestState time) := by
-  change PathExecution.coordinate policy hterminal initialState time =
-    (PathExecution.prefixLaw policy hterminal initialState time).map (latestState time)
-  rw [PathExecution.coordinate_eq, PathExecution.prefix_eq]
+  rw [coordinateMeasure, prefixMeasure]
   rw [Measure.map_map
     (measurable_latestState time)
     (by fun_prop)]
@@ -306,7 +228,6 @@ theorem coordinateMeasure_eq_map_prefix (policy : A.ActionPolicy)
 
 theorem coordinateMeasure_zero (policy : A.ActionPolicy)
     (hterminal : MeasurableSet A.terminalSet)
-    [PathExecution policy hterminal]
     (initialState : A.State) :
     policy.coordinateMeasure hterminal initialState 0 =
       Measure.dirac initialState := by
@@ -319,7 +240,6 @@ theorem coordinateMeasure_zero (policy : A.ActionPolicy)
 /-- Coordinate marginals evolve by the stopped state-step kernel. -/
 theorem coordinateMeasure_succ (policy : A.ActionPolicy)
     (hterminal : MeasurableSet A.terminalSet)
-    [PathExecution policy hterminal]
     (initialState : A.State) (time : ℕ) :
     policy.coordinateMeasure hterminal initialState time.succ =
       policy.stepKernel hterminal ∘ₘ
@@ -352,8 +272,6 @@ endpoint law. -/
 theorem coordinateMeasure_eq_endpointMeasure
     (policy : A.ActionPolicy)
     (hterminal : MeasurableSet A.terminalSet)
-    [PathExecution policy hterminal]
-    [EndpointExecution policy hterminal]
     (initialState : A.State) (time : ℕ) :
     policy.coordinateMeasure hterminal initialState time =
       policy.endpointMeasure hterminal time initialState := by
@@ -368,17 +286,12 @@ theorem coordinateMeasure_eq_endpointMeasure
 theorem ae_path_apply_eq_of_terminal
     (policy : A.ActionPolicy)
     (hterminal : MeasurableSet A.terminalSet)
-    [PathExecution policy hterminal]
     [MeasurableSingletonClass A.State]
     (initialState : A.State)
     (hstate : IsEmpty (A.Action initialState))
     (time : ℕ) :
     ∀ᵐ path ∂policy.pathMeasure hterminal initialState,
       path time = initialState := by
-  obtain ⟨execution⟩ := EndpointExecution.nonempty policy hterminal
-  let := execution
-  let : IsProbabilityMeasure
-      (policy.pathMeasure hterminal initialState) := inferInstance
   let event : Set (ℕ → A.State) :=
     {path | path time = initialState}
   have hevent : MeasurableSet event := by
@@ -397,9 +310,6 @@ theorem ae_path_apply_eq_of_terminal
       ((fun path => path time) ⁻¹' {initialState}) = 1
   rw [← Measure.map_apply (measurable_pi_apply time)
     (measurableSet_singleton initialState)]
-  change (Measure.map (fun path => path time)
-    (PathExecution.path policy hterminal initialState)) {initialState} = 1
-  rw [← PathExecution.coordinate_eq]
   change
     policy.coordinateMeasure hterminal initialState time
       {initialState} = 1
@@ -413,7 +323,6 @@ theorem ae_path_apply_eq_of_terminal
 theorem ae_path_eq_const_of_terminal
     (policy : A.ActionPolicy)
     (hterminal : MeasurableSet A.terminalSet)
-    [PathExecution policy hterminal]
     [MeasurableSingletonClass A.State]
     (initialState : A.State)
     (hstate : IsEmpty (A.Action initialState)) :
@@ -438,8 +347,6 @@ theorem Policy.toMeasurable_coordinateMeasure
     {A : KernelArena}
     [(state : A.State) → Decidable (IsEmpty (A.Action state))]
     (policy : A.Policy)
-    [MeasurableKernelArena.ActionPolicy.PathExecution policy.toMeasurable
-      A.toMeasurable_measurableSet_terminalSet]
     (initialState : A.State) (time : ℕ) :
     policy.toMeasurable.coordinateMeasure
         A.toMeasurable_measurableSet_terminalSet
@@ -448,10 +355,6 @@ theorem Policy.toMeasurable_coordinateMeasure
         (fun atom rest =>
           (atom.2 : ENNReal) • @Measure.dirac _ ⊤ atom.1 + rest)
         0 := by
-  obtain ⟨execution⟩ :=
-    MeasurableKernelArena.ActionPolicy.EndpointExecution.nonempty
-      policy.toMeasurable A.toMeasurable_measurableSet_terminalSet
-  let := execution
   erw [MeasurableKernelArena.ActionPolicy.coordinateMeasure_eq_endpointMeasure]
   exact policy.toMeasurable_endpointMeasure time initialState
 

@@ -217,11 +217,7 @@ private lemma finiteLawMeasure_map_ae
     (law : FiniteLaw X) (f : X → Y) (predicate : Y → Prop)
     (hmeasurable : MeasurableSet {y | predicate y})
     (holds : ∀ x, predicate (f x)) :
-    ∀ᵐ y ∂(law.map f).atoms.foldr
-        (fun atom rest =>
-          (atom.2 : ENNReal) • Measure.dirac atom.1 + rest)
-        0,
-      predicate y := by
+    ∀ᵐ y ∂μ[(law.map f).atoms], predicate y := by
   rw [FiniteLaw.map_atoms]
   induction law.atoms with
   | nil => simp
@@ -247,13 +243,8 @@ noncomputable def toMeasurableKernel
           (if hterminal : IsEmpty (A.Action state) then
             0
           else
-            (FiniteLaw.map
-                (fun action =>
-                  (⟨state, action⟩ : Σ state, A.Action state))
-                (policy state hterminal)).atoms.foldr
-              (fun atom rest =>
-                (atom.2 : ENNReal) • Measure.dirac atom.1 + rest)
-              0)
+            μ[((policy state hterminal).map fun action =>
+              (⟨state, action⟩ : Σ state, A.Action state)).atoms])
         measurable' := by
           exact fun _ _ => MeasurableSpace.measurableSet_top }
 
@@ -269,14 +260,10 @@ theorem toMeasurableKernel_apply_terminal
 theorem toMeasurableKernel_apply_nonterminal
     (policy : A.Policy)
     (state : A.State) (hstate : ¬ IsEmpty (A.Action state)) :
+    letI : MeasurableSpace (Σ s, A.Action s) := ⊤
     policy.toMeasurableKernel state =
-      (FiniteLaw.map
-          (fun action =>
-            (⟨state, action⟩ : Σ state, A.Action state))
-          (policy state hstate)).atoms.foldr
-        (fun atom rest =>
-          (atom.2 : ENNReal) • @Measure.dirac _ ⊤ atom.1 + rest)
-        0 := by
+      μ[((policy state hstate).map fun action =>
+        (⟨state, action⟩ : Σ s, A.Action s)).atoms] := by
   classical
   simp [toMeasurableKernel, hstate]
 
@@ -326,14 +313,10 @@ theorem Policy.toMeasurable_kernel_apply_nonterminal
     {A : KernelArena}
     (policy : A.Policy)
     (state : A.State) (hstate : ¬ IsEmpty (A.Action state)) :
+    letI : MeasurableSpace (Σ s, A.Action s) := ⊤
     policy.toMeasurable.kernel state =
-      (FiniteLaw.map
-          (fun action =>
-            (⟨state, action⟩ : Σ state, A.Action state))
-          (policy state hstate)).atoms.foldr
-        (fun atom rest =>
-          (atom.2 : ENNReal) • @Measure.dirac _ ⊤ atom.1 + rest)
-        0 := by
+      μ[((policy state hstate).map fun action =>
+        (⟨state, action⟩ : Σ s, A.Action s)).atoms] := by
   exact policy.toMeasurableKernel_apply_nonterminal state hstate
 
 /-- Analytic one-step execution recovers the finite-law step law exactly at
@@ -342,12 +325,10 @@ theorem Policy.toMeasurable_stepKernel_apply_nonterminal
     {A : KernelArena}
     (policy : A.Policy)
     (state : A.State) (hstate : ¬ IsEmpty (A.Action state)) :
+    letI : MeasurableSpace A.State := ⊤
     policy.toMeasurable.stepKernel
         A.toMeasurable_measurableSet_terminalSet state =
-      (A.stepLaw policy state hstate).atoms.foldr
-        (fun atom rest =>
-          (atom.2 : ENNReal) • @Measure.dirac _ ⊤ atom.1 + rest)
-        0 := by
+      μ[(A.stepLaw policy state hstate).atoms] := by
   let : MeasurableSpace A.State := ⊤
   let : MeasurableSpace (Σ state, A.Action state) := ⊤
   rw [MeasurableKernelArena.ActionPolicy.stepKernel_apply_nonterminal

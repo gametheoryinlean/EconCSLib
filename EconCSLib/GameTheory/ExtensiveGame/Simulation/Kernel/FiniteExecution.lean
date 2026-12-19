@@ -208,12 +208,8 @@ def AnalyticallyRealizedBy
       match policy.actionLaw? time (StatePrefix.ofAnalytic history) with
       | none => 0
       | some law =>
-          law.atoms.foldr
-            (fun atom rest =>
-              (atom.2 : ENNReal) •
-                @Measure.dirac A.toMeasurable.ActionBundle
-                  A.toMeasurable.actionBundleMeasurable atom.1 + rest)
-            0
+          let bundled : FiniteLaw A.toMeasurable.ActionBundle := law
+          μ[bundled.atoms]
 
 /-- A realized analytic state-history step denotes exactly the executable
 terminal-absorbing successor-state law. -/
@@ -224,13 +220,8 @@ theorem measure_stoppedStepLaw_eq_pathStepKernel
     (realizes : policy.AnalyticallyRealizedBy analytic)
     (time : ℕ)
     (history : Π _index : Finset.Iic time, A.toMeasurable.State) :
-    (policy.stoppedStepLaw time
-        (StatePrefix.ofAnalytic history)).atoms.foldr
-      (fun atom rest =>
-        (atom.2 : ENNReal) •
-          @Measure.dirac A.toMeasurable.State
-            A.toMeasurable.stateMeasurable atom.1 + rest)
-      0 =
+    letI : MeasurableSpace A.State := A.toMeasurable.stateMeasurable
+    μ[(policy.stoppedStepLaw time (StatePrefix.ofAnalytic history)).atoms] =
       analytic.pathStepKernel
         A.toMeasurable_measurableSet_terminalSet time history := by
   let finiteHistory := StatePrefix.ofAnalytic history
@@ -241,11 +232,8 @@ theorem measure_stoppedStepLaw_eq_pathStepKernel
       simpa only [finiteHistory, StatePrefix.latest_ofAnalytic] using hterminal
     rw [MeasurableKernelArena.HistoryActionPolicy.pathStepKernel_apply_terminal
       _ _ _ _ hterminal']
-    simp only [FiniteLaw.pure_atoms, List.foldr_cons, List.foldr_nil]
-    rw [show ((1 : ℚ≥0) : ENNReal) = 1 by
-      change (((1 : ℚ≥0) : NNReal) : ENNReal) = 1
-      norm_num, one_smul, add_zero]
-    congr 1
+    let : MeasurableSpace A.State := A.toMeasurable.stateMeasurable
+    exact FiniteLaw.measure_pure finiteHistory.latest
   · rw [policy.stoppedStepLaw_of_nonterminal _ _ hterminal]
     have hnonterminal' :
         ¬ IsEmpty (A.Action (MeasurableKernelArena.latestState time history)) := by
@@ -254,28 +242,6 @@ theorem measure_stoppedStepLaw_eq_pathStepKernel
       _ _ _ _ hnonterminal']
     · rw [realizes time history]
       rw [policy.actionLaw?_of_nonterminal _ _ hterminal]
-      change
-        (policy.stepLaw time finiteHistory hterminal).atoms.foldr
-            (fun atom rest =>
-              (atom.2 : ENNReal) •
-                @Measure.dirac A.toMeasurable.State
-                  A.toMeasurable.stateMeasurable atom.1 + rest)
-            0 =
-          (((policy time finiteHistory hterminal).map
-              (fun action =>
-                (⟨finiteHistory.latest, action⟩ : A.ActionBundle))).atoms.foldr
-            (fun atom rest =>
-              (atom.2 : ENNReal) •
-                @Measure.dirac A.toMeasurable.ActionBundle
-                  A.toMeasurable.actionBundleMeasurable atom.1 + rest)
-            0).bind
-              (fun bundle =>
-                (A.next bundle.1 bundle.2).atoms.foldr
-                  (fun atom rest =>
-                    (atom.2 : ENNReal) •
-                      @Measure.dirac A.toMeasurable.State
-                        A.toMeasurable.stateMeasurable atom.1 + rest)
-                  0)
       let actionBundles : FiniteLaw A.ActionBundle :=
         (policy time finiteHistory hterminal).map fun action =>
           ⟨finiteHistory.latest, action⟩
@@ -286,11 +252,11 @@ theorem measure_stoppedStepLaw_eq_pathStepKernel
             actionBundles.bind successors := by
         rw [FiniteLaw.bind_map]
         rfl
+      let : MeasurableSpace A.ActionBundle := A.toMeasurable.actionBundleMeasurable
+      let : MeasurableSpace A.State := A.toMeasurable.stateMeasurable
+      change μ[(policy.stepLaw time finiteHistory hterminal).atoms] =
+        μ[actionBundles.atoms].bind (fun bundle => μ[(successors bundle).atoms])
       rw [hstep]
-      let : MeasurableSpace A.ActionBundle :=
-        A.toMeasurable.actionBundleMeasurable
-      let : MeasurableSpace A.State :=
-        A.toMeasurable.stateMeasurable
       exact (FiniteLaw.measure_bind actionBundles successors
         A.toMeasurable.transition.measurable).symm
 
@@ -312,13 +278,8 @@ theorem measure_stoppedStepLaw_map_snoc_eq_partialTraj
   rw [Kernel.partialTraj_succ_self]
   rw [Kernel.map_apply _ (by fun_prop), Kernel.prod_apply, Kernel.id_apply,
     Kernel.map_apply _ (by fun_prop)]
-  let stepMeasure : Measure A.toMeasurable.State :=
-    (policy.stoppedStepLaw time history).atoms.foldr
-      (fun atom rest =>
-        (atom.2 : ENNReal) •
-          @Measure.dirac A.toMeasurable.State
-            A.toMeasurable.stateMeasurable atom.1 + rest)
-      0
+  let stepLaw : FiniteLaw A.toMeasurable.State := policy.stoppedStepLaw time history
+  let stepMeasure : Measure A.toMeasurable.State := μ[stepLaw.atoms]
   have hstep :
       analytic.pathStepKernel
           A.toMeasurable_measurableSet_terminalSet time history.toAnalytic =
@@ -508,14 +469,11 @@ end StateHistoryPolicy
 the finite successor law with its selected source action retained. -/
 theorem toMeasurable_recordedTransition_apply
     (A : KernelArena) (bundle : A.ActionBundle) :
+    letI : MeasurableSpace A.PathEvent :=
+      show MeasurableSpace A.toMeasurable.PathEvent from inferInstance
     A.toMeasurable.recordedTransition bundle =
-      ((A.next bundle.1 bundle.2).map
-          (fun target =>
-            (PathEvent.after bundle.1 bundle.2 target : A.PathEvent))).atoms.foldr
-        (fun atom rest =>
-          (atom.2 : ENNReal) •
-            @Measure.dirac A.toMeasurable.PathEvent inferInstance atom.1 + rest)
-        0 := by
+      μ[((A.next bundle.1 bundle.2).map fun target =>
+        (PathEvent.after bundle.1 bundle.2 target : A.PathEvent)).atoms] := by
   let : MeasurableSpace A.State := A.toMeasurable.stateMeasurable
   let : MeasurableSpace A.ActionBundle :=
     A.toMeasurable.actionBundleMeasurable
@@ -530,10 +488,7 @@ theorem toMeasurable_recordedTransition_apply
         ((Measure.dirac bundle).prod
           (A.toMeasurable.nextMeasure bundle.1 bundle.2)) = _
   let nextMeasure : Measure A.State :=
-    (A.next bundle.1 bundle.2).atoms.foldr
-      (fun atom rest =>
-        (atom.2 : ENNReal) • Measure.dirac atom.1 + rest)
-      0
+    μ[(A.next bundle.1 bundle.2).atoms]
   have hnext :
       A.toMeasurable.nextMeasure bundle.1 bundle.2 = nextMeasure := by
     exact A.toMeasurable_nextMeasure bundle.1 bundle.2
@@ -571,12 +526,8 @@ def AnalyticallyRealizedBy
       match policy.actionLaw? time (EventPrefix.ofAnalytic history) with
       | none => 0
       | some law =>
-          law.atoms.foldr
-            (fun atom rest =>
-              (atom.2 : ENNReal) •
-                @Measure.dirac A.toMeasurable.ActionBundle
-                  A.toMeasurable.actionBundleMeasurable atom.1 + rest)
-            0
+          let bundled : FiniteLaw A.toMeasurable.ActionBundle := law
+          μ[bundled.atoms]
 
 /-- A realized analytic event-history step denotes exactly the executable
 terminal-absorbing next-event law, including its selected action occurrence. -/
@@ -588,12 +539,9 @@ theorem measure_stoppedStepLaw_eq_pathStepKernel
     (time : ℕ)
     (history : Π index : Finset.Iic time,
       MeasurableKernelArena.EventAt A.toMeasurable index) :
-    (policy.stoppedStepLaw time
-        (EventPrefix.ofAnalytic history)).atoms.foldr
-      (fun atom rest =>
-        (atom.2 : ENNReal) •
-          @Measure.dirac A.toMeasurable.PathEvent inferInstance atom.1 + rest)
-      0 =
+    letI : MeasurableSpace A.PathEvent :=
+      show MeasurableSpace A.toMeasurable.PathEvent from inferInstance
+    μ[(policy.stoppedStepLaw time (EventPrefix.ofAnalytic history)).atoms] =
       analytic.pathStepKernel
         A.toMeasurable_measurableSet_terminalSet time history := by
   let finiteHistory := EventPrefix.ofAnalytic history
@@ -605,11 +553,9 @@ theorem measure_stoppedStepLaw_eq_pathStepKernel
       simpa only [finiteHistory, EventPrefix.latestState_ofAnalytic] using hterminal
     rw [MeasurableKernelArena.EventHistoryActionPolicy.pathStepKernel_apply_terminal
       _ _ _ _ hterminal']
-    simp only [FiniteLaw.pure_atoms, List.foldr_cons, List.foldr_nil]
-    rw [show ((1 : ℚ≥0) : ENNReal) = 1 by
-      change (((1 : ℚ≥0) : NNReal) : ENNReal) = 1
-      norm_num, one_smul, add_zero]
-    congr 1
+    let : MeasurableSpace A.PathEvent :=
+      show MeasurableSpace A.toMeasurable.PathEvent from inferInstance
+    exact FiniteLaw.measure_pure (PathEvent.initial finiteHistory.latestState)
   · rw [policy.stoppedStepLaw_of_nonterminal _ _ hterminal]
     have hnonterminal' :
         ¬ IsEmpty (A.Action
@@ -626,27 +572,12 @@ theorem measure_stoppedStepLaw_eq_pathStepKernel
         fun bundle =>
           (A.next bundle.1 bundle.2).map fun target =>
             PathEvent.after bundle.1 bundle.2 target
-      have hrecordedEq (bundle : A.ActionBundle) :
-          A.toMeasurable.recordedTransition bundle =
-            (nextEvents bundle).atoms.foldr
-              (fun atom rest =>
-                (atom.2 : ENNReal) •
-                  @Measure.dirac A.toMeasurable.PathEvent inferInstance
-                    atom.1 + rest)
-              0 := by
-        exact A.toMeasurable_recordedTransition_apply bundle
+      let : MeasurableSpace A.PathEvent :=
+        show MeasurableSpace A.toMeasurable.PathEvent from inferInstance
       have hrecordedFunction :
-          (fun bundle : A.ActionBundle =>
-            A.toMeasurable.recordedTransition bundle) =
-          (fun bundle : A.ActionBundle =>
-            (nextEvents bundle).atoms.foldr
-              (fun atom rest =>
-                (atom.2 : ENNReal) •
-                  @Measure.dirac A.toMeasurable.PathEvent inferInstance
-                    atom.1 + rest)
-              0) := by
-        funext bundle
-        exact hrecordedEq bundle
+          (fun bundle : A.ActionBundle => A.toMeasurable.recordedTransition bundle) =
+            (fun bundle => show Measure A.PathEvent from μ[(nextEvents bundle).atoms]) :=
+        funext fun bundle => A.toMeasurable_recordedTransition_apply bundle
       change _ = Measure.bind _
         (fun bundle : A.ActionBundle =>
           A.toMeasurable.recordedTransition bundle)
@@ -660,18 +591,10 @@ theorem measure_stoppedStepLaw_eq_pathStepKernel
         A.toMeasurable.stateMeasurable
       let : MeasurableSpace A.ActionBundle :=
         A.toMeasurable.actionBundleMeasurable
-      let : MeasurableSpace A.PathEvent :=
-        show MeasurableSpace A.toMeasurable.PathEvent from inferInstance
       have hrecorded :
-          Measurable fun bundle : A.ActionBundle =>
-            nextEvents bundle |>.atoms.foldr
-              (fun atom rest =>
-                (atom.2 : ENNReal) •
-                  @Measure.dirac A.toMeasurable.PathEvent inferInstance
-                    atom.1 + rest)
-              0 := by
-        simpa only [nextEvents, ← A.toMeasurable_recordedTransition_apply] using!
-          A.toMeasurable.recordedTransition.measurable
+          Measurable fun bundle : A.ActionBundle => μ[(nextEvents bundle).atoms] := by
+        rw [← hrecordedFunction]
+        exact A.toMeasurable.recordedTransition.measurable
       rw [hstep]
       exact (FiniteLaw.measure_bind actionBundles nextEvents hrecorded).symm
 
@@ -694,12 +617,8 @@ theorem measure_stoppedStepLaw_map_snoc_eq_partialTraj
   rw [Kernel.partialTraj_succ_self]
   rw [Kernel.map_apply _ (by fun_prop), Kernel.prod_apply, Kernel.id_apply,
     Kernel.map_apply _ (by fun_prop)]
-  let stepMeasure : Measure A.toMeasurable.PathEvent :=
-    (policy.stoppedStepLaw time history).atoms.foldr
-      (fun atom rest =>
-        (atom.2 : ENNReal) •
-          @Measure.dirac A.toMeasurable.PathEvent inferInstance atom.1 + rest)
-      0
+  let stepLaw : FiniteLaw A.toMeasurable.PathEvent := policy.stoppedStepLaw time history
+  let stepMeasure : Measure A.toMeasurable.PathEvent := μ[stepLaw.atoms]
   have hstep :
       analytic.pathStepKernel
           A.toMeasurable_measurableSet_terminalSet time history.toAnalytic =

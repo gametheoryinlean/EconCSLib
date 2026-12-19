@@ -10,8 +10,8 @@ public import EconCSLib.GameTheory.ExtensiveGame.Simulation.Kernel.Execution
 /-!
 # Kernel.Endpoint — finite-horizon measurable endpoint laws
 
-Supplied finite-horizon kernels certified to iterate the terminal-absorbing
-state-step kernel from `Kernel.Execution`.
+The finite-horizon kernels iterate the terminal-absorbing state-step
+kernel from `Kernel.Execution`.
 
 The declarations here describe only the state law at a selected finite
 horizon.  They do not construct a joint law of the intermediate states and are
@@ -19,8 +19,6 @@ therefore deliberately named endpoint kernels and measures, not trajectories.
 
 ## Main definitions
 
-* `ActionPolicy.EndpointExecution` — supplied kernels with exact zero and
-  successor equations; analytic existence is a `Nonempty` theorem.
 * `ActionPolicy.endpointKernel` — the stopped state kernel after a finite
   number of steps.
 * `ActionPolicy.endpointMeasure` — that kernel evaluated at an initial state.
@@ -50,69 +48,29 @@ namespace ActionPolicy
 
 variable {A : MeasurableKernelArena}
 
-/-- Supplied analytic endpoint kernels for one stopped policy.
-
-Finite horizons do not make abstract kernel composition executable. The caller
-supplies the kernels; the zero and successor certificates determine them
-uniquely and retain the exact Chapman--Kolmogorov equations. -/
-class EndpointExecution (policy : A.ActionPolicy)
-    (hterminal : MeasurableSet A.terminalSet) where
-  /-- Analytic state kernel at each finite horizon. -/
-  kernel : ℕ → Kernel A.State A.State
-  /-- At horizon zero the state is unchanged. -/
-  zero_eq : kernel 0 = Kernel.id
-  /-- One stopped step followed by the remaining horizon. -/
-  succ_eq : ∀ horizon,
-    kernel (horizon + 1) = kernel horizon ∘ₖ policy.stepKernel hterminal
-
-/-- The zero and successor equations determine the supplied kernels uniquely. -/
-instance EndpointExecution.instSubsingleton (policy : A.ActionPolicy)
+/-- Iterate the stopped state kernel. At each successor horizon the first
+step is followed by execution for the remaining number of steps. -/
+noncomputable def endpointKernel (policy : A.ActionPolicy)
     (hterminal : MeasurableSet A.terminalSet) :
-    Subsingleton (EndpointExecution policy hterminal) where
-  allEq x y := by
-    have h : x.kernel = y.kernel := by
-      funext n
-      induction n with
-      | zero => rw [x.zero_eq, y.zero_eq]
-      | succ n ih => rw [x.succ_eq, y.succ_eq, ih]
-    cases x
-    cases y
-    congr
-
-/-- Analytic iteration proves existence without extracting executable kernels. -/
-theorem EndpointExecution.nonempty (policy : A.ActionPolicy)
-    (hterminal : MeasurableSet A.terminalSet) :
-    Nonempty (EndpointExecution policy hterminal) := by
-  let kernels : ℕ → Kernel A.State A.State :=
-    Nat.rec Kernel.id (fun _ previous => previous ∘ₖ policy.stepKernel hterminal)
-  exact ⟨{ kernel := kernels, zero_eq := rfl, succ_eq := fun _ => rfl }⟩
-
-/-- The supplied state kernel after exactly `horizon` stopped steps. -/
-def endpointKernel (policy : A.ActionPolicy)
-    (hterminal : MeasurableSet A.terminalSet)
-    [execution : EndpointExecution policy hterminal] :
     ℕ → Kernel A.State A.State :=
-  execution.kernel
+  Nat.rec Kernel.id (fun _ previous => previous ∘ₖ policy.stepKernel hterminal)
 
 @[simp]
 theorem endpointKernel_zero (policy : A.ActionPolicy)
-    (hterminal : MeasurableSet A.terminalSet)
-    [EndpointExecution policy hterminal] :
+    (hterminal : MeasurableSet A.terminalSet) :
     policy.endpointKernel hterminal 0 = Kernel.id :=
-  EndpointExecution.zero_eq
+  rfl
 
 theorem endpointKernel_succ (policy : A.ActionPolicy)
-    (hterminal : MeasurableSet A.terminalSet)
-    [EndpointExecution policy hterminal] (horizon : ℕ) :
+    (hterminal : MeasurableSet A.terminalSet) (horizon : ℕ) :
     policy.endpointKernel hterminal horizon.succ =
       policy.endpointKernel hterminal horizon ∘ₖ
         policy.stepKernel hterminal :=
-  EndpointExecution.succ_eq horizon
+  rfl
 
 @[simp]
 theorem endpointKernel_one (policy : A.ActionPolicy)
-    (hterminal : MeasurableSet A.terminalSet)
-    [EndpointExecution policy hterminal] :
+    (hterminal : MeasurableSet A.terminalSet) :
     policy.endpointKernel hterminal 1 =
       policy.stepKernel hterminal := by
   rw [show 1 = Nat.succ 0 by rfl, endpointKernel_succ,
@@ -122,7 +80,6 @@ theorem endpointKernel_one (policy : A.ActionPolicy)
 run `first` steps and then `second` steps. -/
 theorem endpointKernel_add (policy : A.ActionPolicy)
     (hterminal : MeasurableSet A.terminalSet)
-    [EndpointExecution policy hterminal]
     (first second : ℕ) :
     policy.endpointKernel hterminal (first + second) =
       policy.endpointKernel hterminal second ∘ₖ
@@ -135,8 +92,7 @@ theorem endpointKernel_add (policy : A.ActionPolicy)
         endpointKernel_succ, Kernel.comp_assoc]
 
 instance endpointKernel_isMarkov (policy : A.ActionPolicy)
-    (hterminal : MeasurableSet A.terminalSet)
-    [EndpointExecution policy hterminal] (horizon : ℕ) :
+    (hterminal : MeasurableSet A.terminalSet) (horizon : ℕ) :
     IsMarkovKernel (policy.endpointKernel hterminal horizon) := by
   induction horizon with
   | zero =>
@@ -149,17 +105,15 @@ instance endpointKernel_isMarkov (policy : A.ActionPolicy)
       infer_instance
 
 /-- The endpoint law from a particular initial state. -/
-abbrev endpointMeasure (policy : A.ActionPolicy)
+noncomputable abbrev endpointMeasure (policy : A.ActionPolicy)
     (hterminal : MeasurableSet A.terminalSet)
-    [EndpointExecution policy hterminal]
     (horizon : ℕ) (state : A.State) :
     Measure A.State :=
   policy.endpointKernel hterminal horizon state
 
 @[simp]
 theorem endpointMeasure_zero (policy : A.ActionPolicy)
-    (hterminal : MeasurableSet A.terminalSet)
-    [EndpointExecution policy hterminal] (state : A.State) :
+    (hterminal : MeasurableSet A.terminalSet) (state : A.State) :
     policy.endpointMeasure hterminal 0 state =
       Measure.dirac state := by
   rw [endpointMeasure, endpointKernel_zero, Kernel.id_apply]
@@ -168,7 +122,6 @@ theorem endpointMeasure_zero (policy : A.ActionPolicy)
 one stopped step, then run the remaining horizon. -/
 theorem endpointMeasure_succ (policy : A.ActionPolicy)
     (hterminal : MeasurableSet A.terminalSet)
-    [EndpointExecution policy hterminal]
     (horizon : ℕ) (state : A.State) :
     policy.endpointMeasure hterminal horizon.succ state =
       (policy.stepKernel hterminal state).bind
@@ -179,7 +132,6 @@ theorem endpointMeasure_succ (policy : A.ActionPolicy)
 /-- Measure-level Chapman--Kolmogorov equation for finite endpoints. -/
 theorem endpointMeasure_add (policy : A.ActionPolicy)
     (hterminal : MeasurableSet A.terminalSet)
-    [EndpointExecution policy hterminal]
     (first second : ℕ) (state : A.State) :
     policy.endpointMeasure hterminal (first + second) state =
       (policy.endpointMeasure hterminal first state).bind
@@ -191,7 +143,6 @@ theorem endpointMeasure_add (policy : A.ActionPolicy)
 law and then one more stopped step. -/
 theorem endpointMeasure_succ_right (policy : A.ActionPolicy)
     (hterminal : MeasurableSet A.terminalSet)
-    [EndpointExecution policy hterminal]
     (horizon : ℕ) (state : A.State) :
     policy.endpointMeasure hterminal horizon.succ state =
       (policy.endpointMeasure hterminal horizon state).bind
@@ -202,7 +153,6 @@ theorem endpointMeasure_succ_right (policy : A.ActionPolicy)
 /-- A terminal state remains a Dirac endpoint at every horizon. -/
 theorem endpointMeasure_terminal (policy : A.ActionPolicy)
     (hterminal : MeasurableSet A.terminalSet)
-    [EndpointExecution policy hterminal]
     (horizon : ℕ) (state : A.State)
     (hstate : IsEmpty (A.Action state)) :
     policy.endpointMeasure hterminal horizon state =
@@ -229,8 +179,6 @@ theorem Policy.toMeasurable_endpointMeasure
     {A : KernelArena}
     [(state : A.State) → Decidable (IsEmpty (A.Action state))]
     (policy : A.Policy)
-    [MeasurableKernelArena.ActionPolicy.EndpointExecution policy.toMeasurable
-      A.toMeasurable_measurableSet_terminalSet]
     (horizon : ℕ) (state : A.State) :
     policy.toMeasurable.endpointMeasure
         A.toMeasurable_measurableSet_terminalSet horizon state =

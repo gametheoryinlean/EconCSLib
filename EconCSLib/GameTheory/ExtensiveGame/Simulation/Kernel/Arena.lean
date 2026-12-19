@@ -168,6 +168,8 @@ end MeasurableKernelArena
 
 namespace KernelArena
 
+open scoped FiniteLaw.MeasureNotation
+
 /-- Regard a finite-law kernel arena as a measurable Markov-kernel arena.
 
 Both source measurable spaces are discrete.  No countability assumption is
@@ -188,10 +190,7 @@ noncomputable def toMeasurable (A : KernelArena) :
       exact fun _ _ => MeasurableSpace.measurableSet_top
     transition :=
       { toFun := fun stateAction =>
-          (A.next stateAction.1 stateAction.2).atoms.foldr
-            (fun atom rest =>
-              (atom.2 : ENNReal) • Measure.dirac atom.1 + rest)
-            0
+          μ[(A.next stateAction.1 stateAction.2).atoms]
         measurable' := Measurable.of_discrete }
     transition_isMarkov := by
       constructor
@@ -202,12 +201,8 @@ noncomputable def toMeasurable (A : KernelArena) :
 @[simp]
 theorem toMeasurable_nextMeasure (A : KernelArena)
     (state : A.State) (action : A.Action state) :
-    A.toMeasurable.nextMeasure state action =
-      (A.next state action).atoms.foldr
-        (fun atom rest =>
-          (atom.2 : ENNReal) •
-            @Measure.dirac A.State ⊤ atom.1 + rest)
-        0 :=
+    letI : MeasurableSpace A.State := ⊤
+    A.toMeasurable.nextMeasure state action = μ[(A.next state action).atoms] :=
   rfl
 
 namespace Hom
