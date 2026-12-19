@@ -232,3 +232,7 @@ The earlier finite-law release already uses these spellings.
 | Previous name | Current name |
 | --- | --- |
 | `SocialChoice.Voting.margin_pos` | `SocialChoice.Voting.MarginPos` |
+
+WordRAM helpers in `Internal` support definitional reduction of the public
+machine steps and may change. Clients should call the public steps.
+`ProfileSurgery` keeps the implementation of `zBallot` opaque to imports.
