@@ -358,7 +358,8 @@
       "declaration": "Examples.MeasurableKernelFreshRestartClockBoundary.policy",
       "reason": "The clock-dependent choice is recorded as a Dirac law, differing between a fresh and retained prefix.",
       "bridge_lemmas": [
-        "Examples.MeasurableKernelFreshRestartClockBoundary.fresh_action_law_ne_absolute_action_law"
+        "Examples.MeasurableKernelFreshRestartClockBoundary.fresh_action_law_ne_absolute_action_law",
+        "Examples.MeasurableKernelFreshRestartClockBoundary.finitePolicy_realized"
       ]
     },
     {
@@ -1138,7 +1139,8 @@
       "declaration": "MeasurableKernelArena.EventHistoryActionPolicy.absoluteFinitePrefixMeasureFromPrefix",
       "reason": "The absolute trajectory measure is restricted to a finite horizon, with the next prefix given by one more kernel step.",
       "bridge_lemmas": [
-        "MeasurableKernelArena.EventHistoryActionPolicy.absoluteFinitePrefixMeasureFromPrefix_succ"
+        "MeasurableKernelArena.EventHistoryActionPolicy.absoluteFinitePrefixMeasureFromPrefix_succ",
+        "KernelArena.EventHistoryPolicy.measure_absolutePrefixLawFrom_eq_absoluteFinitePrefixMeasureFromPrefix"
       ]
     },
     {
@@ -1181,7 +1183,8 @@
       "declaration": "MeasurableKernelArena.EventHistoryActionPolicy.freshRestartFinitePrefixMeasure",
       "reason": "The finite partial-trajectory kernel starts from a fresh initial event and matches the full measure's finite marginal.",
       "bridge_lemmas": [
-        "MeasurableKernelArena.EventHistoryActionPolicy.freshRestartFinitePrefixMeasure_eq_pathMeasure_map_frestrictLe"
+        "MeasurableKernelArena.EventHistoryActionPolicy.freshRestartFinitePrefixMeasure_eq_pathMeasure_map_frestrictLe",
+        "KernelArena.EventHistoryPolicy.measure_freshPrefixLaw_eq_freshRestartFinitePrefixMeasure"
       ]
     },
     {
@@ -1217,7 +1220,8 @@
       "declaration": "MeasurableKernelArena.EventHistoryActionPolicy.splicedFreshFinitePrefixMeasure",
       "reason": "The restricted splice measure is computed by pushing the corresponding fresh finite law along prefix splicing.",
       "bridge_lemmas": [
-        "MeasurableKernelArena.EventHistoryActionPolicy.splicedFreshFinitePrefixMeasure_add_eq_map_freshRestart"
+        "MeasurableKernelArena.EventHistoryActionPolicy.splicedFreshFinitePrefixMeasure_add_eq_map_freshRestart",
+        "KernelArena.EventHistoryPolicy.measure_splicedFreshAbsolutePrefixLawFrom_eq_splicedFreshFinitePrefixMeasure"
       ]
     },
     {

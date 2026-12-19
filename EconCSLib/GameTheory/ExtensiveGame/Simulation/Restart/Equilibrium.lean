@@ -145,7 +145,8 @@ theorem isNashOnFreshRestartPresentation_iff_isNashOnPresentation_of_compatible
 
 /-- Under compatibility on an explicit lawful subgame system, fresh-restart
 subgame perfection on that system is exactly absolute-prefix subgame
-perfection on the same system. -/
+perfection on the same system. At every root both comparisons evaluate
+the original objective after restoring its recorded past. -/
 theorem isFreshRestartSubgamePerfectOn_iff_isSubgamePerfectOn_of_compatible
     {presentation : G.MeasurableKernelPresentation model}
     (assembly : presentation.ProfileAssembly)
@@ -158,8 +159,9 @@ theorem isFreshRestartSubgamePerfectOn_iff_isSubgamePerfectOn_of_compatible
         assembly system profile ↔
       evaluation.IsSubgamePerfectOn
         assembly system profile :=
-  evaluation.isNashOnFreshRestarts_iff_isNashOnContinuations_of_compatible
-    assembly system.IsRoot profile hcompatible
+  forall_congr' fun root => forall_congr' fun hroot =>
+    (evaluation.originalObjectiveAt root).isNashAt_iff_isNashAtContinuation_of_compatible
+      assembly root profile (hcompatible root hroot)
 
 /-- Under deviation-complete compatibility on every structurally lawful root,
 fresh-restart standard SPE is exactly absolute-prefix standard SPE. -/

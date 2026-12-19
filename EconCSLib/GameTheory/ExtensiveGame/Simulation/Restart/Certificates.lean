@@ -60,9 +60,12 @@ def IsFreshRestartStepKernelCompatibleAt :
             (spliceContinuationPrefix
               start initialPrefix (offset + 1))
 
-/-- Pointwise strengthening of generated-law almost-everywhere one-step
-kernel compatibility. This version is convenient for structural policies,
-but deliberately stronger than the reusable distributional condition. -/
+/-- Require step compatibility even for fresh prefixes based at the wrong
+state. At offset zero splicing discards the entire fresh singleton. If its
+state is terminal and the retained state is live, the fresh step records an
+empty marker while the absolute step records an action. Even a stationary
+policy can therefore fail this test. Use `IsFreshRestartRootedStepKernelCompatibleAt`
+for structural arguments at a given initial state. -/
 def IsFreshRestartPointwiseStepKernelCompatibleAt :
     Prop :=
   ∀ offset freshPrefix,
@@ -699,7 +702,7 @@ theorem IsFreshRestartRootedStepKernelCompatibleAt.partialStep
         policy.freshRestartFinitePrefixMeasure
           hterminal start initialPrefix offset := by
     apply
-      measureComp_eq_of_map_eq_self_of_forall
+      Measure.comp_eq_of_map_eq_self_of_forall
         (policy.freshRestartFinitePrefixMeasure
           hterminal start initialPrefix offset)
         ((Kernel.partialTraj
