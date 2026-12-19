@@ -19,7 +19,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -30,7 +30,7 @@ jobs:
           echo "$HOME/.elan/bin" >> $GITHUB_PATH
 
       - name: Cache Lake packages
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             ~/.elan
@@ -38,7 +38,7 @@ jobs:
           key: ${{ runner.os }}-lake-packages-${{ hashFiles('lean-toolchain', 'lakefile.toml', 'lake-manifest.json') }}
 
       - name: Cache project outputs and matching timing receipts
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: .lake/build
           key: ${{ runner.os }}-lake-build-${{ hashFiles('lean-toolchain', 'lakefile.toml', 'lake-manifest.json', 'scripts/ci/EconCSLibLinters.lean') }}-${{ github.sha }}
