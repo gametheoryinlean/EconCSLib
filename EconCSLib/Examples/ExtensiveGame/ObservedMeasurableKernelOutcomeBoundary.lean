@@ -147,10 +147,13 @@ local instance historyMeasurable : MeasurableSpace History :=
 local instance historyMeasurableSingletonClass :
     MeasurableSingletonClass History where
   measurableSet_singleton :=
-    historyModel.singleton_measurable
+    fun _ => MeasurableSpace.measurableSet_top
 
 /-- Measurable arena of the discrete history model. -/
 noncomputable abbrev AnalyticArena := historyModel.toArena
+
+local instance : MeasurableSingletonClass AnalyticArena.State :=
+  historyMeasurableSingletonClass
 
 /-! ## Full-history information and deterministic action realization -/
 

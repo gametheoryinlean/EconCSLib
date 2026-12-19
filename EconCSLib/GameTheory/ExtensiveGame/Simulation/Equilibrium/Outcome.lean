@@ -661,9 +661,8 @@ upgrades to almost-sure terminal absorption.
 
 The proof uses the executor's terminal-aware step kernel. Event-carrier
 countability and measurable singletons make the pathwise equality events
-measurable; state countability is derived from the event carrier, while state
-singletons are already supplied by `MeasurableHistoryModel`. These are not
-assumptions about the economic game's horizon. -/
+measurable. State singletons are preimages of initial-event singletons.
+No bound on the economic game's horizon is needed. -/
 theorem terminatesAlmostSurely_of_reachesTerminalAlmostSurely
     (profile : presentation.KernelBehavioralProfile)
     (initialHistory : CompleteHistory G)
@@ -672,6 +671,12 @@ theorem terminatesAlmostSurely_of_reachesTerminalAlmostSurely
     (hreaches :
       profile.ReachesTerminalAlmostSurely initialHistory) :
     profile.TerminatesAlmostSurely initialHistory := by
+  let : MeasurableSingletonClass model.toArena.State := by
+    constructor
+    intro s
+    have hs := (measurableSet_singleton (model.toArena.initialEvent s)).preimage
+      (MeasurableKernelArena.measurable_initialEvent (A := model.toArena))
+    simpa [Set.preimage, MeasurableKernelArena.initialEvent] using hs
   have habsorbing :
       ∀ᵐ path ∂profile.statePathMeasure initialHistory,
         ∀ time,

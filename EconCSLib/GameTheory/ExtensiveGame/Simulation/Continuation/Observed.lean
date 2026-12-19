@@ -629,7 +629,13 @@ def IsSubgamePerfectOn
     (evaluation.originalObjectiveAt root).IsNashAtContinuation assembly root profile
 
 /-- Standard measurable-kernel SPE under absolute-prefix continuation
-semantics on every structurally lawful subgame root. -/
+semantics on every structurally lawful subgame root.
+
+Standard here specifies the root system. The strategy space is relative to
+the supplied kernel presentation. Its player strategies can inspect time.
+For a claim about the original information sets, additionally prove that
+the profile and deviations respect them across all occurrences, including
+different times, and that all intended deviations are represented. -/
 def IsStandardSubgamePerfect
     {presentation : G.MeasurableKernelPresentation model}
     (assembly : presentation.ProfileAssembly)
@@ -1050,7 +1056,13 @@ def IsSubgamePerfectOn
       (hterminates root hroot)
 
 /-- Standard expected-eventual-terminal-payoff SPE under absolute-prefix
-semantics on every structurally lawful subgame root. -/
+semantics on every structurally lawful subgame root.
+
+Standard here specifies the root system. The strategy space is relative to
+the supplied kernel presentation. Its player strategies can inspect time.
+For a claim about the original information sets, additionally prove that
+the profile and deviations respect them across all occurrences, including
+different times, and that all intended deviations are represented. -/
 def IsStandardSubgamePerfect
     {presentation : G.MeasurableKernelPresentation model}
     (assembly : presentation.ProfileAssembly)
