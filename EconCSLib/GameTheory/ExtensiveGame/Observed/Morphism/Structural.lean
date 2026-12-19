@@ -9,7 +9,6 @@ public import EconCSLib.Math.DependentFiber
 public import EconCSLib.GameTheory.ExtensiveGame.Relations.Discrete.Morphism
 public import EconCSLib.GameTheory.ExtensiveGame.Observed.Game
 public import EconCSLib.GameTheory.ExtensiveGame.Observed.Controlled.Morphism.Core
-public import EconCSLib.GameTheory.GameForm.Basic
 
 /-!
 # EconCSLib.GameTheory.ExtensiveGame.Observed.Morphism.Structural

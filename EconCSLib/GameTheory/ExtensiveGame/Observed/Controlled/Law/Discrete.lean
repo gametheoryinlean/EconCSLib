@@ -263,6 +263,23 @@ def CompleteHistoryLawEquivalentAt
   S.historyLaw source current fuel =
     T.historyLaw target current fuel
 
+/-- Equality of distributions at a given cutoff. This permits reordered or
+split atoms, unlike the exact presentation contract `CompleteHistoryLawEquivalentAt`. -/
+def SameDistributionAt
+    (S T : G.BoundedHistoryLawFamily)
+    (source : S.Profile) (target : T.Profile)
+    (current : G.observed.base.History) (fuel : ℕ) : Prop :=
+  (S.historyLaw source current fuel).Equivalent (T.historyLaw target current fuel)
+
+/-- A literal match is sufficient for any distributional client. -/
+theorem CompleteHistoryLawEquivalentAt.sameDistributionAt
+    {S T : G.BoundedHistoryLawFamily}
+    {source : S.Profile} {target : T.Profile}
+    {current : G.observed.base.History} {fuel : ℕ}
+    (h : S.CompleteHistoryLawEquivalentAt T source target current fuel) :
+    S.SameDistributionAt T source target current fuel :=
+  FiniteLaw.Equivalent.of_eq h
+
 /-- One-way realization of every bounded complete-history law.
 
 The playerwise strategy map gives a source-deviation map. Reverse target
@@ -491,6 +508,22 @@ def mapProfile
     (R : CrossGameBoundedCompleteHistoryLawRealization S T)
     (profile : S.Profile) : T.Profile :=
   fun i => R.mapStrategy i (profile i)
+
+/-- Compilers comparing initial executions must preserve the empty history.
+A continuation comparison alone can start after a target-side prelude. -/
+def PreservesRoot (R : CrossGameBoundedCompleteHistoryLawRealization S T) : Prop :=
+  R.mapHistory ⟨G.observed.base.init, Arena.History.nil⟩ =
+    ⟨H.observed.base.init, Arena.History.nil⟩
+
+/-- A rooted realization transports the initial distribution at every fuel. -/
+theorem historyLaw_map_root (R : CrossGameBoundedCompleteHistoryLawRealization S T)
+    (h : R.PreservesRoot) (profile : S.Profile) (fuel : ℕ) :
+    ((S.historyLaw profile ⟨G.observed.base.init, Arena.History.nil⟩ fuel).map
+      R.mapHistory).Equivalent
+      (T.historyLaw (R.mapProfile profile) ⟨H.observed.base.init, Arena.History.nil⟩ fuel) := by
+  rw [R.historyLaw_map_eq,
+    show R.mapHistory ⟨G.observed.base.init, Arena.History.nil⟩ = _ from h]
+  exact FiniteLaw.Equivalent.refl _
 
 /-- Cross-game bounded-law strategy mapping commutes with unilateral update. -/
 theorem mapProfile_update

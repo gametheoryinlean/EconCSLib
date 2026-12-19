@@ -56,6 +56,20 @@ def IsTwoPlayerDetermined
     (∃ strategy : G.PureStrategy 1,
       G.HasPathwiseWinningStrategy W 1 strategy)
 
+/-- Existence of a pathwise winner is independent of endpoint payoffs. -/
+theorem hasSomePathwiseWinningStrategy_iff_toControlled
+    (W : G.base.toArena.WinningCondition G.base.init N) :
+    G.HasSomePathwiseWinningStrategy W ↔
+      G.toControlledObservedGame.HasSomePathwiseWinningStrategy W :=
+  Iff.rfl
+
+/-- Forgetting endpoint payoffs preserves two-player determinacy. -/
+theorem isTwoPlayerDetermined_iff_toControlled
+    {G : ObservedGame (Fin 2) U}
+    (W : G.base.toArena.WinningCondition G.base.init (Fin 2)) :
+    G.IsTwoPlayerDetermined W ↔ G.toControlledObservedGame.IsTwoPlayerDetermined W :=
+  Iff.rfl
+
 /-- The generic and explicit two-player predicates agree. -/
 theorem hasSomePathwiseWinningStrategy_iff_isTwoPlayerDetermined
     {G : ObservedGame (Fin 2) U}
@@ -101,7 +115,7 @@ theorem FiniteTwoPlayerHypotheses.isTwoPlayerDetermined
     {W : G.base.toArena.WinningCondition G.base.init (Fin 2)}
     (h : G.FiniteTwoPlayerHypotheses W) :
     G.IsTwoPlayerDetermined W :=
-  h.toControlled.isTwoPlayerDetermined
+  (G.isTwoPlayerDetermined_iff_toControlled W).mpr h.toControlled.isTwoPlayerDetermined
 
 /-- Exclusive no-chance two-player objectives cannot give both players a
 pathwise winning strategy. -/

@@ -171,27 +171,33 @@ structure MachineState where
   /-- Machine words stored at each address. -/
   memory : ℕ → ℕ
 
-private def inputMemory (input : List ℕ) : ℕ → ℕ :=
+/-- Read encoded input words, padding unused addresses with zeros. -/
+def Internal.inputMemory (input : List ℕ) : ℕ → ℕ :=
   fun address => (input[address]?).getD 0
 
 /-- Initial state: input word `i` is stored at memory address `i`, and register zero
 contains the number of input words. -/
-@[no_expose] def MachineState.initial (width : ℕ) (input : List ℕ) : MachineState where
+def MachineState.initial (width : ℕ) (input : List ℕ) : MachineState where
   pc := 0
   registers := Function.update (fun _ ↦ 0) 0
     (normalizeWord width input.length)
-  memory := inputMemory (input.map (normalizeWord width))
+  memory := Internal.inputMemory (input.map (normalizeWord width))
 
-private def advance (state : MachineState) : MachineState :=
+open Internal
+
+/-- Advance the program counter after a sequential instruction. -/
+def Internal.advance (state : MachineState) : MachineState :=
   { state with pc := state.pc + 1 }
 
-private def writeRegister (width : ℕ) (state : MachineState)
+/-- Write a normalized register value and advance one instruction. -/
+def Internal.writeRegister (width : ℕ) (state : MachineState)
     (destination value : ℕ) : MachineState :=
   let registers := Function.update state.registers destination
     (normalizeWord width value)
   advance { state with registers := registers }
 
-private def readWords (memory : ℕ → ℕ) (start length : ℕ) : List ℕ :=
+/-- Read a consecutive block of output words. -/
+def Internal.readWords (memory : ℕ → ℕ) (start length : ℕ) : List ℕ :=
   (List.range length).map fun offset => memory (start + offset)
 
 /-- Possible control outcomes of a single machine step. -/
@@ -209,13 +215,16 @@ structure StepOutcome where
   /-- Cost incurred by the instruction. -/
   cost : ℕ
 
-private def running (state : MachineState) : StepOutcome :=
+/-- Charge one instruction and continue execution. -/
+def Internal.running (state : MachineState) : StepOutcome :=
   { state, status := .running, cost := 1 }
 
-private def fault (state : MachineState) : StepOutcome :=
+/-- Charge one instruction and fault without updating the machine. -/
+def Internal.fault (state : MachineState) : StepOutcome :=
   { state, status := .faulted, cost := 1 }
 
-private def binary (width : ℕ) (state : MachineState)
+/-- Apply a binary register operation, faulting when the operation is undefined. -/
+def Internal.binary (width : ℕ) (state : MachineState)
     (destination left right : ℕ)
     (operation : ℕ → ℕ → Option ℕ) : StepOutcome :=
   match operation (state.registers left) (state.registers right) with
@@ -223,7 +232,7 @@ private def binary (width : ℕ) (state : MachineState)
   | none => fault state
 
 /-- Execute one fetched instruction. -/
-@[no_expose] def step (width : ℕ) (program : Program) (state : MachineState) : StepOutcome :=
+def step (width : ℕ) (program : Program) (state : MachineState) : StepOutcome :=
   match program.code[state.pc]? with
   | none => fault state
   | some instruction =>
