@@ -6,7 +6,7 @@ Authors: EconCSLib contributors
 module
 
 public import EconCSLib.GameTheory.ExtensiveGame.Execution.InfiniteTrajectory
-public import Mathlib.Tactic
+import Mathlib.Tactic.NormNum
 
 /-!
 # Random finite-time termination regression
