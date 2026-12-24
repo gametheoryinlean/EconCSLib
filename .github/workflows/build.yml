@@ -107,11 +107,12 @@ jobs:
 
       - name: Validate extensive-game execution and relations
         run: |
-          python3 scripts/check_lean_placeholders.py tests/ExtensiveGameClients.lean
+          python3 scripts/check_lean_placeholders.py tests/ExtensiveGameClients.lean tests/WinningChoice.lean
           lake build EconCSLib.GameTheory.ExtensiveGame.Execution.Objective \
             EconCSLib.GameTheory.ExtensiveGame.Relations.Discrete.KernelWeakSimulation \
             EconCSLib.GameTheory.ExtensiveGame.Relations.Discrete.StochasticNaturality
           lake env lean -DwarningAsError=true tests/ExtensiveGameClients.lean
+          lake env lean -DwarningAsError=true tests/WinningChoice.lean
 
       - name: Check extensive-game contracts and replay proofs
         run: |
