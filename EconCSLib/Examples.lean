@@ -24,11 +24,11 @@ public import EconCSLib.Examples.ExtensiveGame.FiniteMarkovChainSemantics
 public import EconCSLib.Examples.ExtensiveGame.HiddenChoice
 public import EconCSLib.Examples.ExtensiveGame.HistoryDiamond
 public import EconCSLib.Examples.ExtensiveGame.LegacyApiMigration
-public import EconCSLib.Examples.ExtensiveGame.ObservableTerminal
 public import EconCSLib.Examples.ExtensiveGame.ObservedInfoRealization
 public import EconCSLib.Examples.ExtensiveGame.PreservationImportBoundary
 public import EconCSLib.Examples.ExtensiveGame.RandomTermination
 public import EconCSLib.Examples.ExtensiveGame.RecallImportBoundary
+public import EconCSLib.Examples.ExtensiveGame.SharedTerminalObservation
 public import EconCSLib.Examples.ExtensiveGame.StructuralCoreImportBoundary
 public import EconCSLib.Examples.ExtensiveGame.SubgameImportBoundary
 public import EconCSLib.Examples.ExtensiveGame.TerminalMoverIgnored
