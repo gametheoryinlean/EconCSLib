@@ -176,38 +176,14 @@ theorem stochasticHistoryLawFrom_eq_pure_stoppedHistoryFrom
           stochastic current fuel hterminal]
         rw [A.stoppedHistoryFrom_succ_of_terminal
           deterministic current fuel hterminal]
-      · have hpureStep :
+      · obtain ⟨hpureStep, hpureTail⟩ :
             stochastic current hterminal =
-              FiniteLaw.pure (deterministic current hterminal) := by
-          have hpure' :
-              stochastic current hterminal =
-                  FiniteLaw.pure (deterministic current hterminal) ∧
-                stochastic.IsPureFor deterministic
-                  ⟨A.next current.1
-                      (deterministic current hterminal),
-                    current.2.snoc
-                      (deterministic current hterminal)⟩
-                  fuel := by
-            simpa [StochasticHistoryPolicy.IsPureFor, hterminal] using
-              hpure
-          exact hpure'.1
-        have hpureTail :
-            stochastic.IsPureFor deterministic
-              ⟨A.next current.1 (deterministic current hterminal),
-                current.2.snoc (deterministic current hterminal)⟩
-              fuel := by
-          have hpure' :
-              stochastic current hterminal =
-                  FiniteLaw.pure (deterministic current hterminal) ∧
-                stochastic.IsPureFor deterministic
-                  ⟨A.next current.1
-                      (deterministic current hterminal),
-                    current.2.snoc
-                      (deterministic current hterminal)⟩
-                  fuel := by
-            simpa [StochasticHistoryPolicy.IsPureFor, hterminal] using
-              hpure
-          exact hpure'.2
+                FiniteLaw.pure (deterministic current hterminal) ∧
+              stochastic.IsPureFor deterministic
+                ⟨A.next current.1 (deterministic current hterminal),
+                  current.2.snoc (deterministic current hterminal)⟩
+                fuel := by
+          simpa [StochasticHistoryPolicy.IsPureFor, hterminal] using hpure
         rw [A.stochasticHistoryLawFrom_succ_of_not_terminal
           stochastic current fuel hterminal]
         rw [A.stoppedHistoryFrom_succ_of_not_terminal
