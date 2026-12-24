@@ -366,6 +366,56 @@
       ]
     },
     {
+      "declaration": "Examples.MeasurableKernelFreshRestartClockBoundary.arena",
+      "reason": "The four-state transition table is lifted to weighted Dirac kernels to compare fresh and absolute time.",
+      "bridge_lemmas": [
+        "Examples.MeasurableKernelFreshRestartClockBoundary.transition_eq_dirac_nodeNext"
+      ]
+    },
+    {
+      "declaration": "Examples.MeasurableKernelFreshRestartClockBoundary.policy",
+      "reason": "The clock-dependent choice is recorded as a Dirac law, differing between a fresh and retained prefix.",
+      "bridge_lemmas": [
+        "Examples.MeasurableKernelFreshRestartClockBoundary.fresh_action_law_ne_absolute_action_law",
+        "Examples.MeasurableKernelFreshRestartClockBoundary.finitePolicy_realized"
+      ]
+    },
+    {
+      "declaration": "Examples.MeasurableKernelFreshRestartClockBoundary.stationaryEventPolicy",
+      "reason": "Lifting the stationary policy to event prefixes retains its measure-valued action kernel.",
+      "bridge_lemmas": [
+        "Examples.MeasurableKernelFreshRestartClockBoundary.stationaryEventPolicy_freshRestartRootedActionKernelCompatible"
+      ]
+    },
+    {
+      "declaration": "Examples.MeasurableKernelFreshRestartClockBoundary.stationaryPolicy",
+      "reason": "The stationary comparison uses the measurable embedding of a finite action policy.",
+      "bridge_lemmas": [
+        "Examples.MeasurableKernelFreshRestartClockBoundary.stationaryDiscretePolicy_realized"
+      ]
+    },
+    {
+      "declaration": "Examples.MeasurableKernelRestartInformationRebaseBoundary.arena",
+      "reason": "The single-state rebasing example lifts finite transitions to a measurable kernel.",
+      "bridge_lemmas": [
+        "Examples.MeasurableKernelRestartInformationRebaseBoundary.transition_eq_dirac_unit"
+      ]
+    },
+    {
+      "declaration": "Examples.MeasurableKernelRestartInformationRebaseBoundary.stationaryInformationPolicy",
+      "reason": "Every clock tag is sent to the same Dirac law at the false bundle.",
+      "bridge_lemmas": [
+        "Examples.MeasurableKernelRestartInformationRebaseBoundary.stationaryInformationPolicy_isFreshRestartRebaseNatural"
+      ]
+    },
+    {
+      "declaration": "Examples.MeasurableKernelRestartInformationRebaseBoundary.timeSensitiveInformationPolicy",
+      "reason": "The elapsed-time test selects a Boolean bundle and returns its Dirac law.",
+      "bridge_lemmas": [
+        "Examples.MeasurableKernelRestartInformationRebaseBoundary.timeSensitiveInformationPolicy_not_freshRestartRebaseNatural"
+      ]
+    },
+    {
       "declaration": "Examples.NonmeasurableFiberLegalityBoundary.arena",
       "reason": "The Boolean arena equips a deterministic transition kernel with trivial measurable spaces.",
       "bridge_lemmas": [
@@ -909,10 +959,24 @@
       ]
     },
     {
+      "declaration": "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile.freshRestartEventPathMeasure",
+      "reason": "Restarting at time zero induces a joint trajectory measure whose state projection recovers the fresh state law.",
+      "bridge_lemmas": [
+        "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile.freshRestartStatePathMeasure_eq_map_eventPathMeasure"
+      ]
+    },
+    {
       "declaration": "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile.freshRestartStatePathMeasure",
       "reason": "The time-zero trajectory measure starts again at the supplied history, giving a Dirac initial marginal.",
       "bridge_lemmas": [
         "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile.freshRestartStateCoordinateMeasure_zero"
+      ]
+    },
+    {
+      "declaration": "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile.normalizedContinuationEventPathMeasure",
+      "reason": "Replacing the first action marker pushes forward the continuation measure and agrees with finite normalized tail execution.",
+      "bridge_lemmas": [
+        "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile.effective_measure_normalizedTailPrefixLawFrom_eq_map_frestrictLe"
       ]
     },
     {
@@ -1158,6 +1222,14 @@
       ]
     },
     {
+      "declaration": "MeasurableKernelArena.EventHistoryActionPolicy.absoluteFinitePrefixMeasureFromPrefix",
+      "reason": "The absolute trajectory measure is restricted to a finite horizon, with the next prefix given by one more kernel step.",
+      "bridge_lemmas": [
+        "MeasurableKernelArena.EventHistoryActionPolicy.absoluteFinitePrefixMeasureFromPrefix_succ",
+        "KernelArena.EventHistoryPolicy.measure_absolutePrefixLawFrom_eq_absoluteFinitePrefixMeasureFromPrefix"
+      ]
+    },
+    {
       "declaration": "MeasurableKernelArena.EventHistoryActionPolicy.absolutePathMeasureFromPrefix",
       "reason": "The trajectory kernel extends the supplied finite prefix to an infinite probability measure at the original time.",
       "bridge_lemmas": [
@@ -1194,6 +1266,14 @@
       ]
     },
     {
+      "declaration": "MeasurableKernelArena.EventHistoryActionPolicy.freshRestartFinitePrefixMeasure",
+      "reason": "The finite partial-trajectory kernel starts from a fresh initial event and matches the full measure's finite marginal.",
+      "bridge_lemmas": [
+        "MeasurableKernelArena.EventHistoryActionPolicy.freshRestartFinitePrefixMeasure_eq_pathMeasure_map_frestrictLe",
+        "KernelArena.EventHistoryPolicy.measure_freshPrefixLaw_eq_freshRestartFinitePrefixMeasure"
+      ]
+    },
+    {
       "declaration": "MeasurableKernelArena.EventHistoryActionPolicy.pathMeasure",
       "reason": "The infinite joint event law uses the trajectory kernel starting at a Dirac initial event.",
       "bridge_lemmas": [
@@ -1213,6 +1293,21 @@
       "reason": "Restricting the joint path measure to a finite prefix agrees with the partial trajectory kernel.",
       "bridge_lemmas": [
         "MeasurableKernelArena.EventHistoryActionPolicy.prefixMeasure_eq_partialTraj"
+      ]
+    },
+    {
+      "declaration": "MeasurableKernelArena.EventHistoryActionPolicy.splicedFreshAbsolutePathMeasure",
+      "reason": "Deterministic prefix splicing pushes the fresh trajectory measure to an absolute path measure.",
+      "bridge_lemmas": [
+        "MeasurableKernelArena.EventHistoryActionPolicy.splicedFreshAbsolutePathMeasure_map_frestrictLe"
+      ]
+    },
+    {
+      "declaration": "MeasurableKernelArena.EventHistoryActionPolicy.splicedFreshFinitePrefixMeasure",
+      "reason": "The restricted splice measure is computed by pushing the corresponding fresh finite law along prefix splicing.",
+      "bridge_lemmas": [
+        "MeasurableKernelArena.EventHistoryActionPolicy.splicedFreshFinitePrefixMeasure_add_eq_map_freshRestart",
+        "KernelArena.EventHistoryPolicy.measure_splicedFreshAbsolutePrefixLawFrom_eq_splicedFreshFinitePrefixMeasure"
       ]
     },
     {

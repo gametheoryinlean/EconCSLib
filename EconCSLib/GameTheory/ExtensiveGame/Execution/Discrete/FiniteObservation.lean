@@ -24,8 +24,8 @@ constructed here.
 ## Main definitions
 
 * `StateHistoryPolicy.coordinateLawFrom` and `tailPrefixLawFrom`;
-* `EventHistoryPolicy.eventCoordinateLawFrom`, `stateCoordinateLawFrom`, and
-  `tailPrefixLawFrom`;
+* `EventHistoryPolicy.eventCoordinateLawFrom`, `stateCoordinateLawFrom`,
+  `tailPrefixLawFrom`, and `normalizedTailPrefixLawFrom`;
 * `freshPrefixLaw` for a time-zero restart;
 * `freshSplicedPrefixLawFrom` for adjoining a fresh continuation to an old
   prefix without reusing the old absolute clock;
@@ -115,6 +115,36 @@ def tailFrom (history : A.EventPrefix (start + steps)) : A.EventPrefix steps :=
   fun index =>
     history (Fin.cast (Nat.add_assoc start steps 1).symm
       (Fin.natAdd start index))
+
+/-- Replace only the incoming action at coordinate zero by an initial
+marker. This leaves the state sequence and every later event unchanged. -/
+def freshenInitialEvent (history : A.EventPrefix steps) : A.EventPrefix steps :=
+  fun index =>
+    if index.1 = 0 then PathEvent.initial (history index).state else history index
+
+@[simp]
+theorem freshenInitialEvent_zero (history : A.EventPrefix steps) :
+    history.freshenInitialEvent 0 = PathEvent.initial (history 0).state :=
+  rfl
+
+@[simp]
+theorem freshenInitialEvent_succ (history : A.EventPrefix steps) (index : Fin steps) :
+    history.freshenInitialEvent index.succ = history index.succ := by
+  simp [freshenInitialEvent]
+
+@[simp]
+theorem states_freshenInitialEvent (history : A.EventPrefix steps) :
+    history.freshenInitialEvent.states = history.states := by
+  funext index
+  simp only [states, freshenInitialEvent]
+  split <;> rfl
+
+@[simp]
+theorem freshenInitialEvent_idem (history : A.EventPrefix steps) :
+    history.freshenInitialEvent.freshenInitialEvent = history.freshenInitialEvent := by
+  funext index
+  simp only [freshenInitialEvent]
+  split <;> rfl
 
 /-- Embed an old event-prefix coordinate into an extended prefix. -/
 def oldIndex (steps : ℕ) (index : Fin (start + 1)) :
@@ -308,6 +338,22 @@ def tailPrefixLawFrom (policy : A.EventHistoryPolicy) (start : ℕ)
     (initialPrefix : A.EventPrefix start) (steps : ℕ) :
     FiniteLaw (A.EventPrefix steps) :=
   (policy.prefixLawFrom start initialPrefix steps).map EventPrefix.tailFrom
+
+/-- Execute from the retained absolute prefix, then replace the incoming
+action at the first tail event by an initial marker. The policy still sees
+the original clock and action history throughout execution. -/
+def normalizedTailPrefixLawFrom (policy : A.EventHistoryPolicy) (start : ℕ)
+    (initialPrefix : A.EventPrefix start) (steps : ℕ) :
+    FiniteLaw (A.EventPrefix steps) :=
+  (policy.tailPrefixLawFrom start initialPrefix steps).map EventPrefix.freshenInitialEvent
+
+/-- Normalization has no effect on the distribution of state prefixes. -/
+theorem normalizedTailPrefixLawFrom_map_states (policy : A.EventHistoryPolicy)
+    (start : ℕ) (initialPrefix : A.EventPrefix start) (steps : ℕ) :
+    (policy.normalizedTailPrefixLawFrom start initialPrefix steps).map EventPrefix.states =
+      (policy.tailPrefixLawFrom start initialPrefix steps).map EventPrefix.states := by
+  rw [normalizedTailPrefixLawFrom, FiniteLaw.map_comp]
+  simp [Function.comp_def]
 
 /-- Exact action-recording absolute-prefix law through any horizon. Earlier
 horizons truncate the supplied prefix; later horizons preserve its clock and

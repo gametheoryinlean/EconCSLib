@@ -38,6 +38,8 @@ public import EconCSLib.Examples.ExtensiveGame.HistoryDependentKernelBoundary
 public import EconCSLib.Examples.ExtensiveGame.HistoryDiamond
 public import EconCSLib.Examples.ExtensiveGame.LegacyApiMigration
 public import EconCSLib.Examples.ExtensiveGame.MeasurableKernelContinuationNashBoundary
+public import EconCSLib.Examples.ExtensiveGame.MeasurableKernelFreshRestartClockBoundary
+public import EconCSLib.Examples.ExtensiveGame.MeasurableKernelRestartInformationRebaseBoundary
 public import EconCSLib.Examples.ExtensiveGame.NonmeasurableFiberLegalityBoundary
 public import EconCSLib.Examples.ExtensiveGame.ObservedChanceCountablePresentationBoundary
 public import EconCSLib.Examples.ExtensiveGame.ObservedChanceCountableSparsePlayersBoundary
@@ -58,6 +60,7 @@ public import EconCSLib.Examples.ExtensiveGame.RandomTermination
 public import EconCSLib.Examples.ExtensiveGame.RealizedInformationBoundary
 public import EconCSLib.Examples.ExtensiveGame.RecallHierarchy
 public import EconCSLib.Examples.ExtensiveGame.RecallImportBoundary
+public import EconCSLib.Examples.ExtensiveGame.RestartEquilibrium
 public import EconCSLib.Examples.ExtensiveGame.RootScopedKuhn
 public import EconCSLib.Examples.ExtensiveGame.SharedTerminalObservation
 public import EconCSLib.Examples.ExtensiveGame.SimultaneousBits
