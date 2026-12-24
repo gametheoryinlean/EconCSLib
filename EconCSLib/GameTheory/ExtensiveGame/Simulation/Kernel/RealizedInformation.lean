@@ -182,6 +182,28 @@ variable
   {fine coarse : EventInformation A}
   {realization : ActionRealization information}
 
+/-- Prefixes with the same information are both terminal or both live: the
+abstract kernel is zero at the former and a probability at the latter. An
+analytic policy therefore exists only if information reveals termination. -/
+theorem isEmpty_action_iff_of_informationAt_eq
+    (policy : RealizedActionPolicy realization) {time : ℕ}
+    {left right : A.EventPrefix time}
+    (h : information.informationAt time left =
+      information.informationAt time right) :
+    IsEmpty (A.Action (latestEventState time left)) ↔
+      IsEmpty (A.Action (latestEventState time right)) := by
+  have key : ∀ {first second : A.EventPrefix time},
+      information.informationAt time first =
+        information.informationAt time second →
+      IsEmpty (A.Action (latestEventState time first)) →
+        IsEmpty (A.Action (latestEventState time second)) := by
+    intro first second heq hterminal
+    by_contra hlive
+    have hprobability := policy.nonterminal_isProbability time second hlive
+    rw [← heq, policy.terminal_zero time first hterminal] at hprobability
+    exact hprobability.ne_zero _ rfl
+  exact ⟨key h, key h.symm⟩
+
 /-- Compatibility bridge for presentations whose state fibers are
 measurable.
 
