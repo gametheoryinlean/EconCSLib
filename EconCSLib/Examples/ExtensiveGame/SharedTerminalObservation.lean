@@ -10,7 +10,8 @@ public import EconCSLib.GameTheory.ExtensiveGame.Execution.Discrete.EffectiveKer
 /-!
 # A terminal and a live prefix may share an observation
 
-A fair transition stops or stays live, and the player observes neither. One
+A fair transition stops or stays live, and the information statistic reveals
+neither. Every live prefix is a chance prefix, so no player moves. One
 abstract law serves the single information value: it is used at the live
 prefix and never queried at the terminal one. Its two half-weight atoms
 realize the same concrete chance action.
@@ -84,7 +85,8 @@ example :
       (fun h => h.latestState) = 3 / 4 := by
   decide +kernel
 
-/-- The abstract law keeps two atoms where the concrete chance law has one. -/
+/-- The compiled concrete law keeps both atoms of the abstract coin, while the
+prescribed chance law has one. -/
 example :
     (profile.compiledPolicy 0 (.initial false) (by decide)).atoms.map Prod.snd = [1 / 2, 1 / 2] ∧
     (presentation.chanceLaw 0 (.initial false) (by decide)).atoms.map Prod.snd = [1] := by

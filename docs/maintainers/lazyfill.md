@@ -15,7 +15,7 @@ the human decision on that head commit. Merging is always a separate action.
 A change request takes precedence over uncertainty. Protected paths include
 workflow, build, policy, governance and review tooling, including renamed
 files. See `PROTECTED_FILES` and `PROTECTED_PREFIXES` in the
-[publisher](../../scripts/lazyfill.py). These PRs skip model review.
+[publisher](../../scripts/lazyfill.py). These PRs skip automatic model review.
 
 ## Reading a review
 
@@ -69,6 +69,34 @@ Are the proofs readable, robust and factored into useful steps?
 
 Do comments, references and knowledge nodes accurately describe the Lean
 statements and distinguish proved results from open questions?
+
+## Supplemental notes on protected PRs
+
+After Lazyfill posts the maintainer-only notice, a maintainer may supply an
+independent AI review as a separate conversation comment. The comment names
+the model and links to the reviewed diff. It has no verdict, creates no
+review threads and leaves **Lazyfill / review** unchanged. Use the original
+notice for confirmation.
+
+The trusted listener can send a separate signed `lazyfill-review-v2` dispatch.
+Use exactly `number`, `head`, `base`, `intent` and `supplement` before adding
+the usual signature. Bind the identity to the revision and description
+under review. The `supplement` object contains only these fields.
+
+- `model` gives the model name supplied by the maintainer, such as
+  `Claude Fable 5.2`. The publisher cannot independently verify attribution.
+- `notes` maps each of `scope`, `correctness`, `architecture`, `reuse`,
+  `api-design`, `proof-quality` and `documentation` to a nonempty plain-text
+  note. Include concrete locations and any limits on verification. Check
+  the notes for private material before signing.
+
+Preview an unsigned payload locally with
+`scripts.lazyfill.supplement_body(payload)[1]`. Keep the signing key with
+the listener and send only the reviewed payload through its existing dispatch
+function. The publisher checks CI, protected paths, the App's protected
+check and its original comment. Retries keep the first supplement per PR,
+head and description. Confirm delivery on the PR itself. A new commit or
+edited description requires a fresh review.
 
 ## How to confirm
 
