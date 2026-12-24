@@ -112,10 +112,12 @@ The links show the actual imports.
    different times, time-indexed kernels can disclose a hidden clock. Require
    a common player action law across occurrences for a clock-free model.
 3. In `KernelArena.EffectiveKernelBehavioralProfile`, supply an abstract law
-   wherever a live prefix can occur. The policy is never queried at a terminal
-   prefix, so the same information value may occur at both and no terminal bit
-   is needed. An analytic representation does require information that
-   separates them, because its kernel is zero at terminal prefixes.
+   at every information value of a live prefix, reachable or not. The policy
+   is never queried at a terminal prefix, so the same information value may
+   occur at both and no terminal bit is needed. An analytic representation
+   does require information that separates them, because its kernel is zero at
+   terminal prefixes
+   (`RealizedActionPolicy.isEmpty_action_iff_of_informationAt_eq`).
 4. Compare the realized chance law with the prescribed law using
    `FiniteLaw.Equivalent`. Two half-weight atoms can realize one action
    of mass one. A comparison of atom lists would reject that implementation.
@@ -197,9 +199,10 @@ claim about infinite play.
 | [FinitePureNash](../../EconCSLib/Examples/ExtensiveGame/FinitePureNash.lean) | Enumerate unilateral deviations at one history and horizon. |
 | [WinningChoice](../../EconCSLib/Examples/ExtensiveGame/WinningChoice.lean) | Compute the winner of a two-action game and check finite determinacy. |
 | [RandomTermination](../../EconCSLib/Examples/ExtensiveGame/RandomTermination.lean) | Compare policies with immediate and delayed rewards. |
+| [DiscountedReward](../../EconCSLib/Examples/ExtensiveGame/DiscountedReward.lean) | Bound a discounted center at later horizons when the terminal reward repeats. |
 | [FiniteHorizonError](../../EconCSLib/Examples/ExtensiveGame/FiniteHorizonError.lean) | Check a signed-payoff search whose radius is attained at the next step. |
 | [TerminalAgreement](../../EconCSLib/Examples/ExtensiveGame/TerminalAgreement.lean) | Compare finite cutoffs under a certificate that absorbing steps preserve the terminal payoff. |
-| [PrunedConditionalContinuation](../../EconCSLib/Examples/ExtensiveGame/PrunedConditionalContinuation.lean) | Drop zero-weight atoms before running continuation policies. |
+| [PrunedConditionalContinuation](../../EconCSLib/Examples/ExtensiveGame/PrunedConditionalContinuation.lean) | Drop zero-weight atoms before running continuation policies, including a 30-step policy run. |
 | [FiniteConditionalContinuation](../../EconCSLib/Examples/ExtensiveGame/FiniteConditionalContinuation.lean) | Condition on a possible observation and continue from the retained history. |
 | [FiniteCompletePath](../../EconCSLib/Examples/ExtensiveGame/FiniteCompletePath.lean) | Replay bounded terminal histories and hold their final value. |
 | [FiniteTruncation](../../EconCSLib/Examples/ExtensiveGame/FiniteTruncation.lean) | Relate an exact radius and positive-tolerance search to an eventual payoff. |

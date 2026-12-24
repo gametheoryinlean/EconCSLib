@@ -24,6 +24,7 @@ public import EconCSLib.Examples.ExtensiveGame.ControlledMorphismCoreImportBound
 public import EconCSLib.Examples.ExtensiveGame.CoreImportBoundary
 public import EconCSLib.Examples.ExtensiveGame.CouplingBoundary
 public import EconCSLib.Examples.ExtensiveGame.DesignatedContinuationSPEBoundary
+public import EconCSLib.Examples.ExtensiveGame.DiscountedReward
 public import EconCSLib.Examples.ExtensiveGame.DiscreteCompilationImportBoundary
 public import EconCSLib.Examples.ExtensiveGame.DiscreteEquilibriumImportBoundary
 public import EconCSLib.Examples.ExtensiveGame.DiscreteRelationsImportBoundary

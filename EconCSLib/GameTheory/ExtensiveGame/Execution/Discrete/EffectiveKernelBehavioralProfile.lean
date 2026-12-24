@@ -22,7 +22,8 @@ model while replacing both stages by exact rational finite laws:
 realization, executable terminal test, chance classifier, and concrete chance
 law.  `EffectiveKernelBehavioralProfile` supplies only the abstract strategy
 laws and proves that their concrete realization agrees with the fixed chance
-law at chance prefixes. A strategy law is required only where a move is made,
+law at chance prefixes. A strategy law is required at every information value
+of a nonterminal prefix, reachable or not. Terminal prefixes add no requirement,
 so a terminal and a nonterminal prefix may share an information value. The
 opt-in `SharedTerminalObservation` example runs such a profile.
 

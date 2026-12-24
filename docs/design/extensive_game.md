@@ -337,9 +337,12 @@ history is absorbing. A nonterminal history at the cutoff still contributes
 to unfinished mass. For example, a payoff bounded in absolute value by 2
 and unfinished mass 1/8 give error radius 1/4 for a stopped estimator
 that pays zero on unfinished histories. A small radius alone does not
-establish almost-sure termination. Use `searchTruncation_sound` to check a
-successful bounded search and supply the convergence hypothesis when
-requesting an unbounded search.
+establish almost-sure termination. `searchTruncation_sound` says that a
+successful bounded search met the tolerance; it does not bound the error
+against later horizons. For the horizon-indexed payoffs of
+`ContinuationTruncation` such a bound also needs terminal agreement: a
+terminated prefix must keep its payoff when it is extended. Supply the
+convergence hypothesis when requesting an unbounded search.
 
 Use `FiniteLaw.expect` to interpret rational weights in the payoff carrier.
 `FiniteLaw.Equivalent.expect` allows a frontend to split or reorder atoms for a fixed observable.

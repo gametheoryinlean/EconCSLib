@@ -598,6 +598,18 @@ theorem coordinateMeasure_zero
   rw [Measure.map_dirac' (measurable_latestEvent 0)]
   rfl
 
+/-- At time zero the state coordinate is the supplied initial state. -/
+@[simp]
+theorem stateCoordinateMeasure_zero
+    (policy : A.EventHistoryActionPolicy)
+    (hterminal : MeasurableSet A.terminalSet)
+    (initialState : A.State) :
+    policy.stateCoordinateMeasure hterminal initialState 0 =
+      Measure.dirac initialState := by
+  rw [stateCoordinateMeasure_eq_coordinateMeasure_map_state,
+    coordinateMeasure_zero, Measure.map_dirac' PathEvent.measurable_state]
+  rfl
+
 /-- Pushing the next partial event trajectory to its newest coordinate is
 exactly one event-history step after the preceding complete prefix. -/
 theorem map_partialTraj_latestEvent_succ

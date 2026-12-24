@@ -72,9 +72,11 @@ The target analytic information, realization, and policy are explicit
 semantic inputs.  They are not used to compute the finite policy.
 
 The analytic policy is zero at terminal prefixes and a probability at live
-ones, so its information must separate the two. An executable profile may hide
-terminal status; such a profile needs a finer analytic information statistic,
-since `analyticInformation` need not equal the executable one. -/
+ones, so its information must separate the two; see
+`RealizedActionPolicy.isEmpty_action_iff_of_informationAt_eq`. An executable
+profile may hide terminal status. Its `analyticInformation` must then differ
+from the executable statistic, for example by adding a terminal bit. It need
+not refine the executable statistic in any other way. -/
 structure AnalyticRepresentation
     [abstractActionMeasurable :
       ∀ time,
