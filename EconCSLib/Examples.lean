@@ -12,6 +12,7 @@ public import EconCSLib.Examples.GameForm.LimitBoundary
 public import EconCSLib.Examples.CandidateChoice
 public import EconCSLib.Examples.CentipedeGame
 public import EconCSLib.Examples.EntryDeterrence
+public import EconCSLib.Examples.ExtensiveGame.AbsentMinded
 public import EconCSLib.Examples.ExtensiveGame.CompletePlayBoundary
 public import EconCSLib.Examples.ExtensiveGame.ControlledMorphismCoreImportBoundary
 public import EconCSLib.Examples.ExtensiveGame.CouplingBoundary
@@ -36,6 +37,7 @@ public import EconCSLib.Examples.ExtensiveGame.PreservationImportBoundary
 public import EconCSLib.Examples.ExtensiveGame.PrunedConditionalContinuation
 public import EconCSLib.Examples.ExtensiveGame.RandomTermination
 public import EconCSLib.Examples.ExtensiveGame.RecallImportBoundary
+public import EconCSLib.Examples.ExtensiveGame.RootScopedKuhn
 public import EconCSLib.Examples.ExtensiveGame.SharedTerminalObservation
 public import EconCSLib.Examples.ExtensiveGame.StochasticCompiler
 public import EconCSLib.Examples.ExtensiveGame.StructuralCoreImportBoundary
