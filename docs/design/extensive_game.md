@@ -323,3 +323,26 @@ An `Arena` allows cycles and merging paths. Its typed histories retain
 action occurrences. `FiniteArenaExtraction` relates a state and a finite
 tree through explicit extraction evidence. `ExtractsGameTree.spe_on_to_nash_at`
 uses subgame perfection in the extracted tree.
+
+## Finite execution and approximation
+
+For a finite history model import `Interface.Execution.Finite`. A terminal
+history is absorbing. A nonterminal history at the cutoff still contributes
+to unfinished mass. For example, a payoff bounded in absolute value by 2
+and unfinished mass 1/8 give error radius 1/4 for a stopped estimator
+that pays zero on unfinished histories. A small radius alone does not
+establish almost-sure termination. `searchTruncation_sound` says that a
+successful bounded search met the tolerance; it does not bound the error
+against later horizons. For the horizon-indexed payoffs of
+`ContinuationTruncation` such a bound also needs terminal agreement: a
+terminated prefix must keep its payoff when it is extended. Supply the
+convergence hypothesis when requesting an unbounded search.
+
+Use `FiniteLaw.expect` to interpret rational weights in the payoff carrier.
+`FiniteLaw.Equivalent.expect` allows a frontend to split or reorder atoms for a fixed observable.
+A policy inspecting a child’s atom list must separately respect this equivalence. Distinct child
+occurrences can affect a path-dependent policy even if their subtrees agree.
+
+A conditional continuation keeps the entire prefix. An impossible observation
+returns `none`. Infinite-trajectory results require a separate import of
+`Execution.InfiniteTrajectory` and explicit law hypotheses.
