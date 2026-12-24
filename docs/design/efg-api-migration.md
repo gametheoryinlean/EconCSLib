@@ -25,6 +25,30 @@ All module suffixes in the table are relative to
 | Weak simulation | `Relations.Discrete.KernelWeakSimulation` | Coupled positive-length target fragments |
 | Real simplex profiles | `BehaviorStrategy` | Explicit import for the existing state-based behavioral results |
 
+The generated API reference covers only modules reachable from `EconCSLib`.
+For modules that need an explicit import, such as `BehaviorStrategy`,
+`Execution.Objective` and `Relations.Discrete`, read the source docstrings.
+
+## Running out of fuel
+
+The bounded payoff evaluators use different conventions at a nonterminal
+cutoff, so equal fuel bounds do not guarantee equal payoffs.
+
+| Evaluator | Value when fuel runs out before termination |
+|---|---|
+| `ExtensiveGame.stoppedPayoff` | `none` |
+| `StochasticGameTree.expectedPayoffWithFuel`, `expectedPayoffAtFuel` | `0` on each unfinished branch; reading a leaf also takes one unit |
+| `ExtensiveGame.expectedPayoffFrom`, `ExtensiveGame.expectedPayoff` (in `BehaviorStrategy`) | The payoff stored at the current state |
+
+The behavioral evaluator also returns the stored payoff, whatever the fuel, at
+a nonterminal state with `mover = none`, because such a state carries no chance
+law. Use it for games satisfying `NoChance`.
+
+For the full value of a stochastic tree use the fuel-free
+`StochasticGameTree.expectedPayoff`. The
+[client tests](../../tests/ExtensiveGameClients.lean) contain a tree with
+value `1` that evaluates to `0` with two units of fuel and to `1` with three.
+
 ## Execution
 
 - Replace the retired `Play` module and `Arena.finalState` with

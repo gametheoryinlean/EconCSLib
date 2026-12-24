@@ -18,6 +18,7 @@ public import EconCSLib.Examples.ExtensiveGame.ContinuousKernelBoundary
 public import EconCSLib.Examples.ExtensiveGame.ControlledMorphismCoreImportBoundary
 public import EconCSLib.Examples.ExtensiveGame.CouplingBoundary
 public import EconCSLib.Examples.ExtensiveGame.DesignatedContinuationSPEBoundary
+public import EconCSLib.Examples.ExtensiveGame.DiscountedReward
 public import EconCSLib.Examples.ExtensiveGame.DiscreteRelationsImportBoundary
 public import EconCSLib.Examples.ExtensiveGame.EventHistoryKernelBoundary
 public import EconCSLib.Examples.ExtensiveGame.FiniteEFGWellFormedness
