@@ -180,7 +180,7 @@ zero-mass conditioning, finite products, couplings, and a fresh-query tree.
 It evaluates the library algorithms with `#guard` and instantiates their
 correctness theorems with ordinary Lean proofs.
 
-[`tests/FiniteLawAudit.lean`](../../tests/FiniteLawAudit.lean) discovers
+[The shared audit](../../scripts/check_efg_api.py) discovers
 declarations by their owning module, including private and generated ones
 and the opt-in measure bridge.
 It rejects noncomputable declarations and axiom dependencies beyond
@@ -218,7 +218,7 @@ lake build EconCSLib.Examples
 lake env lean -DwarningAsError=true tests/FiniteLawAPI.lean
 lake env lean -DwarningAsError=true tests/FiniteLawClients.lean
 lake env lean -DwarningAsError=true tests/FiniteLawSmoke.lean
-lake env lean -DwarningAsError=true tests/FiniteLawAudit.lean
+python3 scripts/check_efg_api.py
 lake env lean -DwarningAsError=true tests/FiniteLawMeasureSmoke.lean
 python3 scripts/check_lean_placeholders.py EconCSLib EconCSLib.lean tests/FiniteLaw*.lean
 git diff --check

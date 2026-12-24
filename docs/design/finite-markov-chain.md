@@ -179,7 +179,7 @@ It compares two valid bounds for any chain and checks terminal readings
 from a successful automatic result. A separate one-step exit returns
 reward −4 and duration 1.
 
-`tests/FiniteMarkovChainAudit.lean` checks that the executable import excludes
+[The shared audit](../../scripts/check_efg_api.py) checks that the executable import excludes
 the semantic leaf, examples and `Mathlib.MeasureTheory` modules. It inspects
 declarations owned by both library modules and all three example files,
 including private and generated ones. Noncomputable declarations are checked
@@ -198,7 +198,7 @@ lake build
 lake build EconCSLib.Examples
 lake build EconCSLib.Math.Probability.FiniteMarkovChain.Semantics
 lake env lean -DwarningAsError=true tests/FiniteMarkovChainSmoke.lean
-lake env lean -DwarningAsError=true tests/FiniteMarkovChainAudit.lean
+python3 scripts/check_efg_api.py
 lake env lean -DwarningAsError=true tests/FiniteMarkovChainClients.lean
 python3 scripts/check_lean_placeholders.py EconCSLib EconCSLib.lean tests/FiniteMarkovChain*.lean
 git diff --check
