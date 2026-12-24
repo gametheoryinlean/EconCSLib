@@ -137,6 +137,14 @@ Objectives, representation relations and the historical real simplex
 profiles stay outside the root import and need the explicit imports
 listed above.
 
+## Choosing an import
+
+Clients using `ExtensiveGame.subgameAt` or `ExtensiveGame.Strategy` alongside
+`FiniteArenaExtraction` should import
+`EconCSLib.GameTheory.ExtensiveGame.Subgame` explicitly. The aggregate
+retains the subgame API. See [entry points](efg-entry-points.md) for the
+solver, compiler and analytic interfaces.
+
 ## Represented decisions
 
 In `ControlledObservedGame`, apply a pure strategy to a `RepresentedInfo`

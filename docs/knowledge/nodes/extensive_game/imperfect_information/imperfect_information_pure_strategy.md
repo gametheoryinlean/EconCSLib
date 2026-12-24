@@ -34,8 +34,14 @@ function assigning to every information set $P^i_k$ an action
 $$
   a_i\in A_i(P^i_k).
 $$
-A pure strategy profile again induces a unique terminal outcome, so every finite
-extensive game has an associated normal form.
+If play terminates, transitions are deterministic, and every decision is
+assigned to a player and an information set, a pure profile determines a
+unique terminal outcome. Chance moves with specified probabilities instead
+induce a distribution over outcomes.
+
+In the compact Lean representation a player decision may have no label.
+A profile on the declared information sets alone supplies no action there.
+The observed-game compiler completes the missing coordinates by state.
 
 ## References
 
