@@ -30,7 +30,6 @@ public import EconCSLib.Examples.ExtensiveGame.FiniteReachableUnfolding
 public import EconCSLib.Examples.ExtensiveGame.HiddenChoice
 public import EconCSLib.Examples.ExtensiveGame.HistoryDiamond
 public import EconCSLib.Examples.ExtensiveGame.LegacyApiMigration
-public import EconCSLib.Examples.ExtensiveGame.ObservableTerminal
 public import EconCSLib.Examples.ExtensiveGame.ObservedInfoRealization
 public import EconCSLib.Examples.ExtensiveGame.OccurrenceNonIso
 public import EconCSLib.Examples.ExtensiveGame.PositionalSolver
@@ -40,6 +39,7 @@ public import EconCSLib.Examples.ExtensiveGame.RandomTermination
 public import EconCSLib.Examples.ExtensiveGame.RecallHierarchy
 public import EconCSLib.Examples.ExtensiveGame.RecallImportBoundary
 public import EconCSLib.Examples.ExtensiveGame.RootScopedKuhn
+public import EconCSLib.Examples.ExtensiveGame.SharedTerminalObservation
 public import EconCSLib.Examples.ExtensiveGame.SimultaneousBits
 public import EconCSLib.Examples.ExtensiveGame.StochasticCompiler
 public import EconCSLib.Examples.ExtensiveGame.StructuralCoreImportBoundary
