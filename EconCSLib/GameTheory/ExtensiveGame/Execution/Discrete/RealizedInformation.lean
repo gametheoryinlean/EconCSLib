@@ -17,9 +17,10 @@ concrete action in the dependent action fiber of the current state.  The two
 finite choices compile by `FiniteLaw.bind`.
 
 The abstract policy uses `Option (FiniteLaw ...)`.  A represented
-nonterminal prefix must have a normalized finite law.  At a terminal prefix the
-policy is never queried, so its value there is unconstrained and a terminal
-and a nonterminal prefix may share an information value.  The compiled
+nonterminal prefix must have a normalized finite law.  A terminal prefix adds
+no requirement, because the policy is never queried there.  A terminal and a
+nonterminal prefix may therefore share an information value, whose law is then
+fixed by the nonterminal one.  The compiled
 concrete policy is still killed at terminal prefixes, so no probability law is
 claimed on an empty action type.
 

@@ -70,7 +70,9 @@ theorem map_stochasticHistoryLawFrom
         rw [B.stochasticHistoryLawFrom_succ_of_not_terminal
           targetPolicy (e.stateEquiv current)
           fuel htarget]
-        erw [FiniteLaw.map_bind, ← hpolicy current hsource htarget, FiniteLaw.bind_map]
+        rw [← hpolicy current hsource htarget]
+        refine (FiniteLaw.map_bind _ _ _).trans
+          (Eq.trans ?_ (FiniteLaw.bind_map _ _ _).symm)
         apply congrArg (sourcePolicy current hsource).bind
         funext action
         rw [ih]
