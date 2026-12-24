@@ -16,11 +16,12 @@ action with a rational `FiniteLaw`; a fixed realization then selects a
 concrete action in the dependent action fiber of the current state.  The two
 finite choices compile by `FiniteLaw.bind`.
 
-The abstract policy uses `Option (FiniteLaw ...)`.  `none` is required at
-represented terminal prefixes, while a represented nonterminal prefix must
-have a normalized finite law.  This is the executable analogue of a killed
-analytic kernel: a normalized `FiniteLaw` is never used to pretend that a
-probability law exists on an empty action type.
+The abstract policy uses `Option (FiniteLaw ...)`.  A represented
+nonterminal prefix must have a normalized finite law.  At a terminal prefix the
+policy is never queried, so its value there is unconstrained and a terminal
+and a nonterminal prefix may share an information value.  The compiled
+concrete policy is still killed at terminal prefixes, so no probability law is
+claimed on an empty action type.
 
 Concrete legality is enforced by the result type of `realizationLaw`.  It
 returns `FiniteLaw (A.Action history.latestState)`, so compilation cannot put
@@ -84,22 +85,17 @@ structure ActionRealization
 
 /-- A finite abstract-action policy indexed by a fixed information statistic.
 
-The optional law is defined on every information value.  The two certificates
-constrain only values represented by concrete prefixes: terminal prefixes
-must see `none`, and nonterminal prefixes must see `some` finite law. -/
+The optional law is defined on every information value.  Only values
+represented by a nonterminal prefix must see `some` finite law.  A value seen
+only at terminal prefixes, or at no prefix, may be `none`. -/
 structure RealizedActionPolicy
     {information : A.EventInformation}
     (realization : ActionRealization information) where
-  /-- Exact abstract action law, killed with `none` where no move is made. -/
+  /-- Exact abstract action law. It may be `none` where no move is made. -/
   abstractLaw? :
     (time : ℕ) →
       information.Information time →
       Option (FiniteLaw (realization.AbstractAction time))
-  /-- Every represented terminal prefix has killed abstract action mass. -/
-  terminal_none :
-    ∀ time history,
-      IsEmpty (A.Action history.latestState) →
-        abstractLaw? time (information.informationAt time history) = none
   /-- Every represented nonterminal prefix has a normalized finite abstract
   action law. -/
   nonterminal_isSome :

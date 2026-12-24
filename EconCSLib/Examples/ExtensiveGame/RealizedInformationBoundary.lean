@@ -542,7 +542,6 @@ def direct : KernelArena.EventInformation.ActionRealization blind where
 /-- Despite blind information, the clock alone distinguishes the visits. -/
 def byTime : KernelArena.EventInformation.RealizedActionPolicy direct where
   abstractLaw? := fun time _ => some (FiniteLaw.pure (time != 0))
-  terminal_none := fun _ _ h => (h.false false).elim
   nonterminal_isSome := fun _ _ _ => rfl
 
 /-- Initial observation, before the first choice. -/

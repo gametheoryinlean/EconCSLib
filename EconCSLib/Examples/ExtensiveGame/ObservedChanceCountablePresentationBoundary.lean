@@ -257,7 +257,6 @@ theorem classifiesChance : observed.ClassifiesChance presentation := by
 /-- A time-indexed policy chooses false on its first visit and true on its second. -/
 def byTime : KernelArena.EffectiveKernelBehavioralProfile presentation where
   abstractLaw? := fun time _ => some (FiniteLaw.pure (time != 0))
-  terminal_none := fun _ _ h => (h.false false).elim
   nonterminal_isSome := fun _ _ _ => rfl
   chance_equivalent := by
     intro time history live h
@@ -344,7 +343,6 @@ def original : observed.BehavioralProfile := fun _ _ => coin
 /-- The executable profile draws a Boolean uniformly at each move. -/
 def uniform : KernelArena.EffectiveKernelBehavioralProfile directPresentation where
   abstractLaw? := fun _ _ => some coin
-  terminal_none := fun _ _ h => (h.false false).elim
   nonterminal_isSome := fun _ _ _ => rfl
   chance_equivalent := fun _ _ _ _ => FiniteLaw.Equivalent.of_eq (FiniteLaw.bind_pure coin)
 
