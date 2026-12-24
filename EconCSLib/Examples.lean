@@ -34,7 +34,6 @@ public import EconCSLib.Examples.ExtensiveGame.HistoryDependentKernelBoundary
 public import EconCSLib.Examples.ExtensiveGame.HistoryDiamond
 public import EconCSLib.Examples.ExtensiveGame.LegacyApiMigration
 public import EconCSLib.Examples.ExtensiveGame.NonmeasurableFiberLegalityBoundary
-public import EconCSLib.Examples.ExtensiveGame.ObservableTerminal
 public import EconCSLib.Examples.ExtensiveGame.ObservedChanceKernelBridgeBoundary
 public import EconCSLib.Examples.ExtensiveGame.ObservedEventKernelBoundary
 public import EconCSLib.Examples.ExtensiveGame.ObservedInfoRealization
@@ -47,6 +46,7 @@ public import EconCSLib.Examples.ExtensiveGame.RealizedInformationBoundary
 public import EconCSLib.Examples.ExtensiveGame.RecallHierarchy
 public import EconCSLib.Examples.ExtensiveGame.RecallImportBoundary
 public import EconCSLib.Examples.ExtensiveGame.RootScopedKuhn
+public import EconCSLib.Examples.ExtensiveGame.SharedTerminalObservation
 public import EconCSLib.Examples.ExtensiveGame.SimultaneousBits
 public import EconCSLib.Examples.ExtensiveGame.StochasticCompiler
 public import EconCSLib.Examples.ExtensiveGame.StochasticWinningImportBoundary
