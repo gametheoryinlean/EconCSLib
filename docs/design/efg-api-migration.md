@@ -25,6 +25,10 @@ All module suffixes in the table are relative to
 | Weak simulation | `Relations.Discrete.KernelWeakSimulation` | Coupled positive-length target fragments |
 | Real simplex profiles | `BehaviorStrategy` | Explicit import for the existing state-based behavioral results |
 
+The generated API reference covers only modules reachable from `EconCSLib`.
+For modules that need an explicit import, such as `BehaviorStrategy`,
+`Execution.Objective` and `Relations.Discrete`, read the source docstrings.
+
 ## Running out of fuel
 
 The bounded payoff evaluators use different conventions at a nonterminal
