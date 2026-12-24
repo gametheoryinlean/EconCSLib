@@ -6,7 +6,7 @@ Authors: EconCSLib contributors
 module
 
 meta import Lean
-import EconCSLib.GameTheory.ExtensiveGame.Interface.Execution.Finite
+public import EconCSLib.GameTheory.ExtensiveGame.Interface.Execution.Finite
 
 /-!
 # Finite-law execution import boundary
@@ -34,20 +34,24 @@ run_cmd do
     if env.contains name then
       throwError "Unexpected import of {name}"
 
-namespace TerminalRealization
+@[expose] public section
+
+namespace Examples.ExtensiveGame.FiniteExecutionImportBoundary.TerminalRealization
 
 /-- The single action at false leads to a terminal state at true. -/
-private abbrev arena : KernelArena where
+abbrev arena : KernelArena where
   State := Bool
   Action b := if b then Empty else Unit
   next _ _ := FiniteLaw.pure true
 
-private def move (b : Bool) (h : ¬ IsEmpty (arena.Action b)) : arena.Action b := by
+/-- Select the sole move at an active prefix. -/
+def move (b : Bool) (h : ¬ IsEmpty (arena.Action b)) : arena.Action b := by
   cases b
   · exact ()
   · exact False.elim (h (inferInstanceAs (IsEmpty Empty)))
 
-private abbrev presentation : arena.EffectiveKernelPresentation where
+/-- Only the live state has an action law. -/
+abbrev presentation : arena.EffectiveKernelPresentation where
   information := { Information := fun _ => Bool, informationAt := fun _ h => h.latestState }
   realization := {
     AbstractAction := fun _ => Unit
@@ -59,7 +63,8 @@ private abbrev presentation : arena.EffectiveKernelPresentation where
   isChance := fun _ _ => true
   chanceLaw := fun _ h live => FiniteLaw.pure (move h.latestState live)
 
-private def profile : KernelArena.EffectiveKernelBehavioralProfile presentation where
+/-- The abstract strategy is killed on observing the terminal state. -/
+def profile : KernelArena.EffectiveKernelBehavioralProfile presentation where
   abstractLaw? := fun _ b => if b then none else some (FiniteLaw.pure ())
   terminal_none := by
     intro _ h empty
@@ -67,13 +72,19 @@ private def profile : KernelArena.EffectiveKernelBehavioralProfile presentation 
     split
     · rfl
     · rename_i hn
-      exact (empty.false (by change if h.latestState then Empty else Unit; rw [ite_eq_right hn]; exact ())).elim
+      exact (empty.false (by
+        change if h.latestState then Empty else Unit
+        rw [ite_eq_right hn]
+        exact ())).elim
   nonterminal_isSome := by
     intro _ h live
     change (if h.latestState then none else some (FiniteLaw.pure ())).isSome = true
     split
     · rename_i ht
-      exact (live (by change IsEmpty (if h.latestState then Empty else Unit); rw [ite_eq_left ht]; infer_instance)).elim
+      exact (live (by
+        change IsEmpty (if h.latestState then Empty else Unit)
+        rw [ite_eq_left ht]
+        infer_instance)).elim
     · rfl
   chance_equivalent := by
     intro t h live _
@@ -93,4 +104,4 @@ example : profile.finiteActionLaw? 0 (.initial true) = none := by
 example : (profile.finiteActionLaw? 0 (.initial false)).isSome = true := by
   decide +kernel
 
-end TerminalRealization
+end Examples.ExtensiveGame.FiniteExecutionImportBoundary.TerminalRealization

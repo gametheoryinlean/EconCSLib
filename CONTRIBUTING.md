@@ -24,12 +24,15 @@ may use typed `answer(sorry)` in their result types, with the entire proof
 `:= by sorry` only for that same declaration. See [open-problem verification](docs/design/open-problem-verification.md)
 for the policy, dedicated build, and merge order.
 
-Run the relevant checks before opening a pull request:
+Follow the [Lean style policy](docs/design/lean-style-migration.md).
+Use Python 3.11 or later for the checks below. Keep the Mathlib linters enabled
+and address diagnostics in the source without changing Lean options.
 
 ```bash
 lake exe cache get
 lake build
 lake build EconCSLib.Examples
+python3 scripts/check_mathlib_warnings.py
 python3 scripts/check_lean_placeholders.py EconCSLib EconCSLib.lean
 git diff --check
 ```

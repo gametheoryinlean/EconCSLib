@@ -3,6 +3,12 @@ defaultTargets = ["EconCSLib"]
 
 requiresModuleSystem = true
 
+[leanOptions]
+pp.unicode.fun = true
+relaxedAutoImplicit = false
+weak.linter.mathlibStandardSet = true
+maxSynthPendingDepth = 3
+
 [[require]]
 name = "mathlib"
 scope = "leanprover-community"
@@ -10,3 +16,16 @@ rev = "v4.36.0"
 
 [[lean_lib]]
 name = "EconCSLib"
+plugins = ["EconCSLibLinters:shared"]
+leanOptions = { warningAsError = true }
+
+# Open-problem interfaces use the scoped answer(sorry) form.
+# CI checks that form separately and rejects every other warning here.
+[[lean_lib]]
+name = "EconCSLib.OpenProblem"
+plugins = ["EconCSLibLinters:shared"]
+
+[[lean_lib]]
+name = "EconCSLibLinters"
+srcDir = "scripts/ci"
+roots = ["EconCSLibLinters"]
