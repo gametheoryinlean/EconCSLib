@@ -9,6 +9,7 @@ public import EconCSLib.Math.Probability.FiniteLaw.Product
 public import EconCSLib.Math.Probability.FiniteLaw.Coupling
 public import EconCSLib.Math.Probability.FiniteLaw.Conditioning
 public import EconCSLib.Math.Probability.FiniteLaw.DeferredSampling
+public import EconCSLib.Math.Probability.FiniteLaw.Bounds
 
 /-!
 # Executable finite probability
