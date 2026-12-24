@@ -162,10 +162,13 @@ Alphabetical by surname:
 * [Ma Jiajun](https://github.com/jiajunma) (XMU)
 * [Jing Zhan](https://github.com/zhanquen) (SJTU)
 
+## Maintainers
+
+* [Lyu Yuwei](https://github.com/lyw-ops)
+
 ## Contributors
 
 [Wang Haocheng](https://github.com/hcWang942),
-[Lyu Yuwei](https://github.com/lyw-ops),
 [Xing2222](https://github.com/Xing2222),
 [Li Kai](https://github.com/Li-ba-by),
 [Oh Siew Zher](https://github.com/Szher111),

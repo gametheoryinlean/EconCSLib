@@ -70,6 +70,7 @@
     "EconCSLib.Math.Probability.Effective.Enclosure",
     "EconCSLib.Math.Probability.Effective.Uniform",
     "EconCSLib.Math.Probability.FiniteLaw",
+    "EconCSLib.Math.Probability.FiniteLaw.Bounds",
     "EconCSLib.Math.Probability.FiniteLaw.Conditioning",
     "EconCSLib.Math.Probability.FiniteLaw.Core",
     "EconCSLib.Math.Probability.FiniteLaw.Coupling",

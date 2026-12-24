@@ -13,6 +13,7 @@ public import EconCSLib.Examples.CandidateChoice
 public import EconCSLib.Examples.CentipedeGame
 public import EconCSLib.Examples.EntryDeterrence
 public import EconCSLib.Examples.ExtensiveGame.CompletePlayBoundary
+public import EconCSLib.Examples.ExtensiveGame.DiscountedReward
 public import EconCSLib.Examples.ExtensiveGame.FiniteExecutionImportBoundary
 public import EconCSLib.Examples.ExtensiveGame.FiniteLawIntegral
 public import EconCSLib.Examples.ExtensiveGame.FiniteMarkovChain

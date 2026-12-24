@@ -56,7 +56,7 @@ existence of a pure-strategy SPE.
 | Field | Value |
 |-------|-------|
 | Knowledge node | [[game_theory.extensive_game.perfect_information.kuhn_spe_existence_with_chance]] |
-| Lean module | pending — see EG-L3 [#181](https://github.com/gametheoryinlean/EconCSLib/issues/181) |
+| Lean module | pending |
 | Lean declarations | pending |
 | Status | staged; pure SPE with chance remains open |
 
@@ -154,7 +154,7 @@ a behavioral strategy (Kuhn 1953).
 
 | Item | Blocked on |
 |------|-----------|
-| Kuhn with chance (row 2) | EG-L3 #181 (pure SPE with chance) |
+| Kuhn with chance (row 2) | A pure SPE theorem for trees with chance nodes |
 | Sequential equilibrium (row 8) | EG-L4 #182 |
 | Behavioral ≡ mixed (row 9) | EG-L2 #180 |
 
