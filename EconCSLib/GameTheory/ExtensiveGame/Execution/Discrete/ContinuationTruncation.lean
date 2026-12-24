@@ -22,7 +22,10 @@ At every future horizon the module computes three exact quantities:
 * the nonnegative radius `bound * unfinishedMass`.
 
 Payoffs form an explicit dependent family because prefixes at distinct
-horizons have distinct types.  Budgeted search tests horizons
+horizons have distinct types.  The radius bounds the change of the center at
+later horizons only if the payoff of a terminated prefix stays the same when
+the prefix is extended; the search theorems do not assume or check this.
+Budgeted search tests horizons
 `0, ..., budget - 1`.  An unbounded least horizon is exposed only when the
 caller supplies a proof that an acceptable horizon exists.  All runtime data
 remain finite and rational; this module imports neither measure theory nor the
@@ -32,7 +35,7 @@ analytic simulation layer.
 
 A downstream measure-theoretic bridge can identify a fixed-horizon
 executable stopped expectation with the matching analytic partial trajectory
-when an `AnalyticallyRealizedBy` certificate is supplied.  A theorem about an
+when the two policies are proved to agree.  A theorem about an
 observed game's original absolute-prefix continuation utility additionally
 needs all of the following downstream adapters:
 
