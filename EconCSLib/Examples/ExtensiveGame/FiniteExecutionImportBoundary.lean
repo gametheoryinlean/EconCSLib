@@ -63,19 +63,9 @@ abbrev presentation : arena.EffectiveKernelPresentation where
   isChance := fun _ _ => true
   chanceLaw := fun _ h live => FiniteLaw.pure (move h.latestState live)
 
-/-- The abstract strategy is killed on observing the terminal state. -/
+/-- The abstract strategy returns no law on observing the terminal state. -/
 def profile : KernelArena.EffectiveKernelBehavioralProfile presentation where
   abstractLaw? := fun _ b => if b then none else some (FiniteLaw.pure ())
-  terminal_none := by
-    intro _ h empty
-    change (if h.latestState then _ else _) = _
-    split
-    · rfl
-    · rename_i hn
-      exact (empty.false (by
-        change if h.latestState then Empty else Unit
-        rw [ite_eq_right hn]
-        exact ())).elim
   nonterminal_isSome := by
     intro _ h live
     change (if h.latestState then none else some (FiniteLaw.pure ())).isSome = true
