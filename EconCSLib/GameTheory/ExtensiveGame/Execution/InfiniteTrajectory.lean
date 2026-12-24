@@ -12,9 +12,8 @@ import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 
 * `pathMarginal`, `unfinishedMass`, and `stoppedPayoffLaw` are executable finite
   computations backed by `FiniteLaw` and exact rational weights.
-* `pathLaw`, `pathProbabilityMeasure`, and `terminalPayoffLaw` only project
-  caller-supplied probability measures. Their legality and finite-marginal
-  coherence are explicit theorem hypotheses.
+* `pathLaw` only projects a caller-supplied probability measure. Its legality
+  and finite-marginal coherence are explicit theorem hypotheses.
 * `terminalTime` performs bounded search and returns `Option`; an infinite path
   is not treated as a terminating sample-producing computation.
 
@@ -166,24 +165,6 @@ theorem pathLaw_initial
     policy current supplied finiteMarginal 0]
   rw [pathMarginal_zero, finiteLawMeasure_pure]
 
-/-- Expose a supplied almost-sure transition-coherence certificate. -/
-theorem pathLaw_ae_legalTransition
-    [(s : A.State) → Decidable (A.IsTerminal s)]
-    [MeasurableSpace (A.HistoryFrom start)]
-    (policy : A.StochasticHistoryPolicy start)
-    (current : A.HistoryFrom start)
-    (supplied : ProbabilityMeasure (ℕ → A.HistoryFrom start))
-    (legalTransition :
-      ∀ᵐ path ∂(supplied : Measure (ℕ → A.HistoryFrom start)),
-        ∀ time,
-          IsLegalAbsorbingTransition policy
-            (path time) (path (time + 1))) :
-    ∀ᵐ path ∂pathLaw policy current supplied,
-      ∀ time,
-        IsLegalAbsorbingTransition policy
-          (path time) (path (time + 1)) :=
-  legalTransition
-
 /-- Finite-marginal and transition coherence imply canonical complete-play
 legality for the supplied law. -/
 theorem pathLaw_ae_isCompletePlayPathFrom
@@ -235,8 +216,7 @@ theorem pathLaw_ae_isCompletePlayPathFrom
     simp
   filter_upwards
     [hinitial,
-      pathLaw_ae_legalTransition
-        policy current supplied legalTransition]
+      legalTransition]
       with path hzero hlegal
   refine ⟨hzero, fun time => ?_⟩
   rcases hlegal time with hstay | hstep
@@ -262,8 +242,7 @@ theorem pathLaw_terminal_absorbing
       ∀ time, A.IsTerminal (path time).1 →
         path (time + 1) = path time := by
   filter_upwards
-    [pathLaw_ae_legalTransition
-      policy current supplied legalTransition]
+    [legalTransition]
     with path hlegal
   intro time hterminal
   rcases hlegal time with hstay | hstep
@@ -281,6 +260,8 @@ def terminalHistorySet : Set (A.HistoryFrom start) :=
   {history | A.IsTerminal history.1}
 
 /-- Search the prefix through `fuel` for the first terminal event time.
+Coordinate `fuel` is included, so the search tests `fuel + 1` times, unlike
+the truncation searches, whose budget is exclusive.
 
 `none` means that the bounded search found no terminal coordinate; it does not
 assert that the infinite path never terminates. -/
@@ -348,8 +329,8 @@ def unfinishedAt (time : ℕ) :
     Set (ℕ → A.HistoryFrom start) :=
   {path | ¬ A.IsTerminal (path time).1}
 
-/-- The unfinished-path cylinder is measurable whenever singleton histories
-are measurable. -/
+/-- The unfinished-path cylinder is measurable when histories are countable
+and singleton histories are measurable. -/
 theorem unfinishedAt_measurableSet
     [MeasurableSpace (A.HistoryFrom start)]
     [MeasurableSingletonClass (A.HistoryFrom start)]
@@ -361,16 +342,6 @@ theorem unfinishedAt_measurableSet
     (terminalHistorySet (A := A) (start := start))).measurableSet.preimage
       (measurable_pi_apply time)).compl
 
-/-- Project the supplied complete path probability measure without rebuilding
-it from finite marginals. -/
-def pathProbabilityMeasure
-    [MeasurableSpace (A.HistoryFrom start)]
-    (_policy : A.StochasticHistoryPolicy start)
-    (_current : A.HistoryFrom start)
-    (supplied : ProbabilityMeasure (ℕ → A.HistoryFrom start)) :
-    ProbabilityMeasure (ℕ → A.HistoryFrom start) :=
-  supplied
-
 /-- Executable finite law of the stopped payoff at event time `time`. -/
 def stoppedPayoffLaw
     [(state : A.State) → Decidable (A.IsTerminal state)]
@@ -380,16 +351,5 @@ def stoppedPayoffLaw
     (time : ℕ) : FiniteLaw ℝ :=
   (pathMarginal policy current time).map fun history =>
     if A.IsTerminal history.1 then payoff history else 0
-
-/-- Project a caller-supplied terminal-payoff probability law.
-
-The caller owns the analytic pushforward and its relationship to the supplied
-complete path law; no measure-valued map is synthesized here. -/
-def terminalPayoffLaw
-    (_policy : A.StochasticHistoryPolicy start)
-    (_current : A.HistoryFrom start)
-    (_payoff : A.HistoryFrom start → ℝ)
-    (supplied : ProbabilityMeasure ℝ) : ProbabilityMeasure ℝ :=
-  supplied
 
 end Arena

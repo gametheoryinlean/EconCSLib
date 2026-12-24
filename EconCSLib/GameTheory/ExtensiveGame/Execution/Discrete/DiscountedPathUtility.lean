@@ -4,6 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 
 import EconCSLib.GameTheory.ExtensiveGame.Execution.Discrete.CertifiedPathApproximation
+import EconCSLib.Math.Probability.FiniteLaw.Bounds
+import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.GroupTheory.ArchimedeanDensely
 
 /-!
@@ -27,11 +29,15 @@ budgeted or least-horizon searches from `CertifiedPathApproximation` apply
 directly.  The radius is proved to vanish for every `γ < 1` and therefore
 supplies a finite acceptable horizon for every positive rational tolerance.
 
-The stored per-period bound explains the geometric schedule but this pure
-layer deliberately does not assert that a particular infinite-path integral
-lies in one of its intervals.  Such a conclusion requires a separate
-semantic certificate identifying the infinite discounted series and proving
-the finite-prefix error estimate.
+The per-period bound justifies the radius between finite horizons:
+`abs_center_add_sub_center_le` shows that every later center stays within
+`tailRadius H` of the center at `H`.  This pure layer does not mention an
+infinite-path integral.  Placing one in an interval also requires a proof
+that it is the limit of the finite centers.
+
+Rewards are paid at every period, including after termination, because an
+absorbed state is repeated.  A reward that should be paid once must be zero
+at the repeated terminal coordinates.
 
 For a supplied horizon law, evaluating one center is linear in both `H` and
 the law's weighted occurrence list.  Producing that law can still grow
@@ -44,7 +50,8 @@ comparisons.
 * `DiscountedPathUtility.geometricTailRadius` and its vanishing proof;
 * `StateDiscountedPathUtility` and `EventDiscountedPathUtility`;
 * exact finite discounted observables and centers at offsets `0, ..., H - 1`;
-* direct conversion to the A15 prefix-approximation schemes;
+* `abs_center_add_sub_center_le`, the error bound against later horizons;
+* direct conversion to the prefix-approximation schemes;
 * state-to-event projection and policy-execution correctness.
 -/
 
@@ -54,9 +61,9 @@ universe uS uA
 
 namespace DiscountedPathUtility
 
-/-- Executable geometric tail schedule `B * γ^H / (1 - γ)`.  Its convergence
-meaning is established below from `γ < 1`; target-error meaning still needs a
-separate semantic discounted-series certificate. -/
+/-- Executable geometric tail schedule `B * γ^H / (1 - γ)`.  It is a tail
+bound only for `γ < 1`, which the utility structures require.  Outside that
+range the truncated subtraction and total division return zero. -/
 def geometricTailRadius (discount bound : ℚ≥0) : ApproximationRadius :=
   fun horizon => bound * discount ^ horizon / (1 - discount)
 
@@ -73,6 +80,20 @@ theorem one_sub_discount_pos {discount : ℚ≥0}
   change (0 : ℚ) < ((1 - discount : ℚ≥0) : ℚ)
   rw [NNRat.coe_sub (le_of_lt hdiscount)]
   exact sub_pos.mpr (show (discount : ℚ) < 1 from hdiscount)
+
+/-- Consecutive radii differ by exactly the bound on the next discounted
+reward. -/
+theorem geometricTailRadius_sub_succ
+    {discount bound : ℚ≥0} (hdiscount : discount < 1) (horizon : ℕ) :
+    (geometricTailRadius discount bound horizon : ℚ) -
+        geometricTailRadius discount bound (horizon + 1) =
+      (bound : ℚ) * (discount : ℚ) ^ horizon := by
+  have hdenominator : (1 : ℚ) - discount ≠ 0 :=
+    (sub_pos.mpr (show (discount : ℚ) < 1 from hdiscount)).ne'
+  simp only [geometricTailRadius_apply, NNRat.cast_div, NNRat.cast_mul,
+    NNRat.cast_pow, NNRat.coe_sub (le_of_lt hdiscount), NNRat.cast_one]
+  field_simp
+  ring
 
 /-- The geometric tail schedule vanishes at every rational discount below
 one.  The proof is Archimedean and supplies no oracle for an external target
@@ -183,7 +204,7 @@ theorem tailRadius_apply
       utility.bound * utility.discount ^ horizon / (1 - utility.discount) :=
   rfl
 
-/-- The state discounted utility as an A15 approximation scheme. -/
+/-- The state discounted utility as a prefix-approximation scheme. -/
 def approximationScheme
     (start : ℕ) : StatePrefixApproximationScheme A start where
   observable := utility.finiteObservable start
@@ -224,6 +245,73 @@ theorem center_eq_expectedPrefixValue
       law.expectedPrefixValue horizon
         (utility.finiteObservable start horizon) :=
   rfl
+
+/-- One more state reward splits the discounted sum into the earlier
+observable on the truncated prefix and the newly discounted term. -/
+theorem finiteObservable_succ
+    (start horizon : ℕ) (history : A.StatePrefix (start + (horizon + 1))) :
+    utility.finiteObservable start (horizon + 1) history =
+      utility.finiteObservable start horizon
+          (StatePrefix.truncate history (start + horizon) (by omega)) +
+        (utility.discount : ℚ) ^ horizon *
+          utility.reward (start + horizon)
+            (history (DiscountedPathUtility.coordinate start (horizon + 1)
+              (Fin.last horizon))) := by
+  rw [finiteObservable, Fin.sum_univ_castSucc]
+  rfl
+
+/-- One more period moves the center by at most the drop in the radius. -/
+private theorem abs_center_succ_sub_le {start : ℕ}
+    {initialPrefix : A.StatePrefix start}
+    (utility : StateDiscountedPathUtility A)
+    (law : StateEffectivePathLawFrom A start initialPrefix) (horizon : ℕ) :
+    |utility.center law (horizon + 1) - utility.center law horizon| ≤
+      (utility.tailRadius horizon : ℚ) - utility.tailRadius (horizon + 1) := by
+  have hextend := law.expectedPrefixValue_extend horizon 1
+    (utility.finiteObservable start horizon)
+  rw [center_eq_expectedPrefixValue, center_eq_expectedPrefixValue, ← hextend,
+    tailRadius, DiscountedPathUtility.geometricTailRadius_sub_succ
+      utility.discount_lt_one]
+  have hbound := FiniteLaw.abs_expectRat_sub_le (law.prefixLaw (horizon + 1))
+    (utility.finiteObservable start (horizon + 1))
+    (fun history => utility.finiteObservable start horizon
+      (StatePrefix.truncate history (start + horizon) (by omega)))
+    (fun _ => true) (utility.bound * utility.discount ^ horizon) (by
+      intro history
+      rw [utility.finiteObservable_succ, add_sub_cancel_left, abs_mul,
+        abs_of_nonneg (pow_nonneg (NNRat.cast_nonneg _) _)]
+      simp only [ite_true, NNRat.cast_mul, NNRat.cast_pow]
+      rw [mul_comm]
+      exact mul_le_mul_of_nonneg_right (utility.reward_abs_le _ _)
+        (pow_nonneg (NNRat.cast_nonneg _) _))
+  have hmass : (law.prefixLaw (horizon + 1)).eventMass (fun _ => true) = 1 := by
+    simpa [FiniteLaw.eventMass] using (law.prefixLaw (horizon + 1)).normalized
+  simpa [hmass, StateEffectivePathLawFrom.expectedPrefixValue] using hbound
+
+/-- The center at any later horizon differs from the current center by at
+most the geometric radius.  The per-period reward bound and the coherence of
+the finite laws are both used here. -/
+theorem abs_center_add_sub_center_le {start : ℕ}
+    {initialPrefix : A.StatePrefix start}
+    (utility : StateDiscountedPathUtility A)
+    (law : StateEffectivePathLawFrom A start initialPrefix)
+    (horizon extra : ℕ) :
+    |utility.center law (horizon + extra) - utility.center law horizon| ≤
+      (utility.tailRadius horizon : ℚ) := by
+  have htelescope :
+      |utility.center law (horizon + extra) - utility.center law horizon| ≤
+        (utility.tailRadius horizon : ℚ) -
+          utility.tailRadius (horizon + extra) := by
+    induction extra with
+    | zero => simp
+    | succ extra ih =>
+        have hstep := utility.abs_center_succ_sub_le law (horizon + extra)
+        have htriangle := abs_sub_le
+          (utility.center law (horizon + extra + 1))
+          (utility.center law (horizon + extra)) (utility.center law horizon)
+        rw [← Nat.add_assoc]
+        linarith
+  exact htelescope.trans (sub_le_self _ (NNRat.cast_nonneg _))
 
 /-- The declared state radius vanishes at every valid discount. -/
 theorem tailRadius_vanishes :
@@ -301,7 +389,7 @@ theorem tailRadius_apply
       utility.bound * utility.discount ^ horizon / (1 - utility.discount) :=
   rfl
 
-/-- The event discounted utility as an A15 approximation scheme. -/
+/-- The event discounted utility as a prefix-approximation scheme. -/
 def approximationScheme
     (start : ℕ) : EventPrefixApproximationScheme A start where
   observable := utility.finiteObservable start
@@ -342,6 +430,73 @@ theorem center_eq_expectedPrefixValue
       law.expectedPrefixValue horizon
         (utility.finiteObservable start horizon) :=
   rfl
+
+/-- One more event reward splits the discounted sum into the earlier
+observable on the truncated prefix and the newly discounted term. -/
+theorem finiteObservable_succ
+    (start horizon : ℕ) (history : A.EventPrefix (start + (horizon + 1))) :
+    utility.finiteObservable start (horizon + 1) history =
+      utility.finiteObservable start horizon
+          (EventPrefix.truncate history (start + horizon) (by omega)) +
+        (utility.discount : ℚ) ^ horizon *
+          utility.reward (start + horizon)
+            (history (DiscountedPathUtility.coordinate start (horizon + 1)
+              (Fin.last horizon))) := by
+  rw [finiteObservable, Fin.sum_univ_castSucc]
+  rfl
+
+/-- One more period moves the center by at most the drop in the radius. -/
+private theorem abs_center_succ_sub_le {start : ℕ}
+    {initialPrefix : A.EventPrefix start}
+    (utility : EventDiscountedPathUtility A)
+    (law : EventEffectivePathLawFrom A start initialPrefix) (horizon : ℕ) :
+    |utility.center law (horizon + 1) - utility.center law horizon| ≤
+      (utility.tailRadius horizon : ℚ) - utility.tailRadius (horizon + 1) := by
+  have hextend := law.expectedPrefixValue_extend horizon 1
+    (utility.finiteObservable start horizon)
+  rw [center_eq_expectedPrefixValue, center_eq_expectedPrefixValue, ← hextend,
+    tailRadius, DiscountedPathUtility.geometricTailRadius_sub_succ
+      utility.discount_lt_one]
+  have hbound := FiniteLaw.abs_expectRat_sub_le (law.prefixLaw (horizon + 1))
+    (utility.finiteObservable start (horizon + 1))
+    (fun history => utility.finiteObservable start horizon
+      (EventPrefix.truncate history (start + horizon) (by omega)))
+    (fun _ => true) (utility.bound * utility.discount ^ horizon) (by
+      intro history
+      rw [utility.finiteObservable_succ, add_sub_cancel_left, abs_mul,
+        abs_of_nonneg (pow_nonneg (NNRat.cast_nonneg _) _)]
+      simp only [ite_true, NNRat.cast_mul, NNRat.cast_pow]
+      rw [mul_comm]
+      exact mul_le_mul_of_nonneg_right (utility.reward_abs_le _ _)
+        (pow_nonneg (NNRat.cast_nonneg _) _))
+  have hmass : (law.prefixLaw (horizon + 1)).eventMass (fun _ => true) = 1 := by
+    simpa [FiniteLaw.eventMass] using (law.prefixLaw (horizon + 1)).normalized
+  simpa [hmass, EventEffectivePathLawFrom.expectedPrefixValue] using hbound
+
+/-- The center at any later horizon differs from the current center by at
+most the geometric radius.  The per-period reward bound and the coherence of
+the finite laws are both used here. -/
+theorem abs_center_add_sub_center_le {start : ℕ}
+    {initialPrefix : A.EventPrefix start}
+    (utility : EventDiscountedPathUtility A)
+    (law : EventEffectivePathLawFrom A start initialPrefix)
+    (horizon extra : ℕ) :
+    |utility.center law (horizon + extra) - utility.center law horizon| ≤
+      (utility.tailRadius horizon : ℚ) := by
+  have htelescope :
+      |utility.center law (horizon + extra) - utility.center law horizon| ≤
+        (utility.tailRadius horizon : ℚ) -
+          utility.tailRadius (horizon + extra) := by
+    induction extra with
+    | zero => simp
+    | succ extra ih =>
+        have hstep := utility.abs_center_succ_sub_le law (horizon + extra)
+        have htriangle := abs_sub_le
+          (utility.center law (horizon + extra + 1))
+          (utility.center law (horizon + extra)) (utility.center law horizon)
+        rw [← Nat.add_assoc]
+        linarith
+  exact htelescope.trans (sub_le_self _ (NNRat.cast_nonneg _))
 
 /-- The declared event radius vanishes at every valid discount. -/
 theorem tailRadius_vanishes :
@@ -391,7 +546,7 @@ theorem toEvent_finiteObservable
       utility.finiteObservable start horizon history.states :=
   rfl
 
-/-- The projected event scheme is definitionally the A15 projection of the
+/-- The projected event scheme is definitionally the projection of the
 state scheme, including its radius schedule. -/
 theorem toEvent_approximationScheme
     (utility : StateDiscountedPathUtility A) (start : ℕ) :

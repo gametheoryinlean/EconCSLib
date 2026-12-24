@@ -11,6 +11,7 @@ import EconCSLib.Examples.CandidateChoice
 import EconCSLib.Examples.CentipedeGame
 import EconCSLib.Examples.EntryDeterrence
 import EconCSLib.Examples.ExtensiveGame.CompletePlayBoundary
+import EconCSLib.Examples.ExtensiveGame.DiscountedReward
 import EconCSLib.Examples.ExtensiveGame.FiniteExecutionImportBoundary
 import EconCSLib.Examples.ExtensiveGame.FiniteLawIntegral
 import EconCSLib.Examples.ExtensiveGame.FiniteMarkovChain

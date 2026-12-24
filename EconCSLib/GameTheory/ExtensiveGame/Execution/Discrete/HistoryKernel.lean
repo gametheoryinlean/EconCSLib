@@ -29,7 +29,8 @@ policy clock.  No state-space `Fintype` or `DecidableEq` instance is required.
 * `KernelArena.StateHistoryPolicy` and `EventHistoryPolicy`;
 * `StateHistoryPolicy.actionLaw?` and `EventHistoryPolicy.actionLaw?`;
 * terminal-absorbing state and action-recording event step laws;
-* `statePrefixLawFrom` and `eventPrefixLawFrom` for bounded execution;
+* `StateHistoryPolicy.prefixLawFrom` and `EventHistoryPolicy.prefixLawFrom`
+  for bounded execution;
 * `StateHistoryPolicy.toEventHistoryPolicy` for the state-history special case.
 
 All declarations in this file are executable.  Measure and kernel
