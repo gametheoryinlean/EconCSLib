@@ -111,11 +111,11 @@ The links show the actual imports.
    and personal memory yield equal information. When information recurs at
    different times, time-indexed kernels can disclose a hidden clock. Require
    a common player action law across occurrences for a clock-free model.
-3. In `KernelArena.EffectiveKernelBehavioralProfile`, the optional abstract
-   law must be `none` on terminal prefixes and `some` on live ones. At a
-   fixed time the same information value therefore cannot occur at both.
-   Include a terminal bit when needed and verify that disclosing it respects
-   the intended game. This constraint concerns that profile interface.
+3. In `KernelArena.EffectiveKernelBehavioralProfile`, supply an abstract law
+   wherever a live prefix can occur. The policy is never queried at a terminal
+   prefix, so the same information value may occur at both and no terminal bit
+   is needed. An analytic representation does require information that
+   separates them, because its kernel is zero at terminal prefixes.
 4. Compare the realized chance law with the prescribed law using
    `FiniteLaw.Equivalent`. Two half-weight atoms can realize one action
    of mass one. A comparison of atom lists would reject that implementation.
@@ -210,7 +210,7 @@ claim about infinite play.
 |---|---|
 | [HistoryDiamond](../../EconCSLib/Examples/ExtensiveGame/HistoryDiamond.lean), [HistoryObjectiveContinuation](../../EconCSLib/Examples/ExtensiveGame/HistoryObjectiveContinuation.lean) | Merged endpoints can have different histories and payoffs. |
 | [OccurrenceNonIso](../../EconCSLib/Examples/ExtensiveGame/OccurrenceNonIso.lean) | Forgetting a history can destroy information needed for an isomorphism. |
-| [ObservableTerminal](../../EconCSLib/Examples/ExtensiveGame/ObservableTerminal.lean) | Merging live and terminal prefixes rules out a profile. Revealing terminality permits a split-atom chance law. |
+| [SharedTerminalObservation](../../EconCSLib/Examples/ExtensiveGame/SharedTerminalObservation.lean) | One information value can cover a live and a terminal prefix. A split-atom abstract law realizes a one-atom chance law. |
 | [FiniteEFGWellFormedness](../../EconCSLib/Examples/ExtensiveGame/FiniteEFGWellFormedness.lean), [ObservedInfoRealization](../../EconCSLib/Examples/ExtensiveGame/ObservedInfoRealization.lean) | Declared information values can lack a representing decision. |
 | [FiniteReachableUnfolding](../../EconCSLib/Examples/ExtensiveGame/FiniteReachableUnfolding.lean), [StructuralTermination](../../EconCSLib/Examples/ExtensiveGame/StructuralTermination.lean) | Separate finite states, finite reachable histories, uniform length and well-foundedness. |
 | [ReachableNoChance](../../EconCSLib/Examples/ExtensiveGame/ReachableNoChance.lean) | An unreachable nature state defeats a global no-chance assertion. |

@@ -56,7 +56,6 @@ public import EconCSLib.Examples.ExtensiveGame.MeasurableKernelFreshRestartClock
 public import EconCSLib.Examples.ExtensiveGame.MeasurableKernelRestartInformationRebaseBoundary
 public import EconCSLib.Examples.ExtensiveGame.NonmeasurableFiberLegalityBoundary
 public import EconCSLib.Examples.ExtensiveGame.ObjectiveImportBoundary
-public import EconCSLib.Examples.ExtensiveGame.ObservableTerminal
 public import EconCSLib.Examples.ExtensiveGame.ObservedChanceCountablePresentationBoundary
 public import EconCSLib.Examples.ExtensiveGame.ObservedChanceCountableSparsePlayersBoundary
 public import EconCSLib.Examples.ExtensiveGame.ObservedChanceKernelBridgeBoundary
@@ -82,6 +81,7 @@ public import EconCSLib.Examples.ExtensiveGame.RestartImportBoundary
 public import EconCSLib.Examples.ExtensiveGame.ReusableSemantics
 public import EconCSLib.Examples.ExtensiveGame.RootImportBoundary
 public import EconCSLib.Examples.ExtensiveGame.RootScopedKuhn
+public import EconCSLib.Examples.ExtensiveGame.SharedTerminalObservation
 public import EconCSLib.Examples.ExtensiveGame.SimultaneousBits
 public import EconCSLib.Examples.ExtensiveGame.StochasticCompiler
 public import EconCSLib.Examples.ExtensiveGame.StochasticTreeCompilation

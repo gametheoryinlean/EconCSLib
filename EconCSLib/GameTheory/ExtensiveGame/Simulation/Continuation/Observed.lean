@@ -432,12 +432,12 @@ theorem freshRestartStateCoordinateMeasure_zero
         model.toArena_terminalSet_measurable root 0 =
       @Measure.dirac
         model.toArena.State model.toArena.stateMeasurable root
-  erw [
-    profile.compiledPolicy.stateCoordinateMeasure_eq_coordinateMeasure_map_state,
-    MeasurableKernelArena.EventHistoryActionPolicy.coordinateMeasure_zero,
-    Measure.map_dirac'
-      MeasurableKernelArena.PathEvent.measurable_state]
-  rfl
+  exact (profile.compiledPolicy.stateCoordinateMeasure_eq_coordinateMeasure_map_state
+    model.toArena_terminalSet_measurable root 0).trans <|
+    (congrArg (Measure.map MeasurableKernelArena.PathEvent.state)
+      (profile.compiledPolicy.coordinateMeasure_zero
+        model.toArena_terminalSet_measurable root)).trans
+      (Measure.map_dirac' MeasurableKernelArena.PathEvent.measurable_state _)
 
 end KernelBehavioralProfile
 end MeasurableKernelPresentation
