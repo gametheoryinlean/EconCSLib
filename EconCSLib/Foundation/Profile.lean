@@ -1,9 +1,11 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import Mathlib.Logic.Function.Basic
+public import Mathlib.Logic.Function.Basic
 
 /-!
 # EconCSLib.Foundation.Profile
@@ -16,6 +18,8 @@ The canonical profile abstraction for strategic games is now `G.Profile` in
 This file remains only to minimize breakage while Stage 2 is in progress.
 It should not be treated as the primary public interface.
 -/
+
+@[expose] public section
 
 /-- A strategy profile: a dependent function assigning a value to each index.
 
@@ -39,19 +43,16 @@ Scoped to keep the postfix `[…]` bracket from clashing with list literals
 scoped notation:max σ "[" i " ↦ " s "]" => deviate σ i s
 
 /-- Deviating to the same value is the identity. -/
-@[simp]
 theorem deviate_self (σ : Profile N S) (i : N) :
     deviate σ i (σ i) = σ := by
   simp [deviate]
 
 /-- At the deviated index, the profile returns the new value. -/
-@[simp]
 theorem deviate_same (σ : Profile N S) (i : N) (s' : S i) :
     deviate σ i s' i = s' := by
   simp [deviate]
 
 /-- At any other index, the profile is unchanged. -/
-@[simp]
 theorem deviate_of_ne (σ : Profile N S) (i : N) (s' : S i) {j : N} (h : j ≠ i) :
     deviate σ i s' j = σ j := by
   simp [deviate, h]

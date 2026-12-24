@@ -1,14 +1,12 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.OpenProblem.New.Complexity.WordRAM.Machine
-import Mathlib.Data.Real.Basic
-
-
-
-section
+public import EconCSLib.OpenProblem.New.Complexity.WordRAM.Machine
+public import Mathlib.Basic.Real.Basic
 
 /-!
 # Polynomial time for bounded Word-RAM
@@ -18,6 +16,9 @@ cost pointwise. `IsPolynomialTime` requires an eventual polynomial bound in the 
 input encoding's bit capacity. The coefficient, exponent, and threshold are chosen
 uniformly before the input.
 -/
+
+@[expose] public section
+section
 
 namespace EconCSLib.OpenProblem.New.WordRAM.StrictCostCore
 

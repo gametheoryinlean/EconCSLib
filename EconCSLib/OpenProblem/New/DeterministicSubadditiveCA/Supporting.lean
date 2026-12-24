@@ -1,15 +1,19 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.OpenProblem.New.DeterministicSubadditiveCA.Problem
+public import EconCSLib.OpenProblem.New.DeterministicSubadditiveCA.Problem
 
 /-!
 # DeterministicSubadditiveCA: supporting material
 
 Auxiliary definitions and lemmas for the problem statement.
 -/
+
+@[expose] public section
 
 section
 
@@ -74,6 +78,7 @@ def finitePrecisionReportedValue
     (v : FinitelyPreciseValuation M) : BundleAllocation M → ℝ :=
   v.1.val
 
+/-- Mechanism operating on finite-precision reports for the combinatorial auction. -/
 abbrev FinitePrecisionMechanism
     (I : Type*) {G : Type*} [DecidableEq G] (M : Finset G) :=
   DeterministicBundleMechanism I (FinitelyPreciseValuation M) M

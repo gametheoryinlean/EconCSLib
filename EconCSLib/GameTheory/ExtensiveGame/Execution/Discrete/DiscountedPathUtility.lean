@@ -1,12 +1,14 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.GameTheory.ExtensiveGame.Execution.Discrete.CertifiedPathApproximation
-import EconCSLib.Math.Probability.FiniteLaw.Bounds
-import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.GroupTheory.ArchimedeanDensely
+public import EconCSLib.GameTheory.ExtensiveGame.Execution.Discrete.CertifiedPathApproximation
+public import EconCSLib.Math.Probability.FiniteLaw.Bounds
+public import Mathlib.Algebra.BigOperators.Fin
+public import Mathlib.GroupTheory.ArchimedeanDensely
 
 /-!
 # Effective discounted path utilities
@@ -54,6 +56,8 @@ comparisons.
 * direct conversion to the prefix-approximation schemes;
 * state-to-event projection and policy-execution correctness.
 -/
+
+@[expose] public section
 
 namespace KernelArena
 

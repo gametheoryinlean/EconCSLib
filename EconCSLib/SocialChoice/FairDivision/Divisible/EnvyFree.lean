@@ -1,9 +1,11 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.SocialChoice.FairDivision.Divisible.CutAndChoose
+public import EconCSLib.SocialChoice.FairDivision.Divisible.CutAndChoose
 
 /-!
 # EconCSLib.SocialChoice.FairDivision.Divisible.EnvyFree
@@ -24,7 +26,8 @@ The bundled `MeasureInstance` interface and rule-style cut-and-choose entrypoint
 
 ## Main result
 
-* `SocialChoice.FairDivision.Divisible.ef_exists_two_agents` — EF allocations always exist for 2 agents with
+* `SocialChoice.FairDivision.Divisible.ef_exists_two_agents` — EF allocations always exist for 2
+    agents with
   non-atomic measures on `[0,1]`
 
 ## References
@@ -33,6 +36,8 @@ The bundled `MeasureInstance` interface and rule-style cut-and-choose entrypoint
 * Robertson–Webb, *Cake-Cutting Algorithms* (1998), Ch. 1
 * Nisan et al., *Algorithmic Game Theory*, Ch. 13
 -/
+
+@[expose] public section
 
 open MeasureTheory
 open scoped unitInterval
@@ -48,7 +53,7 @@ namespace Divisible
     allocation is envy-free. -/
 theorem ef_exists_two_agents
     (μ : Fin 2 → Measure I)
-    [IsFiniteMeasure (μ 0)] [IsFiniteMeasure (μ 1)]
+    [IsFiniteMeasure (μ 0)]
     [NullSingletonClass (μ 0)] :
     ∃ A : Allocation (Fin 2) I,
       IsAllocation A ∧ IsEnvyFree (MeasureValuation μ) A :=

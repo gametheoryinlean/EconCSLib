@@ -15,7 +15,7 @@ lean:
   modules:
     - EconCSLib.SocialChoice.FairDivision.Divisible.Existence
   declarations:
-    - SocialChoice.FairDivision.Divisible.strom_piece
+    - SocialChoice.FairDivision.Divisible.stromPiece
     - SocialChoice.FairDivision.Divisible.strom_piece_partition
     - SocialChoice.FairDivision.Divisible.strom_piece_empty_iff
 verification:
@@ -44,7 +44,7 @@ homeomorphism $\varphi : (0, 1) \to \mathbb{R}$ (a homeomorphism).
 
 ## The $i$-th piece at division $x$
 
-In Lean: `strom_piece (x : Fin n → ℝ) (i : Fin n) : Set ℝ`. Informally:
+In Lean: `stromPiece (x : Fin n → ℝ) (i : Fin n) : Set ℝ`. Informally:
 $$
 \mathrm{piece}(x, i) \;=\; \varphi\bigl(\bigl(\sum_{j < i} x_j,\ \sum_{j \le i} x_j\bigr]\bigr).
 $$

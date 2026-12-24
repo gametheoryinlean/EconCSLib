@@ -1,12 +1,14 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import Mathlib.Order.Defs.LinearOrder
-import Mathlib.Order.Defs.PartialOrder
-import Mathlib.Order.RelClasses
-import Mathlib.Tactic.Basic
+public import Mathlib.Order.Defs.LinearOrder
+public import Mathlib.Order.Defs.PartialOrder
+public import Mathlib.Order.RelClasses
+public import Mathlib.Tactic.Basic
 
 /-!
 # EconCSLib.Foundation.Preference
@@ -44,6 +46,8 @@ The library uses two complementary interfaces:
 
 * [MSZ] Maschler, Solan, Zamir, *Game Theory*, Chapter 2, Definitions 2.1–2.7
 -/
+
+@[expose] public section
 
 /-! ### Relation-level vocabulary -/
 
@@ -150,6 +154,7 @@ class IsPreference {A : Type*} (R : A → A → Prop) : Prop where
     differently. Use `[TotalPreorder A]` when the outcome type carries one
     relevant ambient preference order. -/
 structure Pref (A : Type*) where
+  /-- The underlying binary preference relation. -/
   rel : A → A → Prop
   prop : IsPreference rel
 

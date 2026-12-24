@@ -1,15 +1,17 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.SocialChoice.Voting.Basic
-import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-import Mathlib.Data.Finset.Max
-import Mathlib.Data.Fintype.Card
-import Mathlib.Tactic
-import Mathlib.Tactic.FinCases
-import Mathlib.Tactic.NormNum
+public import EconCSLib.SocialChoice.Voting.Basic
+public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Data.Finset.Max
+public import Mathlib.Data.Fintype.Card
+public import Mathlib.Tactic
+public import Mathlib.Tactic.FinCases
+public import Mathlib.Tactic.NormNum
 
 /-!
 # EconCSLib.SocialChoice.Voting.VotingRules
@@ -32,7 +34,8 @@ winners in the returned `Finset`.
   no Condorcet winner
 -/
 
-open Classical
+@[expose] public section
+
 open Finset
 open scoped BigOperators
 
@@ -45,6 +48,7 @@ variable {N A : Type*}
 
 /-- `rank r a` is the number of alternatives strictly above `a` in ballot `r`. -/
 noncomputable def rank [Fintype A] (r : LinearOrder A) (a : A) : Nat :=
+  open scoped Classical in
   Finset.card (Finset.univ.filter (fun b => BallotPrefers r b a))
 
 /-- The 1-based position of `a` in ballot `r`. -/
@@ -55,7 +59,6 @@ theorem position_eq_rank_succ [Fintype A] (r : LinearOrder A) (a : A) :
     position r a = rank r a + 1 :=
   rfl
 
-set_option backward.isDefEq.respectTransparency false in
 theorem rank_lt_card [Fintype A] (r : LinearOrder A) (a : A) :
     rank r a < Fintype.card A := by
   classical
@@ -67,7 +70,7 @@ theorem rank_lt_card [Fintype A] (r : LinearOrder A) (a : A) :
       (Finset.filter_subset (s := (Finset.univ : Finset A))
         (p := fun b => BallotPrefers r b a))).2 ?_
     refine ⟨a, by simp, ?_⟩
-    simp [BallotPrefers]
+    exact fun ha => lt_irrefl a (Finset.mem_filter.mp ha).2
   simpa [rank] using Finset.card_lt_card hsubset
 
 theorem position_le_card [Fintype A] (r : LinearOrder A) (a : A) :
@@ -77,7 +80,7 @@ theorem position_le_card [Fintype A] (r : LinearOrder A) (a : A) :
 theorem rank_lt_of_lt [Fintype A] (r : LinearOrder A) {a b : A} (hab : BallotPrefers r a b) :
     rank r a < rank r b := by
   classical
-  letI := r
+  let := r
   change a < b at hab
   have hsubset :
       (Finset.univ.filter (fun x : A => BallotPrefers r x a)) ⊆
@@ -101,7 +104,7 @@ theorem rank_lt_iff [Fintype A] (r : LinearOrder A) {a b : A} :
     rank r a < rank r b ↔ BallotPrefers r a b := by
   constructor
   · intro h
-    letI := r
+    let := r
     by_contra hnot
     have hne : a ≠ b := by
       intro hab
@@ -127,6 +130,7 @@ theorem rank_injective [Fintype A] (r : LinearOrder A) :
 /-- Voters who strictly prefer `a` to `b`. -/
 noncomputable def votersPreferring [Fintype N] [Fintype A]
     (P : Profile N A) (a b : A) : Finset N :=
+  open scoped Classical in
   Finset.univ.filter (fun i => Prefers P i a b)
 
 /-- Pairwise majority margin: voters preferring `a` to `b` minus voters
@@ -137,7 +141,7 @@ noncomputable def margin [Fintype N] [Fintype A]
     Int.ofNat (Finset.card (votersPreferring P b a))
 
 /-- Positive pairwise majority margin. -/
-def margin_pos [Fintype N] [Fintype A] (P : Profile N A) (a b : A) : Prop :=
+def MarginPos [Fintype N] [Fintype A] (P : Profile N A) (a b : A) : Prop :=
   0 < margin P a b
 
 theorem margin_self [Fintype N] [Fintype A] (P : Profile N A) (a : A) :
@@ -151,7 +155,7 @@ theorem margin_skew [Fintype N] [Fintype A] (P : Profile N A) (a b : A) :
 
 /-- Pairwise majority comparison. -/
 def MajorityPrefers [Fintype N] [Fintype A] (P : Profile N A) (a b : A) : Prop :=
-  margin_pos P a b
+  MarginPos P a b
 
 /-- `a` is a Condorcet winner if it beats every other alternative by strict
 pairwise majority. -/
@@ -251,6 +255,7 @@ theorem veto_isTotal [Fintype N] [Fintype A] [Nonempty A] :
 /-- Copeland score: pairwise majority wins minus pairwise majority losses. -/
 noncomputable def copelandScore [Fintype N] [Fintype A]
     (P : Profile N A) (a : A) : Int :=
+  open scoped Classical in
   Int.ofNat (Finset.card (Finset.univ.filter (fun b => MajorityPrefers P a b))) -
     Int.ofNat (Finset.card (Finset.univ.filter (fun b => MajorityPrefers P b a)))
 
@@ -278,6 +283,7 @@ theorem copeland_isTotal [Fintype N] [Fintype A] [Nonempty A] :
 
 /-! ### Condorcet paradox -/
 
+@[instance_reducible]
 private noncomputable def finThreeRankOrder
     (r : Fin 3 → Nat) (hr : Function.Injective r) : LinearOrder (Fin 3) :=
   ballotFromInjective (inferInstance : LinearOrder Nat) r hr
@@ -297,46 +303,55 @@ private noncomputable def condorcetCycleProfile : Profile (Fin 3) (Fin 3) where
         (fun a => if a = 2 then 0 else if a = 0 then 1 else 2)
         (by intro a b h; fin_cases a <;> fin_cases b <;> simp at h ⊢)
 
-set_option backward.isDefEq.respectTransparency false in
 private theorem not_cycle_majority_zero_over_two :
     ¬ MajorityPrefers condorcetCycleProfile 0 2 := by
   have h02 : votersPreferring condorcetCycleProfile 0 2 = ({0} : Finset (Fin 3)) := by
     ext i
-    fin_cases i <;> simp [votersPreferring, Prefers, condorcetCycleProfile,
-      finThreeRankOrder]
+    simp only [votersPreferring, Finset.mem_filter, Finset.mem_univ, true_and]
+    fin_cases i <;> simp only [Prefers, condorcetCycleProfile, finThreeRankOrder,
+      Finset.mem_singleton] <;>
+      erw [BallotPrefers_ballotFromInjective] <;> decide +kernel
   have h20 : votersPreferring condorcetCycleProfile 2 0 = ({1, 2} : Finset (Fin 3)) := by
     ext i
-    fin_cases i <;> simp [votersPreferring, Prefers, condorcetCycleProfile,
-      finThreeRankOrder]
-  rw [MajorityPrefers, margin_pos, margin, h02, h20]
+    simp only [votersPreferring, Finset.mem_filter, Finset.mem_univ, true_and]
+    fin_cases i <;> simp only [Prefers, condorcetCycleProfile, finThreeRankOrder,
+      Finset.mem_insert, Finset.mem_singleton] <;>
+      erw [BallotPrefers_ballotFromInjective] <;> decide +kernel
+  rw [MajorityPrefers, MarginPos, margin, h02, h20]
   norm_num
 
-set_option backward.isDefEq.respectTransparency false in
 private theorem not_cycle_majority_one_over_zero :
     ¬ MajorityPrefers condorcetCycleProfile 1 0 := by
   have h10 : votersPreferring condorcetCycleProfile 1 0 = ({1} : Finset (Fin 3)) := by
     ext i
-    fin_cases i <;> simp [votersPreferring, Prefers, condorcetCycleProfile,
-      finThreeRankOrder]
+    simp only [votersPreferring, Finset.mem_filter, Finset.mem_univ, true_and]
+    fin_cases i <;> simp only [Prefers, condorcetCycleProfile, finThreeRankOrder,
+      Finset.mem_singleton] <;>
+      erw [BallotPrefers_ballotFromInjective] <;> decide +kernel
   have h01 : votersPreferring condorcetCycleProfile 0 1 = ({0, 2} : Finset (Fin 3)) := by
     ext i
-    fin_cases i <;> simp [votersPreferring, Prefers, condorcetCycleProfile,
-      finThreeRankOrder]
-  rw [MajorityPrefers, margin_pos, margin, h10, h01]
+    simp only [votersPreferring, Finset.mem_filter, Finset.mem_univ, true_and]
+    fin_cases i <;> simp only [Prefers, condorcetCycleProfile, finThreeRankOrder,
+      Finset.mem_insert, Finset.mem_singleton] <;>
+      erw [BallotPrefers_ballotFromInjective] <;> decide +kernel
+  rw [MajorityPrefers, MarginPos, margin, h10, h01]
   norm_num
 
-set_option backward.isDefEq.respectTransparency false in
 private theorem not_cycle_majority_two_over_one :
     ¬ MajorityPrefers condorcetCycleProfile 2 1 := by
   have h21 : votersPreferring condorcetCycleProfile 2 1 = ({2} : Finset (Fin 3)) := by
     ext i
-    fin_cases i <;> simp [votersPreferring, Prefers, condorcetCycleProfile,
-      finThreeRankOrder]
+    simp only [votersPreferring, Finset.mem_filter, Finset.mem_univ, true_and]
+    fin_cases i <;> simp only [Prefers, condorcetCycleProfile, finThreeRankOrder,
+      Finset.mem_singleton] <;>
+      erw [BallotPrefers_ballotFromInjective] <;> decide +kernel
   have h12 : votersPreferring condorcetCycleProfile 1 2 = ({0, 1} : Finset (Fin 3)) := by
     ext i
-    fin_cases i <;> simp [votersPreferring, Prefers, condorcetCycleProfile,
-      finThreeRankOrder]
-  rw [MajorityPrefers, margin_pos, margin, h21, h12]
+    simp only [votersPreferring, Finset.mem_filter, Finset.mem_univ, true_and]
+    fin_cases i <;> simp only [Prefers, condorcetCycleProfile, finThreeRankOrder,
+      Finset.mem_insert, Finset.mem_singleton] <;>
+      erw [BallotPrefers_ballotFromInjective] <;> decide +kernel
+  rw [MajorityPrefers, MarginPos, margin, h21, h12]
   norm_num
 
 /-- **Condorcet paradox**: with 3 voters and 3 alternatives, pairwise majority

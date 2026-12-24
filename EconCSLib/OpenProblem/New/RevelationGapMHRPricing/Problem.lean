@@ -1,16 +1,18 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.OpenProblem.Util.Answer
-import Mathlib.Analysis.Calculus.Deriv.Basic
-import Mathlib.Analysis.SpecialFunctions.Pow.Real
-import Mathlib.Data.EReal.Operations
-import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
-import Mathlib.MeasureTheory.Integral.Bochner.Basic
-import Mathlib.MeasureTheory.Measure.Prod
-import Mathlib.Probability.Kernel.Basic
+public import EconCSLib.OpenProblem.Util.Answer
+public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.Data.EReal.Operations
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.MeasureTheory.Measure.Prod
+public import Mathlib.Probability.Kernel.Basic
 
 /-!
 # 19. The MHR pricing revelation gap
@@ -20,6 +22,8 @@ For the truthful pricing part, Han Wu's
 establishes the first conjunct of `StrategicMHRRevelationGapQuestion` in
 `OneSamplePricing.truthful_mhr_pricing`.
 -/
+
+@[expose] public section
 
 
 
@@ -42,6 +46,7 @@ noncomputable section
 
 /-- A nonnegative value distribution with finite monopoly revenue. -/
 structure ValueDistribution where
+  /-- Probability law of the buyer's value. -/
   measure : Measure ℝ
   probability : IsProbabilityMeasure measure
   nonnegative_support : measure (Set.Iio 0) = 0
@@ -88,7 +93,9 @@ def BidConvention.Allows : BidConvention → OneBidAction → Prop
 payments summarize seller randomness under risk-neutral utility. Only `IsSampleBid`
 ties the limit action to a specific limiting formula. -/
 structure OneSampleProtocol where
+  /-- Allocation from the bid action and realized value. -/
   allocation : OneBidAction → ℝ → ℝ
+  /-- Payment from the bid action and realized value. -/
   payment : OneBidAction → ℝ → ℝ
   allocation_mem : ∀ a s, 0 ≤ allocation a s ∧ allocation a s ≤ 1
   payment_nonnegative : ∀ a s, 0 ≤ payment a s
@@ -125,6 +132,7 @@ def OneSampleProtocol.IsBestResponse (M : OneSampleProtocol)
 conditions ensure well-defined expectations under two independent draws. -/
 structure OneSampleEquilibrium (M : OneSampleProtocol)
     (bids : BidConvention) (F : MHRDistribution) where
+  /-- Bid action selected for each value. -/
   action : ℝ → OneBidAction
   best_response : ∀ᵐ v ∂F.1.measure, M.IsBestResponse bids F v (action v)
   allocation_measurable :
@@ -190,6 +198,7 @@ def mhrFamily : DistributionFamily := {F | F.IsMHR}
 
 /-- An arbitrary sample-dependent price kernel, without scale invariance. -/
 structure GeneralSamplePricing where
+  /-- Conditional distribution of the posted price. -/
   price : Kernel ℝ ℝ
   price_isProbability : IsMarkovKernel price
   price_nonnegative : ∀ s, price s (Set.Iio 0) = 0
@@ -243,8 +252,11 @@ noncomputable section
 
 /-- A fixed arbitrary action space with actual hidden-sample outcomes. -/
 structure StrategicSampleMechanism where
+  /-- Actions available to the buyer. -/
   Action : Type
+  /-- Allocation rule for the chosen action and value. -/
   allocation : Action → ℝ → ℝ
+  /-- Payment rule for the chosen action and value. -/
   payment : Action → ℝ → ℝ
   allocation_mem : ∀ a s, 0 ≤ allocation a s ∧ allocation a s ≤ 1
   payment_nonnegative : ∀ a s, 0 ≤ payment a s
@@ -276,6 +288,7 @@ def StrategicSampleMechanism.IsBestResponse (M : StrategicSampleMechanism)
 induced outcome needs to carry a measurable representation. -/
 structure StrategicSampleEquilibrium (M : StrategicSampleMechanism)
     (F : ValueDistribution) where
+  /-- Strategy mapping each value to a mechanism action. -/
   action : ℝ → M.Action
   best_response : ∀ v, 0 ≤ v → M.IsBestResponse F v (action v)
   individually_rational : ∀ v, 0 ≤ v → 0 ≤ M.expectedUtility F v (action v)
@@ -341,8 +354,11 @@ abbrev ReferenceMHRRevelationGapQuestion := StrategicMHRRevelationGapQuestion
 
 /-- A numerical answer supplies both factors as well as their ratio. -/
 structure MHRGapAnswer where
+  /-- Approximation factor required of truthful mechanisms. -/
   truthfulFactor : ℝ
+  /-- Approximation factor required of strategic mechanisms. -/
   strategicFactor : ℝ
+  /-- Separation between the two performance benchmarks. -/
   gap : ℝ
 
 /-- Correctness of a numerical answer; no defining infimum counts as an explicit answer. -/

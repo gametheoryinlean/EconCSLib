@@ -1,9 +1,11 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.GameTheory.ExtensiveGame.Execution.Discrete.KernelArena
+public import EconCSLib.GameTheory.ExtensiveGame.Execution.Discrete.KernelArena
 
 /-!
 # EconCSLib.GameTheory.ExtensiveGame.Execution.Discrete.KernelTrajectory
@@ -46,6 +48,8 @@ its exact marginals, and is supported on pointwise-related traces.
 * `KernelArena.PolicyMatch.traceObservableLaw_equivalent` — exact semantic
   equivalence of any related trace-observable laws.
 -/
+
+@[expose] public section
 
 namespace KernelArena
 

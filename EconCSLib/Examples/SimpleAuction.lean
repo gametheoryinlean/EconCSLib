@@ -1,12 +1,14 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.GameTheory.StrategicGame.Dominance
-import EconCSLib.GameTheory.StrategicGame.NashEquilibrium
-import Mathlib.Data.Fintype.Pi
-import Mathlib.Tactic.FinCases
+public import EconCSLib.GameTheory.StrategicGame.Dominance
+public import EconCSLib.GameTheory.StrategicGame.NashEquilibrium
+public import Mathlib.Data.Fintype.Pi
+public import Mathlib.Tactic.FinCases
 
 /-!
 # EconCSLib.Examples.SimpleAuction
@@ -28,8 +30,10 @@ to expose the `if-then-else` arithmetic form, then close with `split_ifs <;> ome
 The `rfl`s hold because Lean evaluates `(1 : Fin 2) = 0` to `false` via `DecidableEq`,
 and `Function.update` reduces at constant indices.
 
-Concrete instance (n=4, v=(2,3)) is also verified by `native_decide`.
+Concrete instance (n=4, v=(2,3)) is also verified by `decide +kernel`.
 -/
+
+@[expose] public section
 
 variable (n : ℕ) [NeZero n]
 
@@ -101,34 +105,35 @@ end Vickrey
 ## Concrete instance: n=4, v=(2,3)
 
 Cross-check: the general theorem implies dominance in this instance, and we also
-verify directly by `native_decide` (exhaustive evaluation over `Fin 4` profiles).
+verify directly by `decide +kernel` (exhaustive evaluation over `Fin 4` profiles).
 -/
 
 section ConcreteAuction
 
-private def v4 : Fin 2 → Fin 4
+/-- Values used by the two bidders in the four-bid instance. -/
+def v4 : Fin 2 → Fin 4
   | 0 => ⟨2, by omega⟩
   | 1 => ⟨3, by omega⟩
 
--- Bridge: expose (Vickrey 4 v4).strategy j = Fin 4 for native_decide
+-- Bridge: expose (Vickrey 4 v4).strategy j = Fin 4 for decide +kernel
 private instance (j : Fin 2) : Fintype ((Vickrey 4 v4).strategy j) :=
   inferInstanceAs (Fintype (Fin 4))
 private instance (j : Fin 2) : DecidableEq ((Vickrey 4 v4).strategy j) :=
   inferInstanceAs (DecidableEq (Fin 4))
 
-/-- Direct `native_decide` verification: truthful is weakly dominant for player 0. -/
+/-- Direct `decide +kernel` verification: truthful is weakly dominant for player 0. -/
 theorem vickrey4_p0_dominant : IsWeaklyDominant (Vickrey 4 v4) 0 (v4 0) := by
-  show ∀ (s' : Fin 4) (b : Fin 2 → Fin 4),
+  change ∀ (s' : Fin 4) (b : Fin 2 → Fin 4),
     (Vickrey 4 v4).payoff (StrategicGame.deviate b 0 s') 0 ≤
       (Vickrey 4 v4).payoff (StrategicGame.deviate b 0 (v4 0)) 0
-  native_decide
+  decide +kernel
 
-/-- Direct `native_decide` verification: truthful is weakly dominant for player 1. -/
+/-- Direct `decide +kernel` verification: truthful is weakly dominant for player 1. -/
 theorem vickrey4_p1_dominant : IsWeaklyDominant (Vickrey 4 v4) 1 (v4 1) := by
-  show ∀ (s' : Fin 4) (b : Fin 2 → Fin 4),
+  change ∀ (s' : Fin 4) (b : Fin 2 → Fin 4),
     (Vickrey 4 v4).payoff (StrategicGame.deviate b 1 s') 1 ≤
       (Vickrey 4 v4).payoff (StrategicGame.deviate b 1 (v4 1)) 1
-  native_decide
+  decide +kernel
 
 /-- Truthful bidding profile is a Nash equilibrium in the concrete instance (via T3). -/
 theorem vickrey4_truthful_nash : IsNashEquilibrium (Vickrey 4 v4) v4 :=

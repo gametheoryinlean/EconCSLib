@@ -1,21 +1,23 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.Algorithm.Online
-import Mathlib.Algebra.Order.Field.Basic
-import Mathlib.Data.Finset.Lattice.Fold
-import Mathlib.Data.Finset.Max
-import Mathlib.Data.List.OfFn
-import Mathlib.GroupTheory.Perm.Basic
-import Mathlib.Data.Fintype.Perm
-import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.Data.Nat.Factorial.Basic
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Ring
-import Mathlib.Data.Prod.Lex
+public import EconCSLib.Algorithm.Online
+public import Mathlib.Algebra.Order.Field.Basic
+public import Mathlib.Data.Finset.Lattice.Fold
+public import Mathlib.Data.Finset.Max
+public import Mathlib.Data.List.OfFn
+public import Mathlib.GroupTheory.Perm.Basic
+public import Mathlib.Data.Fintype.Perm
+public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Algebra.Order.BigOperators.Group.Finset
+public import Mathlib.Data.Nat.Factorial.Basic
+public import Mathlib.Tactic.Linarith
+public import Mathlib.Tactic.Ring
+public import Mathlib.Order.Prod.Lex.Basic
 
 /-!
 # Online Single-Item (Posted-Price) Auction
@@ -48,7 +50,7 @@ the "no future" constraint of online algorithms is built into the type.
   (Problem 2.1(c)).
 -/
 
-set_option linter.unusedSectionVars false
+@[expose] public section
 
 namespace Online.Auction
 
@@ -72,6 +74,7 @@ in `WithTop (Lex (F × B))`. The threshold `⊤` rejects unconditionally;
 `↑(toLex (p, b))` accepts when `p < v_i ∨ (p = v_i ∧ b ≤ b_i)`. -/
 @[ext]
 structure SingleItemAuction (B F : Type*) where
+  /-- Threshold computed from the observed sample, with ties broken by bidder. -/
   threshold : List (B × F) → WithTop (Lex (F × B))
 
 /-- Maximum of a valuation profile over `Fin n`. -/
@@ -133,16 +136,16 @@ def welfare [Zero F] {n : ℕ} (f : Fin n → B × F) : F :=
 @[simp] lemma welfareAux_done [Zero F] {n : ℕ}
     (f : Fin n → B × F) (h : List (B × F)) (k : ℕ) (hk : ¬ k < n) :
     welfareAux A.threshold f h k = 0 := by
-  rw [welfareAux, dif_neg hk]
+  rw [welfareAux, dite_eq_right hk]
 
 lemma welfareAux_accept [Zero F] {n : ℕ}
     (f : Fin n → B × F) (h : List (B × F)) (k : ℕ) (hk : k < n)
     (hacc : (A.threshold h : WithTop (Lex (F × B))) ≤
             ↑(toLex ((f ⟨k, hk⟩).2, (f ⟨k, hk⟩).1))) :
     welfareAux A.threshold f h k = (f ⟨k, hk⟩).2 := by
-  rw [welfareAux, dif_pos hk]
+  rw [welfareAux, dite_eq_left hk]
   simp only
-  rw [if_pos hacc]
+  rw [ite_eq_left hacc]
 
 lemma welfareAux_reject [Zero F] {n : ℕ}
     (f : Fin n → B × F) (h : List (B × F)) (k : ℕ) (hk : k < n)
@@ -150,9 +153,9 @@ lemma welfareAux_reject [Zero F] {n : ℕ}
                ↑(toLex ((f ⟨k, hk⟩).2, (f ⟨k, hk⟩).1)))) :
     welfareAux A.threshold f h k =
       welfareAux A.threshold f (h ++ [f ⟨k, hk⟩]) (k + 1) := by
-  rw [welfareAux, dif_pos hk]
+  rw [welfareAux, dite_eq_left hk]
   simp only
-  rw [if_neg hrej]
+  rw [ite_eq_right hrej]
 
 lemma welfareAux_nonneg [Zero F] {n : ℕ}
     (f : Fin n → B × F) (hf : ∀ i, 0 ≤ (f i).2)
@@ -220,19 +223,19 @@ private lemma local_dsic [Ring F] [IsStrictOrderedRing F]
     (if (p < bid ∨ (p = bid ∧ tie_ok)) then v - p else 0) ≤
     (if (p < v ∨ (p = v ∧ tie_ok)) then v - p else 0) := by
   by_cases hpv : p < v ∨ (p = v ∧ tie_ok)
-  · rw [if_pos hpv]
+  · rw [ite_eq_left hpv]
     by_cases hpb : p < bid ∨ (p = bid ∧ tie_ok)
-    · rw [if_pos hpb]
-    · rw [if_neg hpb]
+    · rw [ite_eq_left hpb]
+    · rw [ite_eq_right hpb]
       rcases hpv with hlt | ⟨heq, _⟩
       · exact sub_nonneg.mpr hlt.le
       · rw [heq, sub_self]
-  · rw [if_neg hpv]
+  · rw [ite_eq_right hpv]
     by_cases hpb : p < bid ∨ (p = bid ∧ tie_ok)
-    · rw [if_pos hpb]
+    · rw [ite_eq_left hpb]
       have hvp : v ≤ p := not_lt.mp (fun h => hpv (Or.inl h))
       exact sub_nonpos.mpr hvp
-    · rw [if_neg hpb]
+    · rw [ite_eq_right hpb]
 
 /-- **Problem 2.1 (a): the online single-item auction is DSIC.**
 
@@ -260,18 +263,18 @@ private lemma welfareAux_all_zero [Zero F] {n : ℕ}
     (hzero : ∀ j : Fin n, k ≤ j.val → (f j).2 = 0) :
     welfareAux A.threshold f h k = 0 := by
   if hk : k < n then
-    rw [welfareAux, dif_pos hk]
+    rw [welfareAux, dite_eq_left hk]
     simp only
     have hv : (f ⟨k, hk⟩).2 = 0 := hzero ⟨k, hk⟩ le_rfl
     by_cases hacc :
         (A.threshold h : WithTop (Lex (F × B))) ≤
         ↑(toLex ((f ⟨k, hk⟩).2, (f ⟨k, hk⟩).1))
-    · rw [if_pos hacc, hv]
-    · rw [if_neg hacc]
+    · rw [ite_eq_left hacc, hv]
+    · rw [ite_eq_right hacc]
       exact welfareAux_all_zero f (h ++ [f ⟨k, hk⟩]) (k + 1) fun j hj => by
         exact hzero j (by omega)
   else
-    rw [welfareAux, dif_neg hk]
+    rw [welfareAux, dite_eq_right hk]
 termination_by n - k
 
 /-- **Problem 2.1 (b).** Any auction whose opening threshold has positive
@@ -294,8 +297,8 @@ theorem welfare_can_be_zero [Inhabited B] [Field F] [IsStrictOrderedRing F]
     · unfold welfare
       rw [A.welfareAux_reject f [] 0 h0n hrej]
       exact A.welfareAux_all_zero f _ 1 fun j hj => by
-        show (if (j : Fin n).val = 0 then (1 : F) else 0) = 0
-        exact if_neg (by omega)
+        change (if (j : Fin n).val = 0 then (1 : F) else 0) = 0
+        exact ite_eq_right (by omega)
   · -- threshold = ↑t with 0 < (ofLex t).1
     have hp0 : (0 : F) < (ofLex t).1 := hpos t ht
     set p := (ofLex t).1 with hp_def
@@ -318,8 +321,8 @@ theorem welfare_can_be_zero [Inhabited B] [Field F] [IsStrictOrderedRing F]
     · unfold welfare
       rw [A.welfareAux_reject f [] 0 h0n hrej]
       exact A.welfareAux_all_zero f _ 1 fun j hj => by
-        show (if (j : Fin n).val = 0 then p / 2 else (0 : F)) = 0
-        exact if_neg (by omega)
+        change (if (j : Fin n).val = 0 then p / 2 else (0 : F)) = 0
+        exact ite_eq_right (by omega)
 
 /-- **Corollary.** No deterministic online auction with positive opening
 threshold achieves a constant competitive ratio. -/
@@ -369,24 +372,28 @@ open SingleItemAuction
 while the lex-second bidder arrives in the first half (position `< n/2`). -/
 structure Favorable {n : ℕ} (g : Fin n → B) (v : Fin n → F)
     (σ : Equiv.Perm (Fin n)) where
-  max_pos : Fin n
-  second_pos : Fin n
-  v_is_max : ∀ j, v j ≤ v (σ max_pos)
-  g_is_max_among_ties : ∀ j, v j = v (σ max_pos) → g j ≤ g (σ max_pos)
-  lex_is_second : ∀ j, j ≠ σ max_pos →
-    v j < v (σ second_pos) ∨ (v j = v (σ second_pos) ∧ g j ≤ g (σ second_pos))
+  /-- Position of the highest bid in arrival order. -/
+  maxPosition : Fin n
+  /-- Position of the runner-up in arrival order. -/
+  secondPosition : Fin n
+  v_is_max : ∀ j, v j ≤ v (σ maxPosition)
+  g_is_max_among_ties : ∀ j, v j = v (σ maxPosition) → g j ≤ g (σ maxPosition)
+  lex_is_second : ∀ j, j ≠ σ maxPosition →
+    v j < v (σ secondPosition) ∨ (v j = v (σ secondPosition) ∧ g j ≤ g (σ secondPosition))
   lex_second_lt_max :
-    v (σ second_pos) < v (σ max_pos) ∨
-    (v (σ second_pos) = v (σ max_pos) ∧ g (σ second_pos) < g (σ max_pos))
-  max_in_second_half : n / 2 ≤ max_pos.val
-  second_in_first_half : second_pos.val < n / 2
+    v (σ secondPosition) < v (σ maxPosition) ∨
+    (v (σ secondPosition) = v (σ maxPosition) ∧ g (σ secondPosition) < g (σ maxPosition))
+  max_in_second_half : n / 2 ≤ maxPosition.val
+  second_in_first_half : secondPosition.val < n / 2
 
+omit [IsStrictOrderedRing F] in
 /-- Welfare is nonneg for the secretary auction with nonneg valuations. -/
 lemma welfare_nonneg {n : ℕ} (g : Fin n → B) (v : Fin n → F)
     (hv_nn : ∀ i, 0 ≤ v i) :
     0 ≤ (auction n).welfare (fun i => (g i, v i)) :=
   (auction n).welfareAux_nonneg _ (fun i => hv_nn i) [] 0
 
+omit [IsStrictOrderedRing F] in
 lemma maxPairFold_append_singleton
     (h : List (B × F)) (entry : B × F) :
     maxPairFold (h ++ [entry]) =
@@ -400,31 +407,31 @@ private theorem welfareAux_favorable
     {n : ℕ} (hn : 2 ≤ n) (g : Fin n → B) (v : Fin n → F)
     (hg_inj : Function.Injective g) (hv_nn : ∀ i, 0 ≤ v i)
     {σ : Equiv.Perm (Fin n)} (hσ : Favorable g v σ)
-    (k : ℕ) (hk : k ≤ hσ.max_pos.val)
+    (k : ℕ) (hk : k ≤ hσ.maxPosition.val)
     (h : List (B × F)) (hlen : h.length = k)
     (hfold_ub :
-      (maxPairFold h).1 < v (σ hσ.second_pos) ∨
-      ((maxPairFold h).1 = v (σ hσ.second_pos) ∧
-       (maxPairFold h).2 ≤ g (σ hσ.second_pos)))
-    (hfold_lb : hσ.second_pos.val < k →
-      v (σ hσ.second_pos) < (maxPairFold h).1 ∨
-      (v (σ hσ.second_pos) = (maxPairFold h).1 ∧
-       g (σ hσ.second_pos) ≤ (maxPairFold h).2)) :
+      (maxPairFold h).1 < v (σ hσ.secondPosition) ∨
+      ((maxPairFold h).1 = v (σ hσ.secondPosition) ∧
+       (maxPairFold h).2 ≤ g (σ hσ.secondPosition)))
+    (hfold_lb : hσ.secondPosition.val < k →
+      v (σ hσ.secondPosition) < (maxPairFold h).1 ∨
+      (v (σ hσ.secondPosition) = (maxPairFold h).1 ∧
+       g (σ hσ.secondPosition) ≤ (maxPairFold h).2)) :
     welfareAux (auction n).threshold
       (fun i => (g (σ i), v (σ i))) h k =
-      v (σ hσ.max_pos) := by
+      v (σ hσ.maxPosition) := by
   set f : Fin n → B × F := fun i => (g (σ i), v (σ i))
-  have hk_lt_n : k < n := lt_of_le_of_lt hk hσ.max_pos.isLt
+  have hk_lt_n : k < n := lt_of_le_of_lt hk hσ.maxPosition.isLt
   have ht : (auction n).threshold h =
       if h.length < n / 2 then ⊤ else ↑(toLex (maxPairFold h)) := rfl
-  by_cases hk_eq : k = hσ.max_pos.val
-  · -- *** ACCEPTANCE at k = max_pos ***
-    have hfin_eq : (⟨k, hk_lt_n⟩ : Fin n) = hσ.max_pos := Fin.ext hk_eq
+  by_cases hk_eq : k = hσ.maxPosition.val
+  · -- *** ACCEPTANCE at k = maxPosition ***
+    have hfin_eq : (⟨k, hk_lt_n⟩ : Fin n) = hσ.maxPosition := Fin.ext hk_eq
     have h_phase2 : ¬ h.length < n / 2 := by
       rw [hlen]; exact not_lt.mpr (hk_eq ▸ hσ.max_in_second_half)
     have h_accept : ((auction n).threshold h : WithTop (Lex (F × B))) ≤
         ↑(toLex ((f ⟨k, hk_lt_n⟩).2, (f ⟨k, hk_lt_n⟩).1)) := by
-      rw [ht, if_neg h_phase2, WithTop.coe_le_coe]
+      rw [ht, ite_eq_right h_phase2, WithTop.coe_le_coe]
       rw [Prod.Lex.le_iff]
       simp only [f, hfin_eq, ofLex_toLex]
       rcases hσ.lex_second_lt_max with hvlt | ⟨hveq, hglt⟩
@@ -437,30 +444,30 @@ private theorem welfareAux_favorable
         · right; exact ⟨by rw [hfeq, hveq], le_trans hfle hglt.le⟩
     rw [(auction n).welfareAux_accept f h k hk_lt_n h_accept]
     exact congr_arg (v ∘ σ) hfin_eq
-  · -- *** REJECTION at k < max_pos ***
-    have hk_lt : k < hσ.max_pos.val := Nat.lt_of_le_of_ne hk hk_eq
-    have hfin_ne : (⟨k, hk_lt_n⟩ : Fin n) ≠ hσ.max_pos :=
+  · -- *** REJECTION at k < maxPosition ***
+    have hk_lt : k < hσ.maxPosition.val := Nat.lt_of_le_of_ne hk hk_eq
+    have hfin_ne : (⟨k, hk_lt_n⟩ : Fin n) ≠ hσ.maxPosition :=
       fun heq => hk_eq (congrArg Fin.val heq)
-    have hσk_ne : σ ⟨k, hk_lt_n⟩ ≠ σ hσ.max_pos := σ.injective.ne hfin_ne
+    have hσk_ne : σ ⟨k, hk_lt_n⟩ ≠ σ hσ.maxPosition := σ.injective.ne hfin_ne
     have hlex_k_le_sec := hσ.lex_is_second _ hσk_ne
     have h_reject : ¬ (((auction n).threshold h : WithTop (Lex (F × B))) ≤
         ↑(toLex ((f ⟨k, hk_lt_n⟩).2, (f ⟨k, hk_lt_n⟩).1))) := by
       rw [ht]
       by_cases h_obs : h.length < n / 2
-      · rw [if_pos h_obs]
+      · rw [ite_eq_left h_obs]
         exact not_le.mpr (WithTop.coe_lt_top _)
-      · rw [if_neg h_obs]
-        have h_sec_lt_k : hσ.second_pos.val < k := by
+      · rw [ite_eq_right h_obs]
+        have h_sec_lt_k : hσ.secondPosition.val < k := by
           have := hσ.second_in_first_half; omega
         have h_fold_ge_sec := hfold_lb h_sec_lt_k
-        have hk_ne_sec : k ≠ hσ.second_pos.val := by omega
-        have hfin_ne_sec : (⟨k, hk_lt_n⟩ : Fin n) ≠ hσ.second_pos :=
+        have hk_ne_sec : k ≠ hσ.secondPosition.val := by omega
+        have hfin_ne_sec : (⟨k, hk_lt_n⟩ : Fin n) ≠ hσ.secondPosition :=
           fun heq => hk_ne_sec (congrArg Fin.val heq)
-        have hσk_ne_sec : σ ⟨k, hk_lt_n⟩ ≠ σ hσ.second_pos := σ.injective.ne hfin_ne_sec
-        have hg_ne_sec : g (σ ⟨k, hk_lt_n⟩) ≠ g (σ hσ.second_pos) := hg_inj.ne hσk_ne_sec
-        have hlex_k_strict : v (σ ⟨k, hk_lt_n⟩) < v (σ hσ.second_pos) ∨
-            (v (σ ⟨k, hk_lt_n⟩) = v (σ hσ.second_pos) ∧
-             g (σ ⟨k, hk_lt_n⟩) < g (σ hσ.second_pos)) := by
+        have hσk_ne_sec : σ ⟨k, hk_lt_n⟩ ≠ σ hσ.secondPosition := σ.injective.ne hfin_ne_sec
+        have hg_ne_sec : g (σ ⟨k, hk_lt_n⟩) ≠ g (σ hσ.secondPosition) := hg_inj.ne hσk_ne_sec
+        have hlex_k_strict : v (σ ⟨k, hk_lt_n⟩) < v (σ hσ.secondPosition) ∨
+            (v (σ ⟨k, hk_lt_n⟩) = v (σ hσ.secondPosition) ∧
+             g (σ ⟨k, hk_lt_n⟩) < g (σ hσ.secondPosition)) := by
           rcases hlex_k_le_sec with hvlt | ⟨hveq, hgle⟩
           · exact Or.inl hvlt
           · exact Or.inr ⟨hveq, lt_of_le_of_ne hgle hg_ne_sec⟩
@@ -483,32 +490,32 @@ private theorem welfareAux_favorable
           by_cases hcond : (maxPairFold h).1 < (f ⟨k, hk_lt_n⟩).2 ∨
               ((maxPairFold h).1 = (f ⟨k, hk_lt_n⟩).2 ∧
                (maxPairFold h).2 ≤ (f ⟨k, hk_lt_n⟩).1)
-          · rw [hmpa, if_pos hcond]
-            show (f ⟨k, hk_lt_n⟩).2 < v (σ hσ.second_pos) ∨
-              ((f ⟨k, hk_lt_n⟩).2 = v (σ hσ.second_pos) ∧
-               (f ⟨k, hk_lt_n⟩).1 ≤ g (σ hσ.second_pos))
+          · rw [hmpa, ite_eq_left hcond]
+            change (f ⟨k, hk_lt_n⟩).2 < v (σ hσ.secondPosition) ∨
+              ((f ⟨k, hk_lt_n⟩).2 = v (σ hσ.secondPosition) ∧
+               (f ⟨k, hk_lt_n⟩).1 ≤ g (σ hσ.secondPosition))
             exact hlex_k_le_sec
-          · rw [hmpa, if_neg hcond]; exact hfold_ub)
+          · rw [hmpa, ite_eq_right hcond]; exact hfold_ub)
       (by -- Lower bound on new fold
           intro h_sec
           have hmpa := maxPairFold_append_singleton h (f ⟨k, hk_lt_n⟩)
           rcases Nat.lt_succ_iff_lt_or_eq.mp h_sec with h_lt | h_eq
           · have h_old_lb := hfold_lb h_lt
-            have hk_ne_sec : k ≠ hσ.second_pos.val := by omega
-            have hfin_ne_sec : (⟨k, hk_lt_n⟩ : Fin n) ≠ hσ.second_pos :=
+            have hk_ne_sec : k ≠ hσ.secondPosition.val := by omega
+            have hfin_ne_sec : (⟨k, hk_lt_n⟩ : Fin n) ≠ hσ.secondPosition :=
               fun heq => hk_ne_sec (congrArg Fin.val heq)
-            have hσk_ne_sec : σ ⟨k, hk_lt_n⟩ ≠ σ hσ.second_pos := σ.injective.ne hfin_ne_sec
-            have hg_ne : g (σ ⟨k, hk_lt_n⟩) ≠ g (σ hσ.second_pos) := hg_inj.ne hσk_ne_sec
-            have hentry_strict : v (σ ⟨k, hk_lt_n⟩) < v (σ hσ.second_pos) ∨
-                (v (σ ⟨k, hk_lt_n⟩) = v (σ hσ.second_pos) ∧
-                 g (σ ⟨k, hk_lt_n⟩) < g (σ hσ.second_pos)) := by
+            have hσk_ne_sec : σ ⟨k, hk_lt_n⟩ ≠ σ hσ.secondPosition := σ.injective.ne hfin_ne_sec
+            have hg_ne : g (σ ⟨k, hk_lt_n⟩) ≠ g (σ hσ.secondPosition) := hg_inj.ne hσk_ne_sec
+            have hentry_strict : v (σ ⟨k, hk_lt_n⟩) < v (σ hσ.secondPosition) ∨
+                (v (σ ⟨k, hk_lt_n⟩) = v (σ hσ.secondPosition) ∧
+                 g (σ ⟨k, hk_lt_n⟩) < g (σ hσ.secondPosition)) := by
               rcases hlex_k_le_sec with hvlt | ⟨hveq, hgle⟩
               · exact Or.inl hvlt
               · exact Or.inr ⟨hveq, lt_of_le_of_ne hgle hg_ne⟩
             have h_if_false : ¬ ((maxPairFold h).1 < (f ⟨k, hk_lt_n⟩).2 ∨
                 ((maxPairFold h).1 = (f ⟨k, hk_lt_n⟩).2 ∧
                  (maxPairFold h).2 ≤ (f ⟨k, hk_lt_n⟩).1)) := by
-              show ¬ ((maxPairFold h).1 < v (σ ⟨k, hk_lt_n⟩) ∨
+              change ¬ ((maxPairFold h).1 < v (σ ⟨k, hk_lt_n⟩) ∨
                 ((maxPairFold h).1 = v (σ ⟨k, hk_lt_n⟩) ∧
                  (maxPairFold h).2 ≤ g (σ ⟨k, hk_lt_n⟩)))
               rintro (hflt | ⟨hfeq, hfle⟩)
@@ -519,27 +526,27 @@ private theorem welfareAux_favorable
                 · rcases h_old_lb with hsvlt | ⟨hsveq, hsgle⟩
                   · linarith
                   · exact absurd (lt_of_lt_of_le hglt (le_trans hsgle hfle)) (lt_irrefl _)
-            rw [hmpa, if_neg h_if_false]
+            rw [hmpa, ite_eq_right h_if_false]
             exact h_old_lb
-          · have hfin_sec : (⟨k, hk_lt_n⟩ : Fin n) = hσ.second_pos := Fin.ext h_eq.symm
+          · have hfin_sec : (⟨k, hk_lt_n⟩ : Fin n) = hσ.secondPosition := Fin.ext h_eq.symm
             by_cases hcond : (maxPairFold h).1 < (f ⟨k, hk_lt_n⟩).2 ∨
                 ((maxPairFold h).1 = (f ⟨k, hk_lt_n⟩).2 ∧
                  (maxPairFold h).2 ≤ (f ⟨k, hk_lt_n⟩).1)
-            · rw [hmpa, if_pos hcond]
+            · rw [hmpa, ite_eq_left hcond]
               simp only [f, hfin_sec]
               exact Or.inr ⟨trivial, le_refl _⟩
-            · rw [hmpa, if_neg hcond]
+            · rw [hmpa, ite_eq_right hcond]
               simp only [f, hfin_sec] at hcond
-              have hvle : v (σ hσ.second_pos) ≤ (maxPairFold h).1 :=
+              have hvle : v (σ hσ.secondPosition) ≤ (maxPairFold h).1 :=
                 not_lt.mp (fun hlt => hcond (Or.inl hlt))
               rcases eq_or_lt_of_le hvle with heqv | hltv
               · right; constructor
                 · exact heqv
-                · have : ¬ ((maxPairFold h).2 ≤ g (σ hσ.second_pos)) :=
+                · have : ¬ ((maxPairFold h).2 ≤ g (σ hσ.secondPosition)) :=
                     fun hle => hcond (Or.inr ⟨heqv.symm, hle⟩)
                   exact (not_le.mp this).le
               · exact Or.inl hltv)
-termination_by hσ.max_pos.val - k
+termination_by hσ.maxPosition.val - k
 decreasing_by omega
 
 /-- Under the favourable event, the secretary auction allocates to
@@ -554,11 +561,11 @@ lemma welfare_eq_max_of_favorable
   unfold SingleItemAuction.welfare
   have hmpe : maxPairFold ([] : List (B × F)) = ((0 : F), (⊥ : B)) := by
     simp [maxPairFold]
-  have h_init_ub : (maxPairFold ([] : List (B × F))).1 < v (σ hσ.second_pos) ∨
-      ((maxPairFold ([] : List (B × F))).1 = v (σ hσ.second_pos) ∧
-       (maxPairFold ([] : List (B × F))).2 ≤ g (σ hσ.second_pos)) := by
+  have h_init_ub : (maxPairFold ([] : List (B × F))).1 < v (σ hσ.secondPosition) ∨
+      ((maxPairFold ([] : List (B × F))).1 = v (σ hσ.secondPosition) ∧
+       (maxPairFold ([] : List (B × F))).2 ≤ g (σ hσ.secondPosition)) := by
     rw [hmpe]; dsimp only
-    rcases lt_or_eq_of_le (hv_nn (σ hσ.second_pos)) with hlt | heq
+    rcases lt_or_eq_of_le (hv_nn (σ hσ.secondPosition)) with hlt | heq
     · exact Or.inl hlt
     · exact Or.inr ⟨heq, bot_le⟩
   rw [welfareAux_favorable hn g v hg_inj hv_nn hσ 0 (by omega) [] rfl
@@ -603,7 +610,7 @@ private lemma factorial_le_four_split (n : ℕ) (hn : 2 ≤ n) :
 
 /-- For distinct `a ≠ c` and distinct `x ≠ y` in any type with decidable
 equality, there is a permutation sending `a ↦ x` and `c ↦ y`. -/
-private lemma exists_perm_two {α : Type*} [DecidableEq α] {a c x y : α}
+private lemma exists_perm_two {α : Type*} {a c x y : α}
     (hac : a ≠ c) (hxy : x ≠ y) :
     ∃ ρ : Equiv.Perm α, ρ a = x ∧ ρ c = y := by
   classical
@@ -661,12 +668,12 @@ private lemma fiber_card {n : ℕ} {a c x y : Fin n} (hac : a ≠ c) (hxy : x �
   rw [← fix_two_card hac]
   apply Finset.card_nbij' (fun π => ρ⁻¹ * π) (fun π => ρ * π)
   · intro π hπ
-    simp only [Finset.coe_filter, Set.mem_setOf_eq, Finset.mem_univ, true_and] at hπ ⊢
+    simp only [Finset.coe_filter, Set.mem_ofPred_eq, Finset.mem_univ, true_and] at hπ ⊢
     refine ⟨?_, ?_⟩
     · rw [Equiv.Perm.mul_apply, hπ.1, ← hρa]; exact ρ.symm_apply_apply a
     · rw [Equiv.Perm.mul_apply, hπ.2, ← hρc]; exact ρ.symm_apply_apply c
   · intro π hπ
-    simp only [Finset.coe_filter, Set.mem_setOf_eq, Finset.mem_univ, true_and] at hπ ⊢
+    simp only [Finset.coe_filter, Set.mem_ofPred_eq, Finset.mem_univ, true_and] at hπ ⊢
     refine ⟨?_, ?_⟩
     · rw [Equiv.Perm.mul_apply, hπ.1, hρa]
     · rw [Equiv.Perm.mul_apply, hπ.2, hρc]
@@ -715,7 +722,7 @@ private lemma count_Q {n : ℕ} {a c : Fin n} (hac : a ≠ c) :
       n / 2 ≤ (π a).val ∧ (π c).val < n / 2)) : Set (Equiv.Perm (Fin n))).MapsTo
         (fun π => (π a, π c)) (↑(SH ×ˢ FH)) := by
     intro π hπ
-    simp only [Finset.coe_filter, Set.mem_setOf_eq, Finset.mem_univ, true_and] at hπ
+    simp only [Finset.coe_filter, Set.mem_ofPred_eq, Finset.mem_univ, true_and] at hπ
     simp only [Finset.coe_product, Set.mem_prod, Finset.mem_coe, hSH, hFH,
       Finset.mem_filter, Finset.mem_univ, true_and]
     exact ⟨hπ.1, hπ.2⟩
@@ -745,6 +752,7 @@ private lemma count_Q {n : ℕ} {a c : Fin n} (hac : a ≠ c) :
   rw [Finset.sum_congr rfl hfib, Finset.sum_const, Finset.card_product, smul_eq_mul,
     hSH, hFH, card_second_half, card_first_half]
 
+omit [Field F] [IsStrictOrderedRing F] [OrderBot B] in
 /-- The favourable set has at least `(n - n/2) · (n/2) · (n-2)!`
 permutations. -/
 private theorem favorableSet_card_lower {n : ℕ} (hn : 2 ≤ n)
@@ -808,8 +816,8 @@ private theorem favorableSet_card_lower {n : ℕ} (hn : 2 ≤ n)
     unfold favorableSet
     rw [Finset.mem_filter]
     exact ⟨Finset.mem_univ _, ⟨{
-      max_pos := σ.symm a
-      second_pos := σ.symm c
+      maxPosition := σ.symm a
+      secondPosition := σ.symm c
       v_is_max := fun j => by
         have : σ (σ.symm a) = a := σ.apply_symm_apply a
         rw [this]; exact ha_v_max j
@@ -848,6 +856,7 @@ private theorem favorableSet_card_lower {n : ℕ} (hn : 2 ≤ n)
       = S.card := hS_card.symm
     _ ≤ (favorableSet g v).card := Finset.card_le_card hS_sub
 
+omit [OrderBot B] in
 /-- The favourable set has at least `n!/4` elements. -/
 lemma favorableSet_card_ge {n : ℕ} (hn : 2 ≤ n)
     (g : Fin n → B) (v : Fin n → F) (hg_inj : Function.Injective g) :
@@ -933,6 +942,7 @@ def auction (n : ℕ) : SingleItemAuction B F where
 
 variable [Field F] [IsStrictOrderedRing F]
 
+omit [Field F] [IsStrictOrderedRing F] in
 /-- With `n = 2`, equal values `M > 0`, and identities strictly below `⊤`,
 the strict-comparison auction achieves welfare `= 0` on every arrival
 sequence. Since `max v = M > 0`, this violates the `1/4`-competitive
@@ -965,7 +975,7 @@ theorem welfare_eq_zero
     · have hmpf : (maxPairFold [f ⟨0, by omega⟩]).1 = M := by
         simp only [maxPairFold, List.foldl_cons, List.foldl_nil]
         have : (0 : F) < (f ⟨0, by omega⟩).2 := by rw [hv]; exact hM
-        rw [if_pos (Or.inl this)]
+        rw [ite_eq_left (Or.inl this)]
         exact hv _
       rw [hmpf, hv] at hlt
       exact lt_irrefl M hlt
@@ -1009,13 +1019,14 @@ lemma maxPairFold_fst_zero (h : List (B × F))
     have ha : a.2 = (0 : F) := hzero a (by simp)
     have ht : ∀ p ∈ t, p.2 = (0 : F) := fun p hp => hzero p (by simp [hp])
     by_cases hcond : (0 : F) < a.2 ∨ ((0 : F) = a.2 ∧ b ≤ a.1)
-    · rw [if_pos hcond, ha]
+    · rw [ite_eq_left hcond, ha]
       exact ih ht a.1
-    · rw [if_neg hcond]
+    · rw [ite_eq_right hcond]
       exact ih ht b
 
 variable [Field F] [IsStrictOrderedRing F]
 
+omit [Field F] [IsStrictOrderedRing F] in
 /-- With `n = 3` and the needle profile (one bidder has value `M`, the
 others value `0`), if the needle arrives last, the weak auction accepts a
 haystack bidder (value `0`) and welfare `= 0`, while `max v = M > 0`. -/

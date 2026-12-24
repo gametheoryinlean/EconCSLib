@@ -1,9 +1,11 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.GameTheory.ExtensiveGame.ImperfectInformation
+public import EconCSLib.GameTheory.ExtensiveGame.ImperfectInformation
 
 /-!
 # A hidden root choice
@@ -16,6 +18,8 @@ well-formedness package. The root is deliberately unlabeled, so the raw
 strategy records only player 1’s response. A full profile also needs a
 choice for the root.
 -/
+
+@[expose] public section
 
 namespace Examples.HiddenChoice
 

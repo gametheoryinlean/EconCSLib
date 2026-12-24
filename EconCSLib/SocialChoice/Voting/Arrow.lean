@@ -1,10 +1,12 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.SocialChoice.Voting.Decisive
-import Mathlib.Data.Fintype.EquivFin
+public import EconCSLib.SocialChoice.Voting.Decisive
+public import Mathlib.Data.Fintype.EquivFin
 
 /-!
 # EconCSLib.SocialChoice.Voting.Arrow
@@ -30,6 +32,8 @@ over the shared social-choice API.
 * [MSZ] Chapter 21, Theorem 21.10
 * Arrow, K.J. (1951). *Social Choice and Individual Values*.
 -/
+
+@[expose] public section
 
 namespace SocialChoice
 namespace Voting
@@ -69,7 +73,8 @@ theorem arrow_impossibility [Fintype A] [Fintype N] [Nonempty N]
     (F : SWF N A) (hU : F.Unanimity) (hIIA : F.IIA) :
     F.Dictatorial := by
   classical
-  exact arrow_of_unanimity_iia (N := N) (A := A) (h0 := exists_three_distinct_of_card_ge_three hA) hU hIIA
+  exact arrow_of_unanimity_iia (N := N) (A := A) (h0 := exists_three_distinct_of_card_ge_three hA)
+    hU hIIA
 
 end Voting
 end SocialChoice

@@ -1,15 +1,19 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.OpenProblem.New.PCPForPPAD.Problem
+public import EconCSLib.OpenProblem.New.PCPForPPAD.Problem
 
 /-!
 # PCPForPPAD: supporting material
 
 Auxiliary definitions and lemmas for the problem statement.
 -/
+
+@[expose] public section
 
 section
 
@@ -52,11 +56,13 @@ open WordRAM.FiniteData
 def blocksCode (blocks : List Code) : Code :=
   natCode blocks.length ++ blocks.flatMap (fun block => natCode block.length ++ block)
 
+/-- Serialize a wire of a Boolean circuit. -/
 def booleanWireCode {inputs previous : ℕ} :
     BooleanGateInput inputs previous → Code
   | .input i => [false] ++ natCode i.val
   | .previous i => [true] ++ natCode i.val
 
+/-- Encode the operation and inputs of a Boolean gate. -/
 def booleanGateCode {inputs previous : ℕ} : BooleanGate inputs previous → Code
   | .constant b => natCode 0 ++ [b]
   | .not a => natCode 1 ++ booleanWireCode a
@@ -71,6 +77,7 @@ def booleanCircuitCode {inputs outputs : ℕ}
     blocksCode (List.ofFn fun i => booleanGateCode (circuit.gate i)) ++
     blocksCode (List.ofFn fun i => booleanWireCode (circuit.output i))
 
+/-- Encode the two circuits defining an End-of-Line instance. -/
 def endOfLineInputCode (input : EndOfLineInput) : Code :=
   natCode input.bits ++
     pairCode (booleanCircuitCode input.successor) (booleanCircuitCode input.predecessor)
@@ -118,6 +125,7 @@ target assignment; it certifies neither polynomial runtime nor PPAD-hardness.
 -/
 namespace EconCSLib.OpenProblem.New.EconCSBench.PCPForPPAD
 
+/-- Generalized circuit gate with real-valued parameters. -/
 inductive RealGeneralizedGate (Node : Type*)
   | constant (value : ℝ)
   | scale (factor : ℝ) (input : Node)
@@ -129,10 +137,12 @@ inductive RealGeneralizedGate (Node : Type*)
   | conj (left right : Node)
   | neg (input : Node)
 
+/-- The gate parameters lie in their prescribed domains. -/
 def RealGeneralizedGate.ParametersValid {Node : Type*} : RealGeneralizedGate Node → Prop
   | .constant q | .scale q _ => 0 ≤ q ∧ q ≤ 1
   | _ => True
 
+/-- The wire assignment satisfies the gate to the given tolerance. -/
 def RealGeneralizedGate.IsSatisfied {Node : Type*}
     (ε : ℝ) (x : Node → ℝ) (output : Node) : RealGeneralizedGate Node → Prop
   | .constant q => Within ε (x output) q
@@ -154,7 +164,8 @@ def RealGeneralizedGate.IsSatisfied {Node : Type*}
       (1 - ε ≤ x input → Within ε (x output) 0)
 
 /-- Cast coefficients exactly without rounding or changing gate constraints. -/
-noncomputable def GeneralizedGate.realView {Node : Type*} : GeneralizedGate Node → RealGeneralizedGate Node
+noncomputable def GeneralizedGate.realView {Node : Type*} : GeneralizedGate Node
+    → RealGeneralizedGate Node
   | .constant q => .constant (q : ℝ)
   | .scale q input => .scale (q : ℝ) input
   | .copy input => .copy input
@@ -165,20 +176,25 @@ noncomputable def GeneralizedGate.realView {Node : Type*} : GeneralizedGate Node
   | .conj left right => .conj left right
   | .neg input => .neg input
 
+/-- Generalized circuit over real-valued wires. -/
 structure RealGeneralizedCircuit (nodes : ℕ) where
+  /-- Gate assigned to each real circuit node. -/
   gate : Fin nodes → RealGeneralizedGate (Fin nodes)
   parameters_valid : ∀ i, (gate i).ParametersValid
 
+/-- Nodes at which the proposed assignment violates a gate constraint. -/
 noncomputable def realViolatedGates {nodes : ℕ} (ε : ℝ)
     (circuit : RealGeneralizedCircuit nodes) (x : Fin nodes → ℝ) : Finset (Fin nodes) := by
   classical
   exact Finset.univ.filter fun i => ¬ (circuit.gate i).IsSatisfied ε x i
 
+/-- The proposed real assignment satisfies the required approximation criterion. -/
 noncomputable def IsRealApproximateSolution {nodes : ℕ} (ε δ : ℝ)
     (circuit : RealGeneralizedCircuit nodes) (x : Fin nodes → ℝ) : Prop :=
   (∀ i, 0 ≤ x i ∧ x i ≤ 1) ∧
     ((realViolatedGates ε circuit x).card : ℝ) ≤ δ * (nodes : ℝ)
 
+/-- Real generalized circuit packaged with its size. -/
 abbrev RealGeneralizedCircuitInput := Σ nodes : ℕ, RealGeneralizedCircuit nodes
 
 /-- Every real target solution must map to a source solution. This condition alone makes

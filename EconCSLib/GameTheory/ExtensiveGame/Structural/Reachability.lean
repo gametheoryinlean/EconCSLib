@@ -1,9 +1,11 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.GameTheory.ExtensiveGame.Structural.Basic
+public import EconCSLib.GameTheory.ExtensiveGame.Structural.Basic
 
 /-!
 # Payoff-free reachability
@@ -17,6 +19,8 @@ finiteness, acyclicity, or decidability assumption.
 * `Arena.Reachable` — finite transition reachability between Arena states.
 * `ControlledGame.IsReachable` — reachability from a controlled game's root.
 -/
+
+@[expose] public section
 
 namespace Arena
 

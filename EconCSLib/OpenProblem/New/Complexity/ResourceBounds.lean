@@ -1,14 +1,12 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import Mathlib.Data.List.Basic
-import Mathlib.Algebra.BigOperators.Group.List.Basic
-
-
-
-section
+public import Mathlib.Data.List.Basic
+public import Mathlib.Algebra.BigOperators.Group.List.Basic
 
 /-!
 # Resource bounds
@@ -16,6 +14,10 @@ section
 Polynomial bounds for resource counters, including query and communication costs.
 Uniform variants quantify over all admissible execution choices.
 -/
+
+@[expose] public section
+section
+
 namespace EconCSLib.OpenProblem.New.EconCSBench
 universe u v w
 

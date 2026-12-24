@@ -10,8 +10,8 @@ the zero-sum / evolutionary tracks see
 
 ## 3. Decidable checkers
 
-Files: [`Checker.lean`](../../../EconCSLib/GameTheory/StrategicGame/Checker.lean),
-[`ZeroSum/Basic.lean`](../../../EconCSLib/GameTheory/StrategicGame/ZeroSum/Basic.lean)
+Files: [`Checker.lean`](../../EconCSLib/GameTheory/StrategicGame/Checker.lean),
+[`ZeroSum/Basic.lean`](../../EconCSLib/GameTheory/StrategicGame/ZeroSum/Basic.lean)
 
 §2 defined every solution concept as a `Prop`, with no finiteness and no
 computation. This section is the *second layer*: turning those propositions into
@@ -72,12 +72,12 @@ instance IsZeroSum.decidable [Add U] [Zero U] [DecidableEq U]
 
 | name | Minimal assumptions | Meaning |
 |------|--------------------|---------|
-| `IsZeroSum.decidable` | `[Add U] [Zero U] [DecidableEq U] [∀ i, Fintype (G.strategy i)]` | `IsZeroSum G` is `decide`/`native_decide`-checkable (§6). |
+| `IsZeroSum.decidable` | `[Add U] [Zero U] [DecidableEq U] [∀ i, Fintype (G.strategy i)]` | `IsZeroSum G` is `decide +kernel`-checkable (§6). |
 
 Here the pattern is even lighter: instead of a hand-written `isZeroSum : Bool`,
 the predicate `IsZeroSum G = ∀ σ, payoff σ 0 + payoff σ 1 = 0` is exposed as a
 `Decidable` *instance* via `Fintype.decidableForallFintype`. Once Lean has the
-instance, `decide` and `native_decide` work directly on `IsZeroSum G` with no
+instance, `decide` and `decide +kernel` work directly on `IsZeroSum G` with no
 extra bridge lemma — the `Decidable` instance *is* the bridge. Note the
 assumptions: only `[Add U] [Zero U] [DecidableEq U]`, far weaker than the
 ordered-field assumptions the zero-sum *theorems* (§6) require.
@@ -93,20 +93,18 @@ need, and you could not state Nash for an infinite game at all. The `Bool` layer
 is purely additive: execution on the finite fragment without contaminating the
 general theory.
 
-### Where this gets used: `native_decide` examples
+### Executable examples
 
-The executable layer is what makes the `Examples/` developments self-checking.
-`PrisonersDilemma.lean`, `RockPaperScissors.lean`, `TicTacToe.lean`, and
-`SimpleAuction.lean` all use `native_decide` to verify concrete equilibrium /
-zero-sum claims by compilation. This is also why the mixed layer (§4) is built on
-`stdSimplex ℚ` rather than `ℝ`: `ℚ` has decidable equality and arithmetic, so
-`native_decide` can evaluate a mixed-strategy example, while `ℝ` cannot be run.
+`PrisonersDilemma.lean`, `RockPaperScissors.lean`, and `SimpleAuction.lean`
+use `decide +kernel` to check concrete claims. `TicTacToe.lean` uses
+`decide +kernel` for the final board. Rational coordinates in
+`simplexWeights ℚ` support exact computation and decidable equality.
 
 ---
 
 ## 4. Mixed strategies
 
-File: [`MixedStrategy.lean`](../../../EconCSLib/GameTheory/StrategicGame/MixedStrategy.lean)
+File: [`MixedStrategy.lean`](../../EconCSLib/GameTheory/StrategicGame/MixedStrategy.lean)
 
 The pure layer (§1–§2) only ever compared payoffs with `≤`. The mixed layer is
 the first place arithmetic enters in earnest: a mixed strategy is a *probability
@@ -127,7 +125,7 @@ recurring "ordered field" hypothesis across the whole mixed/zero-sum stack. It i
 the Mathlib-current replacement for the deprecated `[LinearOrderedField U]`. One
 body of definitions then instantiates at:
 
-- `U = ℚ` — decidable arithmetic, so `native_decide` can evaluate a concrete
+- `U = ℚ` — decidable arithmetic, so `decide +kernel` can evaluate a concrete
   mixed equilibrium (the `Examples/` story, §3);
 - `U = ℝ` — order completeness, needed for the Brouwer existence theorem (§5) and
   the Loomis minimax theorem (§6).
@@ -139,8 +137,8 @@ over players (expected payoff, mixed Nash) — never to the carrier types.
 ### Mixed strategies and profiles
 
 ```lean
-abbrev MixedStrategy (G) (i) [Fintype (G.strategy i)] := stdSimplex U (G.strategy i)
-def MixedProfile (G) [∀ i, Fintype (G.strategy i)] := ∀ i, MixedStrategy G i
+abbrev MixedStrategy (G) (i) [Fintype (G.strategy i)] := simplexWeights U (G.strategy i)
+abbrev MixedProfile (G) [∀ i, Fintype (G.strategy i)] := ∀ i, MixedStrategy G i
 ```
 
 | name | Minimal assumptions | Meaning |
@@ -148,14 +146,12 @@ def MixedProfile (G) [∀ i, Fintype (G.strategy i)] := ∀ i, MixedStrategy G i
 | `MixedStrategy G i` | `[Field U] [LinearOrder U] [IsStrictOrderedRing U] [Fintype (G.strategy i)]` | A distribution over player `i`'s pure strategies. |
 | `MixedProfile G` | `+ [∀ i, Fintype (G.strategy i)]` | One mixed strategy per player. |
 
-A mixed strategy *is* a point of Mathlib's `stdSimplex U (G.strategy i)` — the
-set of nonneg weight vectors summing to 1. We reuse `stdSimplex` rather than
-rolling a bespoke distribution type so that all the convexity/topology lemmas
-Mathlib already proves about the simplex are available for free (this is what
-§5's continuity argument leans on). Note the asymmetry: `MixedStrategy` needs
-`[Fintype (G.strategy i)]` (a single player's strategy set must be finite to be a
-simplex), but `MixedProfile` still does **not** need `[Fintype N]` — the player
-set may be arbitrary.
+A mixed strategy assigns a nonnegative weight to each pure strategy.
+The weights sum to one. For `p : MixedStrategy G i`, the Mathlib point
+`simplexWeights.equiv p` has the same weights by
+`simplexWeights.equiv_weights`. The finite-coordinate subtype keeps the
+product topology used in §5. It requires `[Fintype (G.strategy i)]` for each
+player, while the player type itself can be infinite.
 
 ### Complete mixing
 
@@ -238,8 +234,8 @@ the mixed-deviation form.
 
 - The two-layer pattern: `Prop` at minimal assumptions (§2) + `Bool`/`Decidable`
   once finiteness is available + a one-line bridge that is trivial by
-  construction. Decidability is the gateway to `native_decide`.
+  construction. Decidability is the gateway to `decide +kernel`.
 - One ordered-field hypothesis serves both the executable `ℚ` track and the
-  existence `ℝ` track; `stdSimplex` is reused to inherit Mathlib's lemmas.
+  existence `ℝ` track. Both use `simplexWeights`.
 - `[Fintype N]` enters exactly at `expectedPayoff`. Pure-deviation Nash equals
   full mixed-deviation Nash by linearity; the cheaper pure form is the default.

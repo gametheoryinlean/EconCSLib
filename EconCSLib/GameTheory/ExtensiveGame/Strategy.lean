@@ -1,9 +1,11 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.GameTheory.ExtensiveGame.Basic
+public import EconCSLib.GameTheory.ExtensiveGame.Basic
 
 /-!
 # EconCSLib.GameTheory.ExtensiveGame.Strategy
@@ -17,6 +19,8 @@ Strategies for extensive-form games built on the Arena framework.
 * `StrategyProfile G` — strategies for all players
 * `completeProfile` — fill in a strategy profile with an action-selection function
 -/
+
+@[expose] public section
 
 namespace ExtensiveGame
 

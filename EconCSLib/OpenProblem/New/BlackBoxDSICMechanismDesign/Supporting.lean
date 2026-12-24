@@ -1,15 +1,19 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.OpenProblem.New.BlackBoxDSICMechanismDesign.Problem
+public import EconCSLib.OpenProblem.New.BlackBoxDSICMechanismDesign.Problem
 
 /-!
 # BlackBoxDSICMechanismDesign: supporting material
 
 Auxiliary definitions and lemmas for the problem statement.
 -/
+
+@[expose] public section
 
 section
 
@@ -76,15 +80,19 @@ namespace EconCSLib.OpenProblem.New.EconCSBench.BlackBoxDSICMechanismDesign
 open WordRAM.FiniteData
 open MeasureTheory ProbabilityTheory
 
+/-- Nonnegative rational reports from the bidders. -/
 abbrev RationalProfile (n : ℕ) := {v : Fin n → ℚ // ∀ i, 0 ≤ v i}
+/-- Allocation quantities represented with rational numbers. -/
 abbrev RationalAllocation (n : ℕ) :=
   {x : Fin n → ℚ // ∀ i, 0 ≤ x i ∧ x i ≤ 1}
+/-- Rational allocation and payment vector. -/
 abbrev RationalOutcome (n : ℕ) := RationalAllocation n × (Fin n → ℚ)
 
 /-- Exactly n nonnegative values, without a prior table, algorithm or feasible set. -/
 def reportCode {n : ℕ} (r : RationalProfile n) : Code :=
   tableCode (List.ofFn fun i => Atom.rational (r.1 i))
 
+/-- Encode the rational allocation for the machine. -/
 def allocationCode {n : ℕ} (x : RationalAllocation n) : Code :=
   tableCode (List.ofFn fun i => Atom.rational (x.1 i))
 
@@ -99,12 +107,15 @@ def requestCode {n : ℕ} (answerBound : ℕ) (r : RationalProfile n) : Code :=
     (List.ofFn fun i => Atom.rational (r.1 i)) ++
     List.replicate answerBound (Atom.bit false))
 
+/-- Interpret the reported rational values as real numbers. -/
 noncomputable def rationalValues {n : ℕ} (r : RationalProfile n) : Fin n → ℝ :=
   fun i => (r.1 i : ℝ)
 
+/-- Interpret a rational allocation in the real outcome space. -/
 noncomputable def rationalAllocationValues {n : ℕ}
     (x : RationalAllocation n) : Allocation n := fun i => (x.1 i : ℝ)
 
+/-- Interpret a rational outcome including its payments. -/
 noncomputable def outcomeDenote {n : ℕ} (o : RationalOutcome n) : Outcome n :=
   (rationalAllocationValues o.1, fun i => (o.2 i : ℝ))
 
@@ -117,7 +128,9 @@ noncomputable def decodeReportSpec (n : ℕ) (code : Code) : Option (RationalPro
 /-- The rational oracle with its real semantic law. The machine cannot read this semantic
 object as input. -/
 structure RationalOracle (n : ℕ) where
+  /-- The allocation oracle represented by this encoded interface. -/
   semantic : AllocationOracle (RationalProfile n) (@rationalValues n)
+  /-- Distribution of replies to an oracle call. -/
   answerLaw : RationalProfile n → Measure (RationalAllocation n)
   answer_probability : ∀ r, IsProbabilityMeasure (answerLaw r)
   answer_measurable : ∀ s : Set (RationalAllocation n), MeasurableSet s →
@@ -151,27 +164,35 @@ namespace EconCSLib.OpenProblem.New.EconCSBench.BlackBoxDSICMechanismDesign
 open WordRAM.FiniteData
 open MeasureTheory ProbabilityTheory
 
-set_option backward.isDefEq.respectTransparency false in
+/-- External calls available to the rational simulator. -/
 inductive ExternalOperation
   | algorithmSample
   | priorSample
-  deriving DecidableEq, Fintype
+  deriving DecidableEq
+
+/-- Explicit enumeration of the available choices. -/
+instance : Fintype ExternalOperation where
+  elems := {.algorithmSample, .priorSample}
+  complete x := by cases x <;> simp
 
 /-- Finite operation names; no embedded real seed or solution callback. -/
 abbrev Transcript (n : ℕ) :=
   (ℕ → RationalProfile n → RationalAllocation n) ×
   (ℕ → RationalProfile n) × (ℕ → Bool)
 
+/-- Sources of randomness available to the machine. -/
 inductive RandomSource (n : ℕ)
   | algorithm (serial : ℕ) (report : RationalProfile n)
   | prior (serial : ℕ)
   | bit (serial : ℕ)
 
+/-- Type of reply supplied by a random source. -/
 def RandomSource.Value {n : ℕ} : RandomSource n → Type
   | .algorithm _ _ => RationalAllocation n
   | .prior _ => RationalProfile n
   | .bit _ => Bool
 
+/-- Measurable structure on replies from each source. -/
 @[reducible] def RandomSource.valueMeasurableSpace {n : ℕ}
     (source : RandomSource n) : MeasurableSpace source.Value :=
   match source with
@@ -179,6 +200,7 @@ def RandomSource.Value {n : ℕ} : RandomSource n → Type
   | .prior _ => (inferInstance : MeasurableSpace (RationalProfile n))
   | .bit _ => (inferInstance : MeasurableSpace Bool)
 
+/-- Read the specified source from a sample tape. -/
 def RandomSource.observe {n : ℕ} (source : RandomSource n)
     (t : Transcript n) : source.Value :=
   match source with
@@ -189,6 +211,7 @@ def RandomSource.observe {n : ℕ} (source : RandomSource n)
 /-- A semantic law of replies, samples and bits, not machine-readable data. The final
 statement requires existence, avoiding quantification over no laws. -/
 structure LegalLaw {n : ℕ} (O : RationalOracle n) where
+  /-- Distribution of the random source. -/
   law : Measure (Transcript n)
   probability : IsProbabilityMeasure law
   sources_independent :
@@ -244,8 +267,11 @@ namespace EconCSLib.OpenProblem.New.EconCSBench.BlackBoxDSICMechanismDesign
 open WordRAM.FiniteData
 open MeasureTheory ProbabilityTheory
 
+/-- Word RAM implementation of the rational simulation. -/
 structure Simulator where
+  /-- Machine model for the implementation. -/
   model : WordRAM.Model
+  /-- Program implementing the simulation. -/
   program : WordRAM.Interaction.Program ExternalOperation
 
 /-- A witness chooses when to observe a halt and decodes its realized output. The program
@@ -253,13 +279,16 @@ cannot read the witness, fuel or semantic oracle law. Nontermination is allowed 
 on a null event. -/
 structure ExecutionWitness (S : Simulator) {n : ℕ} {O : RationalOracle n}
     (B : ℕ) (r : RationalProfile n) (L : LegalLaw O) where
+  /-- Maximum number of machine steps supplied to the run. -/
   fuel : Transcript n → ℕ
+  /-- Decode the outcome returned by the machine. -/
   output : Transcript n → RationalOutcome n
   realized_measurable : Measurable (fun t => outcomeDenote (output t))
   halts : ∀ᵐ t ∂L.law,
     (WordRAM.Interaction.run S.model (environment t) S.program (fuel t)
       (requestCode B r)).termination = .halted (words (outcomeCode (output t)))
 
+/-- Execution record connecting the program to the specified output. -/
 noncomputable def ExecutionWitness.execution {S : Simulator} {n B : ℕ}
     {O : RationalOracle n} {r : RationalProfile n} {L : LegalLaw O}
     (W : ExecutionWitness S B r L) (t : Transcript n) : WordRAM.Interaction.Result :=
@@ -411,10 +440,10 @@ theorem runFrom_add_fuel_of_halts (width : ℕ) (program : Program)
               simp only [Nat.succ_add, runFrom, status] at halts ⊢
               split at halts
               next fits =>
-                simp only [if_pos fits]
+                simp only [ite_eq_left fits]
                 split at halts
                 next nonnegative =>
-                  simp only [dif_pos nonnegative]
+                  simp only [dite_eq_left nonnegative]
                   rw [ih _ _ _ halts]
                 next invalid => simp at halts
               next invalid => simp at halts
@@ -422,7 +451,7 @@ theorem runFrom_add_fuel_of_halts (width : ℕ) (program : Program)
               simp only [Nat.succ_add, runFrom, status] at halts ⊢
               split at halts
               next fits =>
-                simp only [if_pos fits]
+                simp only [ite_eq_left fits]
                 rw [ih _ _ _ halts]
               next invalid => simp at halts
           | randomBit =>
@@ -439,7 +468,7 @@ theorem run_add_fuel_of_halts (model : WordRAM.Model) (program : Program)
   simp only [run] at halts ⊢
   split at halts
   next fits =>
-    simp only [if_pos fits]
+    simp only [ite_eq_left fits]
     rw [runFrom_add_fuel_of_halts _ _ _ _ _ _ _ _ _ _ halts]
   next invalid => simp at halts
 
@@ -565,14 +594,14 @@ without finite-support or additional regularity assumptions. -/
 theorem FixedRealSampleLaw.nonempty {n : ℕ} (O : RealOracle n) :
     Nonempty (FixedRealSampleLaw O) := by
   classical
-  letI : IsProbabilityMeasure O.prior := O.probability
+  let : IsProbabilityMeasure O.prior := O.probability
   have bitProbability : IsProbabilityMeasure fairBitMeasure := by
     constructor
-    norm_num [fairBitMeasure, Measure.add_apply, Measure.smul_apply]
+    norm_num [fairBitMeasure, _root_.add_apply, _root_.smul_apply]
     rw [← two_mul]
     exact ENNReal.mul_inv_cancel (by norm_num) (by norm_num)
-  letI : IsProbabilityMeasure fairBitMeasure := bitProbability
-  letI sourceSpace : (source : RealRandomSource) → MeasurableSpace (source.Value n) :=
+  let : IsProbabilityMeasure fairBitMeasure := bitProbability
+  let sourceSpace : (source : RealRandomSource) → MeasurableSpace (source.Value n) :=
     fun source => RealRandomSource.valueMeasurableSpace n source
   let marginal : (source : RealRandomSource) → Measure (source.Value n) :=
     fun source => match source with
@@ -583,7 +612,7 @@ theorem FixedRealSampleLaw.nonempty {n : ℕ} (O : RealOracle n) :
     cases source with
     | prior serial => exact O.probability
     | bit serial => exact bitProbability
-  letI : ∀ source, IsProbabilityMeasure (marginal source) := marginalProbability
+  let : ∀ source, IsProbabilityMeasure (marginal source) := marginalProbability
   let pack : ((source : RealRandomSource) → source.Value n) → RealSampleTape n :=
     fun sample => (fun serial => sample (.prior serial), fun serial => sample (.bit serial))
   have packMeasurable : Measurable pack := by
@@ -599,7 +628,7 @@ theorem FixedRealSampleLaw.nonempty {n : ℕ} (O : RealOracle n) :
   let law := (Measure.infinitePi marginal).map pack
   have lawProbability : IsProbabilityMeasure law :=
     (Measure.isProbabilityMeasure_map_iff packMeasurable.aemeasurable).2 inferInstance
-  letI : IsProbabilityMeasure law := lawProbability
+  let : IsProbabilityMeasure law := lawProbability
   have lawMarginal : ∀ source,
       law.map (fun tape => RealRandomSource.observe source tape) = marginal source := by
     intro source
@@ -665,9 +694,9 @@ theorem measurable_observe {n : ℕ} (source : RealRandomSource) :
 theorem FixedRealSampleLaw.measure_eq {n : ℕ} {O : RealOracle n}
     (L R : FixedRealSampleLaw O) : L.measure = R.measure := by
   classical
-  letI : IsProbabilityMeasure L.measure := L.probability
-  letI : IsProbabilityMeasure R.measure := R.probability
-  letI sourceSpace : (source : RealRandomSource) → MeasurableSpace (source.Value n) :=
+  let : IsProbabilityMeasure L.measure := L.probability
+  let : IsProbabilityMeasure R.measure := R.probability
+  let sourceSpace : (source : RealRandomSource) → MeasurableSpace (source.Value n) :=
     fun source => RealRandomSource.valueMeasurableSpace n source
   let observe : RealSampleTape n → (source : RealRandomSource) → source.Value n :=
     fun tape source => RealRandomSource.observe source tape

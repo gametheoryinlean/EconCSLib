@@ -1,15 +1,19 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.OpenProblem.New.RevenueOptimalDSICAuction.Problem
+public import EconCSLib.OpenProblem.New.RevenueOptimalDSICAuction.Problem
 
 /-!
 # RevenueOptimalDSICAuction: supporting material
 
 Auxiliary definitions and lemmas for the problem statement.
 -/
+
+@[expose] public section
 
 section
 
@@ -89,7 +93,7 @@ theorem RandomizedAuction.payment_integrable_of_isIR {bidders items : ℕ}
     (E : AuctionEnvironment bidders items) (A : RandomizedAuction bidders items)
     (hIR : A.IsIR E) (i : Fin bidders) :
     Integrable (fun v => A.payment v i) E.prior := by
-  letI : IsProbabilityMeasure E.prior := E.probability
+  let : IsProbabilityMeasure E.prior := E.probability
   refine (integrable_const ((items + 1 : ℕ) * E.valueMax)).mono'
     (A.payment_measurable i).aestronglyMeasurable ?_
   filter_upwards [E.supported] with v hv

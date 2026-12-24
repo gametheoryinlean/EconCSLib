@@ -1,9 +1,11 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.GameTheory.ExtensiveGame.Basic
+public import EconCSLib.GameTheory.ExtensiveGame.Basic
 
 /-!
 # EconCSLib.Examples.TicTacToe
@@ -19,18 +21,24 @@ Adapted from `GameTheory/Examples/Board games (m-n-k model).lean` in
 [math-xmum/gametheory](https://github.com/math-xmum/gametheory).
 -/
 
+@[expose] public section
+
 /-! ### Board types -/
 
+/-- A square indexed by row and column. -/
 abbrev Pos := Fin 3 × Fin 3
 
+/-- The two marks used on the board. -/
 inductive Mark | X | O
   deriving DecidableEq, Repr
 
+/-- Switch to the opposing mark. -/
 def Mark.other : Mark → Mark | .X => .O | .O => .X
 
 /-- Board = assignment of marks to positions. -/
 abbrev Board := Pos → Option Mark
 
+/-- Board with all nine squares unoccupied. -/
 def emptyBoard : Board := fun _ => none
 
 /-- Place a mark at position `p` if empty. -/
@@ -67,11 +75,15 @@ def isWinner (b : Board) (m : Mark) : Bool :=
 
 /-- State of the tic-tac-toe game. -/
 structure TTTState where
+  /-- Marks currently occupying the squares. -/
   board : Board
+  /-- Mark to be played next. -/
   turn : Mark       -- whose turn it is
 
+/-- Start with an empty board and X to move. -/
 def TTTState.initial : TTTState := { board := emptyBoard, turn := .X }
 
+/-- Test whether play has ended. -/
 def TTTState.isOver (s : TTTState) : Bool :=
   isWinner s.board .X || isWinner s.board .O || (emptyPositions s.board).isEmpty
 
@@ -98,6 +110,7 @@ def tttGame : ExtensiveGame (Fin 2) ℤ where
 /-! ### A sample game: X wins on diagonal -/
 
 open Mark in
+/-- Move sequence used to exercise the rules. -/
 def sampleGame : List Pos := [
   (⟨1,by omega⟩, ⟨1,by omega⟩),  -- X center
   (⟨1,by omega⟩, ⟨0,by omega⟩),  -- O
@@ -112,13 +125,14 @@ def sampleGame : List Pos := [
 def playMoves (moves : List Pos) : TTTState :=
   moves.foldl (fun s p => s.move p) TTTState.initial
 
+/-- Board state after replaying the sample moves. -/
 def finalState := playMoves sampleGame
 
 -- X wins on the diagonal
-example : isWinner finalState.board .X = true := by native_decide
-example : isWinner finalState.board .O = false := by native_decide
-example : finalState.isOver = true := by native_decide
+example : isWinner finalState.board .X = true := by decide +kernel
+example : isWinner finalState.board .O = false := by decide +kernel
+example : finalState.isOver = true := by decide +kernel
 
 -- Payoffs: X wins → (1, -1)
-example : tttGame.payoff finalState 0 = 1 := by native_decide
-example : tttGame.payoff finalState 1 = -1 := by native_decide
+example : tttGame.payoff finalState 0 = 1 := by decide +kernel
+example : tttGame.payoff finalState 1 = -1 := by decide +kernel

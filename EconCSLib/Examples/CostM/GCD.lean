@@ -1,11 +1,13 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.Foundation.CostM
-import Mathlib.Data.Nat.Init
-import Mathlib.Data.Nat.Log
+public import EconCSLib.Foundation.CostM
+public import Mathlib.Data.Nat.Init
+public import Mathlib.Data.Nat.Log
 
 /-!
 # EconCSLib.Examples.CostM.GCD
@@ -32,6 +34,8 @@ the usual additive monoid. Sequential composition `>>=` adds counts via `+`,
 and the proof is structural induction on the second argument with `omega`
 closing the arithmetic step.
 -/
+
+@[expose] public section
 
 namespace GCD
 
@@ -69,7 +73,7 @@ private lemma mod_halves {b r : ℕ} (hr : 0 < r) (hrb : r < b) :
   by_cases h : 2 * r ≤ b
   · have hmod_lt : b % r < r := Nat.mod_lt b hr
     omega
-  · push_neg at h
+  · push Not at h
     have hge1 : 1 ≤ b / r := (Nat.one_le_div_iff hr).mpr hrb.le
     have hlt2 : b / r < 2 := by
       rw [Nat.div_lt_iff_lt_mul hr]; omega

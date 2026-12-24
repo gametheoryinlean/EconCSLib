@@ -1,16 +1,20 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.OpenProblem.New.Complexity.All
-import EconCSLib.OpenProblem.New.SharedConcepts.All
-import EconCSLib.OpenProblem.Util.Answer
-import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import EconCSLib.OpenProblem.New.Complexity.All
+public import EconCSLib.OpenProblem.New.SharedConcepts.All
+public import EconCSLib.OpenProblem.Util.Answer
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 
 /-!
 # 24. Truthful submodular combinatorial auctions
 -/
+
+@[expose] public section
 
 
 
@@ -51,6 +55,7 @@ def bundleValue {m : ℕ} (v : Valuation m) (S : Bundle m) : ℝ :=
 
 /-- Finite nonnegative real item prices. -/
 structure Prices (m : ℕ) where
+  /-- Posted price of each item. -/
   item : Fin m → ℝ
   nonnegative : ∀ g, 0 ≤ item g
 
@@ -67,6 +72,7 @@ def IsDemandAnswer {m : ℕ} (v : Valuation m) (p : Prices m)
 /-- Tie-breaking is fixed for each bidder and report, independent of opponents, seed, and
 transcript; repeated queries are consistent. -/
 structure DemandOracleFamily (n m : ℕ) where
+  /-- Demand answer given the bidder, valuation and prices. -/
   answer : Fin n → Valuation m → Prices m → Bundle m
   valid : ∀ i v p, IsDemandAnswer v p (answer i v p)
 
@@ -89,7 +95,9 @@ def welfare {n m : ℕ} (v : Profile n m) (A : Assignment n m) : ℝ :=
 
 /-- Actual demand and value query counts from one execution. -/
 structure QueryCount where
+  /-- Number of demand queries. -/
   demand : ℕ := 0
+  /-- Number of value queries. -/
   value : ℕ := 0
   deriving DecidableEq
 
@@ -121,13 +129,18 @@ noncomputable section
 /-- An item may remain unallocated; `some i` denotes its unique bidder. -/
 abbrev PartialAssignment (n m : ℕ) := Fin m → Option (Fin n)
 
+/-- Goods assigned to an agent, omitting unassigned goods. -/
 def partialAssignedBundle {n m : ℕ} (A : PartialAssignment n m) (i : Fin n) : Bundle m :=
   Finset.univ.filter fun g => A g = some i
 
+/-- Partial assignment together with the bidders' payments. -/
 structure PartialOutcome (n m : ℕ) where
+  /-- Allocation allowing goods to remain unassigned. -/
   assignment : PartialAssignment n m
+  /-- Payments charged to the bidders. -/
   payment : Fin n → ℝ
 
+/-- Sum of values of the assigned bundles. -/
 def partialWelfare {n m : ℕ} (v : Profile n m) (A : PartialAssignment n m) : ℝ :=
   ∑ i, bundleValue (v i) (partialAssignedBundle A i)
 
@@ -140,6 +153,7 @@ inductive PartialQueryTree (mode : OracleConvention) (n m : ℕ)
   | value (enabled : mode = .valueAndDemand) (bidder : Fin n) (bundle : Bundle m)
       (next : ℝ → PartialQueryTree mode n m)
 
+/-- Evaluate the query tree to obtain a partial outcome. -/
 def PartialQueryTree.run {mode : OracleConvention} {n m : ℕ}
     (T : PartialQueryTree mode n m) (oracle : DemandOracleFamily n m)
     (reports : Profile n m) : PartialOutcome n m × QueryCount :=
@@ -152,6 +166,7 @@ def PartialQueryTree.run {mode : OracleConvention} {n m : ℕ}
       let result := (next (bundleValue (reports i) S)).run oracle reports
       (result.1, ⟨result.2.demand, result.2.value + 1⟩)
 
+/-- Truthful reporting is a dominant strategy for this deterministic query tree. -/
 def PartialQueryTree.IsDSIC {mode : OracleConvention} {n m : ℕ}
     (T : PartialQueryTree mode n m) (oracle : DemandOracleFamily n m) : Prop :=
   ∀ (truth : Profile n m) (i : Fin n) (misreport : Valuation m),
@@ -160,16 +175,21 @@ def PartialQueryTree.IsDSIC {mode : OracleConvention} {n m : ℕ}
     bundleValue (truth i) (partialAssignedBundle honest.assignment i) - honest.payment i ≥
       bundleValue (truth i) (partialAssignedBundle deviated.assignment i) - deviated.payment i
 
+/-- Randomized mechanism that may leave some goods unassigned. -/
 structure PartialMechanism (mode : OracleConvention) (n m : ℕ)
     (Seed : Type*) [MeasurableSpace Seed] where
+  /-- Distribution over the mechanism's random seeds. -/
   seedLaw : Measure Seed
   probability : IsProbabilityMeasure seedLaw
+  /-- Deterministic query tree selected by a seed. -/
   program : Seed → PartialQueryTree mode n m
 
+/-- Each realized query tree is dominant-strategy truthful. -/
 def PartialMechanism.IsUniversallyTruthful {mode : OracleConvention} {n m : ℕ}
     {Seed : Type*} [MeasurableSpace Seed] (M : PartialMechanism mode n m Seed) : Prop :=
   ∀ oracle : DemandOracleFamily n m, ∀ seed, (M.program seed).IsDSIC oracle
 
+/-- The realized outcomes depend measurably on the random seed. -/
 def PartialMechanism.HasMeasurableOutcomes {mode : OracleConvention} {n m : ℕ}
     {Seed : Type*} [MeasurableSpace Seed] (M : PartialMechanism mode n m Seed) : Prop :=
   ∀ (oracle : DemandOracleFamily n m) (reports : Profile n m),
@@ -178,11 +198,13 @@ def PartialMechanism.HasMeasurableOutcomes {mode : OracleConvention} {n m : ℕ}
     (∀ i : Fin n, Measurable (fun seed =>
       ((M.program seed).run oracle reports).1.payment i))
 
+/-- Expected value of the allocated bundles over the random seed. -/
 def PartialMechanism.expectedWelfare {mode : OracleConvention} {n m : ℕ}
     {Seed : Type*} [MeasurableSpace Seed] (M : PartialMechanism mode n m Seed)
     (oracle : DemandOracleFamily n m) (reports : Profile n m) : ℝ :=
   ∫ seed, partialWelfare reports ((M.program seed).run oracle reports).1.assignment ∂M.seedLaw
 
+/-- The mechanism satisfies the specified polynomial query bound. -/
 def PartialMechanism.UsesPolynomialQueries {mode : OracleConvention} {n m : ℕ}
     {Seed : Type*} [MeasurableSpace Seed] (M : PartialMechanism mode n m Seed)
     (coefficient exponent : ℕ) : Prop :=

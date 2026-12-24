@@ -36,7 +36,7 @@ they do not replace:
    solution concepts are predicates on it, not a standalone profile API (§1).
 4. **Field polymorphism for the mixed layer.** Mixed strategies live under
    `[Field U] [LinearOrder U] [IsStrictOrderedRing U]`, so one body of
-   definitions serves `ℚ` (executable, `native_decide`) and `ℝ`
+   definitions serves `ℚ` (executable, `decide +kernel`) and `ℝ`
    (existence / minimax). See File 2 §4 and File 3 §5.
 
 ## Module map
@@ -52,7 +52,7 @@ GameTheory/StrategicGame/
   CorrelatedEq.lean       -- degenerate correlated equilibrium               (§2)
   Checker.lean            -- isNashEq + isNashEq_iff                         (File 2 §3)
   MixedStrategy.lean      -- MixedStrategy/Profile, expectedPayoff, mixed NE (File 2 §4)
-  Nash.lean               -- nash_map, Brouwer existence                     (File 3 §5)
+  Nash.lean               -- nashMap, Brouwer existence                     (File 3 §5)
   ESS.lean                -- evolutionarily / neutrally stable strategies    (File 3 §6)
   ZeroSum/                -- zero-sum, matrix games, minimax, learning       (File 3 §6)
 ```
@@ -67,7 +67,7 @@ authoritative.
 
 ## 1. Core model
 
-File: [`Basic.lean`](../../../EconCSLib/GameTheory/StrategicGame/Basic.lean)
+File: [`Basic.lean`](../../EconCSLib/GameTheory/StrategicGame/Basic.lean)
 
 One data structure and the three pieces of vocabulary that travel with it:
 profiles, unilateral deviation, and welfare.
@@ -119,24 +119,23 @@ lets dot-notation (`G.payoff σ i`) read naturally.
 abbrev deviate {G} [DecidableEq N] (σ : G.Profile) (i : N) (s' : G.strategy i) : G.Profile :=
   Function.update σ i s'
 
-notation:max σ "[" i " ↦ " s "]" => StrategicGame.deviate σ i s
+scoped notation:max σ "[" i " ↦ " s "]" => StrategicGame.deviate σ i s
 ```
 
 | def / lemma | Minimal assumptions | Meaning |
 |-------------|--------------------|---------|
 | `deviate σ i s'` | `[DecidableEq N]` | Player `i` switches to `s'`; everyone else unchanged. |
-| `deviate_self` | `[DecidableEq N]` | `σ[i ↦ σ i] = σ`. (`@[simp]`) |
-| `deviate_same` | `[DecidableEq N]` | `σ[i ↦ s'] i = s'`. (`@[simp]`) |
-| `deviate_of_ne` | `[DecidableEq N]` | `j ≠ i → σ[i ↦ s'] j = σ j`. (`@[simp]`) |
+| `Profile.deviate_self` | `[DecidableEq N]` | `σ[i ↦ σ i] = σ`. |
+| `Profile.deviate_same` | `[DecidableEq N]` | `σ[i ↦ s'] i = s'`. |
+| `Profile.deviate_of_ne` | `[DecidableEq N]` | `j ≠ i → σ[i ↦ s'] j = σ j`. |
 
-`deviate` is literally `Function.update`. The only assumption it forces is
-`[DecidableEq N]` (to decide "is this player `i`?"). The three `@[simp]` lemmas
-are the entire algebraic interface downstream proofs rely on — best response,
-dominance, and IESDS all reduce deviation reasoning to these three rewrites.
+`deviate` is an abbreviation for `Function.update`. Use the three
+`StrategicGame.Profile` lemmas explicitly with `rw`, or let the update rules
+simplify the expression with `simp [StrategicGame.deviate]`. For a different
+player, include the inequality `h : j ≠ i` in that simp call.
 
-The `σ[i ↦ s']` notation is defined, but the codebase writes `deviate σ i s'`
-(or `G.payoff (deviate σ i s') i`) almost everywhere. Treat the bracket form as
-documentation sugar; prefer the explicit `deviate` spelling in new code.
+Use `open scoped StrategicGame` for the bracket notation. Most proofs in the
+library write `deviate σ i s'` explicitly.
 
 ### Welfare
 
@@ -159,12 +158,12 @@ operation that requires it.
 
 ## 2. Pure-strategy solution concepts
 
-Files: [`BestResponse.lean`](../../../EconCSLib/GameTheory/StrategicGame/BestResponse.lean),
-[`Dominance.lean`](../../../EconCSLib/GameTheory/StrategicGame/Dominance.lean),
-[`NashEquilibrium.lean`](../../../EconCSLib/GameTheory/StrategicGame/NashEquilibrium.lean),
-[`IESDS.lean`](../../../EconCSLib/GameTheory/StrategicGame/IESDS.lean),
-[`PotentialGame.lean`](../../../EconCSLib/GameTheory/StrategicGame/PotentialGame.lean),
-[`CorrelatedEq.lean`](../../../EconCSLib/GameTheory/StrategicGame/CorrelatedEq.lean)
+Files: [`BestResponse.lean`](../../EconCSLib/GameTheory/StrategicGame/BestResponse.lean),
+[`Dominance.lean`](../../EconCSLib/GameTheory/StrategicGame/Dominance.lean),
+[`NashEquilibrium.lean`](../../EconCSLib/GameTheory/StrategicGame/NashEquilibrium.lean),
+[`IESDS.lean`](../../EconCSLib/GameTheory/StrategicGame/IESDS.lean),
+[`PotentialGame.lean`](../../EconCSLib/GameTheory/StrategicGame/PotentialGame.lean),
+[`CorrelatedEq.lean`](../../EconCSLib/GameTheory/StrategicGame/CorrelatedEq.lean)
 
 Every concept here is a **predicate on `G.Profile`** (or on a single strategy).
 None require finiteness or computability — only an order on `U`. This is the
@@ -291,8 +290,8 @@ base case.
 
 ### Take-aways for §1–§2
 
-- One structure, zero constraints; deviation is `Function.update` + three
-  `simp` lemmas — the workhorse for every pure-strategy concept.
+- A deviation updates one player's strategy. Three named lemmas cover the
+  identity update, the changed entry and all unchanged entries.
 - Everything in §2 is a `Prop` on `G.Profile`, needing only
   `[DecidableEq N] [Preorder U]`; File 2 §3 makes some of them executable.
 - Recurring move: definitions sit at the weakest order assumption; only the

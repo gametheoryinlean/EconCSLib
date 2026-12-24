@@ -1,9 +1,11 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.GameTheory.ExtensiveGame.Execution.FinitePayoff
+public import EconCSLib.GameTheory.ExtensiveGame.Execution.FinitePayoff
 
 /-!
 # Exact finite truncation and horizon search
@@ -20,6 +22,8 @@ rate, or finite expected hitting time. Zero tolerance is accepted only when a
 finite budget or an explicit existence proof makes its operational meaning
 clear.
 -/
+
+@[expose] public section
 
 namespace Arena
 

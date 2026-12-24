@@ -1,15 +1,19 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.OpenProblem.New.EnvyFreeCakeCuttingComplexity.Problem
+public import EconCSLib.OpenProblem.New.EnvyFreeCakeCuttingComplexity.Problem
 
 /-!
 # EnvyFreeCakeCuttingComplexity: supporting material
 
 Auxiliary definitions and lemmas for the problem statement.
 -/
+
+@[expose] public section
 
 section
 
@@ -39,9 +43,12 @@ theorem RWQuery.exists_validAnswer {N : Type*} (q : RWQuery N)
 /-- A deterministic total next-decision function, fixed before the valuation profile. A
 query step charges one call and has one successor for every reply. -/
 structure RWProcedure (N : Type*) [Fintype N] (State : Type*) where
+  /-- Starting state of the query procedure. -/
   initial : State
+  /-- Next query or output determined by the current state. -/
   step : State → Sum (Allocation N I) (Σ q : RWQuery N, q.Answer → State)
 
+/-- Legal executions of a Robertson–Webb procedure against the supplied valuations. -/
 inductive ProcedureExecution {N State : Type*} [Fintype N]
     (P : RWProcedure N State) (problem : CakeInstance N) :
     State → Allocation N I → ℕ → Prop
@@ -62,12 +69,14 @@ def RWProcedure.ValidStep {N State : Type*} [Fintype N]
     P.step state = .inr ⟨q, next⟩ ∧ q.IsValidAnswer problem answer ∧
       next answer = nextState
 
+/-- The procedure solves the specified cake-cutting instance. -/
 def RWProcedure.SolvesInstance {N State : Type*} [Fintype N]
     (P : RWProcedure N State) (problem : CakeInstance N) : Prop :=
   Acc (P.ValidStep problem) P.initial ∧
     ∀ allocation queries, ProcedureExecution P problem P.initial allocation queries →
       IsValidOutput problem allocation
 
+/-- The procedure solves all admissible instances. -/
 def RWProcedure.Solves {N State : Type*} [Fintype N]
     (P : RWProcedure N State) : Prop := ∀ problem, P.SolvesInstance problem
 
@@ -249,6 +258,7 @@ namespace EconCSLib.OpenProblem.New.EconCSBench.EnvyFreeCakeCuttingComplexity
 
 open SocialChoice.FairDivision.Divisible
 
+/-- Run a protocol tree as a state-based query procedure. -/
 def RWProtocol.asProcedure {N : Type*} [Fintype N] (T : RWProtocol N) :
     RWProcedure N (RWProtocol N) where
   initial := T

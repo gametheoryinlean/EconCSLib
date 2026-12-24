@@ -1,15 +1,19 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.OpenProblem.New.RevelationGapMHRPricing.Problem
+public import EconCSLib.OpenProblem.New.RevelationGapMHRPricing.Problem
 
 /-!
 # RevelationGapMHRPricing: supporting material
 
 Auxiliary definitions and lemmas for the problem statement.
 -/
+
+@[expose] public section
 
 section
 
@@ -31,6 +35,7 @@ noncomputable section
 /-- A prior-independent, scale-invariant price kernel. Integrability concerns expected
 revenue, not running time. -/
 structure TruthfulSamplePricing where
+  /-- Conditional law of the offered price. -/
   price : Kernel ℝ ℝ
   price_isProbability : IsMarkovKernel price
   price_nonnegative : ∀ s, price s (Set.Iio 0) = 0
@@ -113,7 +118,9 @@ def unrestrictedFamily : DistributionFamily := Set.univ
 /-- A one-message hidden-sample protocol; every realized payment is finite and
 nonnegative. Expected payment may be infinite under a heavy-tailed prior. -/
 structure ExtendedOneSampleProtocol where
+  /-- Allocation induced by the bid action and value. -/
   allocation : OneBidAction → ℝ → ℝ
+  /-- Payment induced by the bid action and value. -/
   payment : OneBidAction → ℝ → ℝ
   allocation_mem : ∀ a s, 0 ≤ allocation a s ∧ allocation a s ≤ 1
   payment_nonnegative : ∀ a s, 0 ≤ payment a s
@@ -147,6 +154,7 @@ def ExtendedOneSampleProtocol.IsBestResponse (M : ExtendedOneSampleProtocol)
 /-- The buyer's strategy cannot inspect the independent hidden sample. -/
 structure ExtendedOneSampleEquilibrium (M : ExtendedOneSampleProtocol)
     (bids : BidConvention) (F : ValueDistribution) where
+  /-- Bidding rule as a function of value. -/
   action : ℝ → OneBidAction
   best_response : ∀ᵐ v ∂F.measure, M.IsBestResponse bids F v (action v)
   allocation_measurable :
@@ -226,7 +234,7 @@ def ExtendedOneSampleProtocol.toStrategic (M : ExtendedOneSampleProtocol) :
 theorem StrategicSampleMechanism.allocation_integrable (M : StrategicSampleMechanism)
     (F : ValueDistribution) (a : M.Action) :
     Integrable (M.allocation a) F.measure := by
-  letI : IsProbabilityMeasure F.measure := F.probability
+  let : IsProbabilityMeasure F.measure := F.probability
   refine (integrable_const (1 : ℝ)).mono'
     (M.allocation_measurable a).aestronglyMeasurable ?_
   exact Filter.Eventually.of_forall fun s => by
@@ -286,7 +294,7 @@ theorem ae_eq_constant_of_integral_ge {Seed : Type*} [MeasurableSpace Seed]
 theorem StrategicSampleMechanism.expectedAllocation_mem_unitInterval
     (M : StrategicSampleMechanism) (F : ValueDistribution) (a : M.Action) :
     0 ≤ M.expectedAllocation F a ∧ M.expectedAllocation F a ≤ 1 := by
-  letI : IsProbabilityMeasure F.measure := F.probability
+  let : IsProbabilityMeasure F.measure := F.probability
   refine ⟨integral_nonneg (fun s => (M.allocation_mem a s).1), ?_⟩
   have h := integral_mono (M.allocation_integrable F a) (integrable_const (1 : ℝ))
     (fun s => (M.allocation_mem a s).2)

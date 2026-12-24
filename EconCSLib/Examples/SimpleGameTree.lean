@@ -1,11 +1,13 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.GameTheory.ExtensiveGame.Zermelo
-import EconCSLib.GameTheory.ExtensiveGame.GameTreeNE
-import EconCSLib.GameTheory.ExtensiveGame.GameTreeStrategicForm
+public import EconCSLib.GameTheory.ExtensiveGame.Zermelo
+public import EconCSLib.GameTheory.ExtensiveGame.GameTreeNE
+public import EconCSLib.GameTheory.ExtensiveGame.GameTreeStrategicForm
 
 /-!
 # EconCSLib.Examples.SimpleGameTree
@@ -36,6 +38,8 @@ Backward induction:
 
 So `value g 0 = 3`.
 -/
+
+@[expose] public section
 
 namespace Examples.SimpleGameTree
 

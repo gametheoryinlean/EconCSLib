@@ -1,17 +1,21 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.OpenProblem.Util.Answer
-import EconCSLib.SocialChoice.FairDivision.Divisible.Instance
-import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
-import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
-import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
+public import EconCSLib.OpenProblem.Util.Answer
+public import EconCSLib.SocialChoice.FairDivision.Divisible.Instance
+public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
+public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
 
 /-!
 # 07. Envy-free cake-cutting complexity
 -/
+
+@[expose] public section
 
 
 
@@ -38,6 +42,7 @@ open SocialChoice.FairDivision.Divisible
 
 /-- Nonatomic probability measures on the unit interval, without density assumptions. -/
 structure CakeInstance (N : Type*) where
+  /-- Measure assigning value to pieces of cake. -/
   measure : N → Measure I
   probability : ∀ i, IsProbabilityMeasure (measure i)
   nonatomic : ∀ (i : N) (point : I), measure i {point} = 0

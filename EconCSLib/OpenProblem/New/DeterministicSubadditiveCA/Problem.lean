@@ -1,15 +1,19 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.OpenProblem.New.SharedConcepts.All
-import EconCSLib.OpenProblem.New.Complexity.All
-import EconCSLib.OpenProblem.Util.Answer
+public import EconCSLib.OpenProblem.New.SharedConcepts.All
+public import EconCSLib.OpenProblem.New.Complexity.All
+public import EconCSLib.OpenProblem.Util.Answer
 
 /-!
 # 03. Deterministic subadditive combinatorial auctions
 -/
+
+@[expose] public section
 
 
 
@@ -40,7 +44,7 @@ def reportedValue
 /-- Every feasible allocation has at most twice the mechanism's welfare. This includes
 zero optimum and imposes no additional completeness condition. -/
 noncomputable def IsTwoApproximation
-    {I Report G : Type*} [Fintype I] [DecidableEq G] {M : Finset G}
+    {I Report G : Type*} [Fintype I] {M : Finset G}
     (value : Report → BundleAllocation M → ℝ)
     (mechanism : DeterministicBundleMechanism I Report M) : Prop :=
   ∀ (reports : I → Report) (alternative : BundlePartitionAllocation I M),

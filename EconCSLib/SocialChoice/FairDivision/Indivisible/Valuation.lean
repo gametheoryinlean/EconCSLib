@@ -1,10 +1,12 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.SocialChoice.FairDivision.Indivisible.Basic
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
+public import EconCSLib.SocialChoice.FairDivision.Indivisible.Basic
+public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 
 /-!
 # EconCSLib.SocialChoice.FairDivision.Indivisible.Valuation
@@ -13,10 +15,13 @@ Cardinal valuations for indivisible goods allocation.
 
 ## Main definitions
 
-* `SocialChoice.FairDivision.Indivisible.Valuation N G` — abstract valuation: assigns a real value to each
+* `SocialChoice.FairDivision.Indivisible.Valuation N G` — abstract valuation: assigns a real value
+    to each
   agent-bundle pair
-* `SocialChoice.FairDivision.Indivisible.AdditiveValuation N G` — additive valuation: determined by per-item weights
-* `SocialChoice.FairDivision.Indivisible.AdditiveValuation.toValuation` — lifts an additive valuation to a `Valuation`
+* `SocialChoice.FairDivision.Indivisible.AdditiveValuation N G` — additive valuation: determined by
+    per-item weights
+* `SocialChoice.FairDivision.Indivisible.AdditiveValuation.toValuation` — lifts an additive
+    valuation to a `Valuation`
 
 ## Namespace
 
@@ -40,6 +45,8 @@ ring-theoretic `Valuation` (ring → ordered monoid).
 
 * Nisan et al., *Algorithmic Game Theory*, Chapter 11
 -/
+
+@[expose] public section
 
 open BigOperators Finset
 
@@ -93,11 +100,12 @@ lemma toValuation_union [DecidableEq G]
 
 /-- Additive valuations with nonnegative weights are monotone: sub-bundles have no
     greater value than their supersets. -/
-lemma toValuation_mono [DecidableEq G]
+lemma toValuation_mono
     (w : AdditiveValuation N G)
     (hnn : ∀ (i : N) (g : G), 0 ≤ w.weight i g)
     (i : N) {S T : Finset G} (h : T ⊆ S) :
     w.toValuation.val i T ≤ w.toValuation.val i S := by
+  classical
   simp only [toValuation]
   exact Finset.sum_le_sum_of_subset_of_nonneg h (fun x _ _ => hnn i x)
 

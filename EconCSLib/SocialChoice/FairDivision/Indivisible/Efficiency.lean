@@ -1,9 +1,11 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.SocialChoice.FairDivision.Indivisible.Fairness
+public import EconCSLib.SocialChoice.FairDivision.Indivisible.Fairness
 
 /-!
 # EconCSLib.SocialChoice.FairDivision.Indivisible.Efficiency
@@ -30,6 +32,8 @@ allocation (Caragiannis et al. 2019), and also via envy-cycle elimination
 * Lipton et al., "On Approximately Fair Allocations of Indivisible Goods" (EC 2004)
 * Caragiannis et al., "The Unreasonable Fairness of Maximum Nash Welfare" (EC 2016)
 -/
+
+@[expose] public section
 
 namespace SocialChoice
 namespace FairDivision

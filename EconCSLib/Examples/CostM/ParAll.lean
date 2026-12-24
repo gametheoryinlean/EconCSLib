@@ -1,11 +1,13 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.Foundation.CostM
-import Mathlib.Data.List.Basic
-import Mathlib.Order.Nat
+public import EconCSLib.Foundation.CostM
+public import Mathlib.Data.List.Basic
+public import Mathlib.Order.Nat
 
 /-!
 # EconCSLib.Examples.CostM.ParAll
@@ -29,6 +31,8 @@ data-independent operations executed in parallel, joined as a single
 * `parMap_cost_le` — for any list `xs` and unit-cost function, the parallel
   map has cost `≤ 1` regardless of `xs.length`.
 -/
+
+@[expose] public section
 
 namespace ParAll
 
@@ -54,7 +58,7 @@ theorem parMap_unit_cost_le (xs : List ℕ) :
   | nil => simp [parList]
   | cons x xs ih =>
     simp only [List.map_cons, cost_parList_cons]
-    show max (do ✓ pure 0 : CostM ℕ ℕ).cost _ ≤ 1
+    change max (do ✓ pure 0 : CostM ℕ ℕ).cost _ ≤ 1
     have h : ((do ✓ pure 0 : CostM ℕ ℕ)).cost = 1 := by
       simp [CostM.cost_bind, CostM.cost_tick, CostM.cost_pure]
     rw [h]

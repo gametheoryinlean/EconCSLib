@@ -1,15 +1,13 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.OpenProblem.New.Complexity.WordRAM.FiniteData
-import Mathlib.Data.List.OfFn
-import Mathlib.Data.Nat.Bitwise
-
-
-
-section
+public import EconCSLib.OpenProblem.New.Complexity.WordRAM.FiniteData
+public import Mathlib.Data.List.OfFn
+public import Mathlib.Data.Nat.Bitwise
 
 /-!
 # Unambiguous structural table codes
@@ -18,6 +16,10 @@ These laws validate the existing codec without changing its format or machine co
 Prefix uniqueness rules out interpreting one emitted table as different mathematical
 data.
 -/
+
+@[expose] public section
+section
+
 namespace EconCSLib.OpenProblem.New.WordRAM.FiniteData
 
 /-- Count the leading true bits and consume the terminating false bit. -/
@@ -159,7 +161,7 @@ theorem decodeSpec_tableCode (atoms : List Atom) :
     decodeSpec (tableCode atoms) = some (atoms.map Atom.denote) := by
   classical
   have existsAtoms : ∃ other : List Atom, tableCode other = tableCode atoms := ⟨atoms, rfl⟩
-  simp only [decodeSpec, dif_pos existsAtoms]
+  simp only [decodeSpec, dite_eq_left existsAtoms]
   rw [tableCode_injective (Classical.choose_spec existsAtoms)]
 
 /-- Every represented table has the stated unique semantic decoding. -/

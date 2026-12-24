@@ -1,9 +1,11 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.GameTheory.StrategicGame.ZeroSum.MatrixGameNash
+public import EconCSLib.GameTheory.StrategicGame.ZeroSum.MatrixGameNash
 
 /-!
 # EconCSLib.GameTheory.StrategicGame.ZeroSum.Antisymmetric
@@ -21,6 +23,8 @@ mixed `z` satisfies `zᵀ B z = 0`. Hence for the optimal `xx`:
 `value ≤ 0`. Symmetrically `value ≥ 0`.
 -/
 
+@[expose] public section
+
 namespace EconCSLib.StrategicGame
 
 variable {I : Type} [Fintype I] [Nonempty I] [DecidableEq I]
@@ -28,11 +32,13 @@ variable {I : Type} [Fintype I] [Nonempty I] [DecidableEq I]
 /-- A square matrix is **antisymmetric** if `B i j = -B j i` for all `i, j`. -/
 def IsAntisymmetric (B : I → I → ℝ) : Prop := ∀ i j, B i j = -B j i
 
+omit [Fintype I] [Nonempty I] [DecidableEq I] in
 /-- An antisymmetric matrix has zero diagonal. -/
 theorem IsAntisymmetric.diag_zero {B : I → I → ℝ} (hB : IsAntisymmetric B) (i : I) :
     B i i = 0 := by
   have := hB i i; linarith
 
+omit [Nonempty I] [DecidableEq I] in
 /-- For any vector `z`, `∑_{i,j} z_i B_{ij} z_j = 0`. -/
 theorem IsAntisymmetric.quadform_zero {B : I → I → ℝ} (hB : IsAntisymmetric B)
     (z : I → ℝ) : ∑ i, ∑ j, z i * B i j * z j = 0 := by
@@ -54,10 +60,11 @@ theorem IsAntisymmetric.quadform_zero {B : I → I → ℝ} (hB : IsAntisymmetri
     rw [Finset.sum_neg_distrib]
   linarith [hT_eq_S, hT_eq_negS]
 
+omit [Nonempty I] [DecidableEq I] in
 /-- `xᵀ B x = 0` for any mixed strategy `x` (when `B` is antisymmetric),
 where `xᵀ B x = ∑ i, xx_i * (∑ j, B_ij * xx_j)`. -/
 private theorem antisymmetric_self_pairing_zero {B : I → I → ℝ}
-    (hB : IsAntisymmetric B) (x : stdSimplex ℝ I) :
+    (hB : IsAntisymmetric B) (x : simplexWeights ℝ I) :
     ∑ i, x.val i * (∑ j, B i j * x.val j) = 0 := by
   have hsplit : (∑ i, x.val i * (∑ j, B i j * x.val j))
               = ∑ i, ∑ j, x.val i * B i j * x.val j := by
@@ -67,6 +74,7 @@ private theorem antisymmetric_self_pairing_zero {B : I → I → ℝ}
   rw [hsplit]
   exact hB.quadform_zero x.val
 
+omit [DecidableEq I] in
 /-- **Antisymmetric matrix game has value 0** [MFoGT §2.8, Ex. 10(1)]. -/
 theorem MatrixGame.antisymmetric_value_zero {B : I → I → ℝ}
     (hB : IsAntisymmetric B) : (⟨B⟩ : MatrixGame I I ℝ).value = 0 := by
@@ -81,17 +89,17 @@ theorem MatrixGame.antisymmetric_value_zero {B : I → I → ℝ}
     intro j
     have h := (game.mem_optimalRowStrategies_iff_E_ge xx).mp hxx_row (stdSimplex.pure j)
     have heq : game.E xx (stdSimplex.pure j) = game.Ej xx j := by
-      show wsum xx (fun i => wsum (stdSimplex.pure j) (game.g i))
+      change wsum xx (fun i => wsum (stdSimplex.pure j) (game.g i))
         = wsum xx (fun i => game.g i j)
       refine Finset.sum_congr rfl (fun i _ => ?_)
-      show xx.val i * wsum (stdSimplex.pure j) (game.g i) = xx.val i * game.g i j
+      change xx.val i * wsum (stdSimplex.pure j) (game.g i) = xx.val i * game.g i j
       rw [wsum_pure_apply]
     linarith
   have hyy_Ei : ∀ i, game.Ei i yy ≤ game.value := by
     intro i
     have h := (game.mem_optimalColumnStrategies_iff_E_le yy).mp hyy_col (stdSimplex.pure i)
     have heq : game.E (stdSimplex.pure i) yy = game.Ei i yy := by
-      show wsum (stdSimplex.pure i) (fun i' => wsum yy (game.g i')) = wsum yy (game.g i)
+      change wsum (stdSimplex.pure i) (fun i' => wsum yy (game.g i')) = wsum yy (game.g i)
       rw [wsum_pure_apply]
     linarith
   -- xxᵀ B xx = ∑ j, xx_j * Ej xx j = 0.
@@ -99,7 +107,7 @@ theorem MatrixGame.antisymmetric_value_zero {B : I → I → ℝ}
     have hself := antisymmetric_self_pairing_zero hB xx
     have hrewrite : ∑ i, xx.val i * (∑ j, B i j * xx.val j)
                   = ∑ j, xx.val j * game.Ej xx j := by
-      show ∑ i, xx.val i * (∑ j, B i j * xx.val j)
+      change ∑ i, xx.val i * (∑ j, B i j * xx.val j)
         = ∑ j, xx.val j * wsum xx (fun i => B i j)
       rw [show (∑ i, xx.val i * (∑ j, B i j * xx.val j))
             = ∑ i, ∑ j, xx.val i * B i j * xx.val j from by
@@ -123,10 +131,10 @@ theorem MatrixGame.antisymmetric_value_zero {B : I → I → ℝ}
     have hrewrite : ∑ i, yy.val i * (∑ j, B i j * yy.val j)
                   = ∑ i, yy.val i * game.Ei i yy := by
       refine Finset.sum_congr rfl (fun i _ => ?_)
-      show yy.val i * (∑ j, B i j * yy.val j) = yy.val i * wsum yy (fun j => B i j)
+      change yy.val i * (∑ j, B i j * yy.val j) = yy.val i * wsum yy (fun j => B i j)
       congr 1
       show ∑ j, B i j * yy.val j = wsum yy (fun j => B i j)
-      show ∑ j, B i j * yy.val j = ∑ j, yy.val j * B i j
+      change ∑ j, B i j * yy.val j = ∑ j, yy.val j * B i j
       refine Finset.sum_congr rfl (fun j _ => ?_); ring
     linarith [hrewrite ▸ hself]
   have hval_ge_zero : 0 ≤ game.value := by
@@ -136,11 +144,12 @@ theorem MatrixGame.antisymmetric_value_zero {B : I → I → ℝ}
     linarith
   linarith
 
+omit [DecidableEq I] in
 /-- An antisymmetric matrix game admits an optimal column strategy `y*`
 with `(B y*)_i ≤ 0` for every `i`. -/
 theorem MatrixGame.antisymmetric_exists_optimal_strategy {B : I → I → ℝ}
     (hB : IsAntisymmetric B) :
-    ∃ y : stdSimplex ℝ I, ∀ i, ∑ j, B i j * y.val j ≤ 0 := by
+    ∃ y : simplexWeights ℝ I, ∀ i, ∑ j, B i j * y.val j ≤ 0 := by
   classical
   set game : MatrixGame I I ℝ := ⟨B⟩
   obtain ⟨xx, yy, _hxx_row, hyy_col⟩ : ∃ xx yy,
@@ -152,13 +161,13 @@ theorem MatrixGame.antisymmetric_exists_optimal_strategy {B : I → I → ℝ}
     intro i
     have h := (game.mem_optimalColumnStrategies_iff_E_le yy).mp hyy_col (stdSimplex.pure i)
     have heq : game.E (stdSimplex.pure i) yy = game.Ei i yy := by
-      show wsum (stdSimplex.pure i) (fun i' => wsum yy (game.g i')) = wsum yy (game.g i)
+      change wsum (stdSimplex.pure i) (fun i' => wsum yy (game.g i')) = wsum yy (game.g i)
       rw [wsum_pure_apply]
     linarith
   refine ⟨yy, fun i => ?_⟩
   have h := hyy_Ei i
   rw [MatrixGame.antisymmetric_value_zero hB] at h
-  show ∑ j, B i j * yy.val j ≤ 0
+  change ∑ j, B i j * yy.val j ≤ 0
   have hcomm : (∑ j, B i j * yy.val j) = ∑ j, yy.val j * B i j := by
     refine Finset.sum_congr rfl (fun j _ => ?_); ring
   rw [hcomm]; exact h

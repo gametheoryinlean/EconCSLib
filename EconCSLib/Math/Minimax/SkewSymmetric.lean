@@ -1,9 +1,11 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.Math.LinearAlgebra.FourierMotzkin
+public import EconCSLib.Math.LinearAlgebra.FourierMotzkin
 
 /-!
 # EconCSLib.Math.Minimax.SkewSymmetric
@@ -19,6 +21,8 @@ optimum / attainment is needed. If the feasibility system had no solution, the
 Farkas certificate would yield `w ≥ 0`, `w ≠ 0` with `S w < 0` everywhere; but
 skew-symmetry forces `wᵀ S w = 0`, a contradiction.
 -/
+
+@[expose] public section
 
 open EconCSLib.LinearAlgebra
 open Finset BigOperators
@@ -47,7 +51,7 @@ private def rhs : Row N → 𝕜
 
 /-- **Skew-symmetric optimal strategy.** Every skew-symmetric game has a
 value-0 optimal mixed strategy. -/
-theorem optimal [NeZero N] (S : Fin N → Fin N → 𝕜) (hS : ∀ k l, S k l = - S l k) :
+theorem optimal [NeZero N] (S : Fin N → Fin N → 𝕜) (hS : ∀ k l, S k l = -S l k) :
     ∃ z : Fin N → 𝕜, (∀ k, 0 ≤ z k) ∧ (∑ k, z k = 1) ∧ (∀ l, 0 ≤ ∑ k, z k * S k l) := by
   classical
   -- Feasibility of the system, via the Theorem of the Alternative.
@@ -74,7 +78,7 @@ theorem optimal [NeZero N] (S : Fin N → Fin N → 𝕜) (hS : ∀ k l, S k l =
       have h := hu_col j
       rw [Fintype.sum_sum_type, Fintype.sum_sum_type, Fintype.sum_bool] at h
       simp only [mat, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq, Finset.mem_univ,
-        if_true, mul_neg, hw] at h
+        ite_true, mul_neg] at h
       -- h : (∑ l, u (inl l) * S j l) + (u (inr (inl j)) + (a0 + -a1)) = 0
       have e : (∑ l, u (Sum.inl l) * S j l) = ∑ l, S j l * w l := by
         refine Finset.sum_congr rfl (fun l _ => ?_); rw [hw]; ring
@@ -126,7 +130,7 @@ theorem optimal [NeZero N] (S : Fin N → Fin N → 𝕜) (hS : ∀ k l, S k l =
   · intro k
     have h := hz (Sum.inr (Sum.inl k))
     simp only [rhs, rowEval, mat, ite_mul, one_mul, zero_mul,
-      Finset.sum_ite_eq', Finset.mem_univ, if_true] at h
+      Finset.sum_ite_eq', Finset.mem_univ, ite_true] at h
     exact h
   · have h0 := hz (Sum.inr (Sum.inr false))
     have h1 := hz (Sum.inr (Sum.inr true))

@@ -1,10 +1,12 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.GameTheory.ExtensiveGame.Execution.StoppedExecution
-import EconCSLib.Math.Probability.FiniteLaw
+public import EconCSLib.GameTheory.ExtensiveGame.Execution.StoppedExecution
+public import EconCSLib.Math.Probability.FiniteLaw
 
 /-!
 # EconCSLib.GameTheory.ExtensiveGame.Execution.StochasticExecution
@@ -21,6 +23,8 @@ shows that every positive-probability result genuinely extends the input
 history by a finite target fragment.  This is the bridge needed to combine
 finite-law coupling with weak/stuttering Arena simulation.
 -/
+
+@[expose] public section
 
 namespace Arena
 
@@ -282,7 +286,6 @@ theorem exists_positive_suffix_of_hasPositiveAtom_stochasticHistoryLawFrom
             rfl
 
 /-- The execution law is normalized at every fuel. -/
-@[simp]
 theorem stochasticHistoryLawFrom_normalized
     [(s : A.State) → Decidable (A.IsTerminal s)]
     (policy : A.StochasticHistoryPolicy start)

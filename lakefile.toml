@@ -1,6 +1,8 @@
 name = "EconCSLib"
 defaultTargets = ["EconCSLib"]
 
+requiresModuleSystem = true
+
 [[require]]
 name = "mathlib"
 scope = "leanprover-community"

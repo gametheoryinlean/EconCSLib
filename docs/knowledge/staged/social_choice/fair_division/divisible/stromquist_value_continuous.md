@@ -16,7 +16,7 @@ lean:
   modules:
     - EconCSLib.SocialChoice.FairDivision.Divisible.Existence
   declarations:
-    - SocialChoice.FairDivision.Divisible.strom_value
+    - SocialChoice.FairDivision.Divisible.stromValue
     - SocialChoice.FairDivision.Divisible.strom_value_continuous
 verification:
   statement: accepted
@@ -38,7 +38,7 @@ $$
 v(x, j, i) \;=\; \mu_j\bigl(\mathrm{piece}(x, i)\bigr).
 $$
 
-In Lean: `strom_value`.
+In Lean: `stromValue`.
 
 **Lemma.** For each fixed $(j, i)$, $x \mapsto v(x, j, i)$ is continuous
 on $\mathrm{Fin}\ n \to \mathbb{R}$.

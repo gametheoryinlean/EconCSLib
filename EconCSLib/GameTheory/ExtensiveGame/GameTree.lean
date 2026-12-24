@@ -1,10 +1,12 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.Foundation.Preference
-import Mathlib.Data.List.Basic
+public import EconCSLib.Foundation.Preference
+public import Mathlib.Data.List.Basic
 
 /-!
 # EconCSLib.GameTheory.ExtensiveGame.GameTree
@@ -41,6 +43,8 @@ inductive GameTree (N U : Type*)
 * [MSZ, Ch. 3] Maschler, Solan, Zamir, *Game Theory* (Cambridge, 2013) —
   extensive games (backward induction; Kuhn 1953)
 -/
+
+@[expose] public section
 
 /-- A finite extensive-form game of perfect information, without chance.
 
@@ -109,7 +113,7 @@ theorem size_mem_tail_lt (m : N) (h : GameTree N U) (t : List (GameTree N U))
 theorem size_mem_children_lt (m : N) (h : GameTree N U) (t : List (GameTree N U))
     {c : GameTree N U} (hmem : c ∈ children (Node m h t)) :
     c.size < (Node m h t).size := by
-  simp [children, List.mem_cons] at hmem
+  simp only [children, List.mem_cons] at hmem
   rcases hmem with rfl | hmem'
   · exact size_head_lt m c t
   · exact size_mem_tail_lt m h t hmem'

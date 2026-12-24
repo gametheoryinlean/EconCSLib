@@ -1,10 +1,12 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.OpenProblem.Util.Answer
-import EconCSLib.SocialChoice.FairDivision.Indivisible.Instance
+public import EconCSLib.OpenProblem.Util.Answer
+public import EconCSLib.SocialChoice.FairDivision.Indivisible.Instance
 
 /-!
 # EFX existence for additive valuations
@@ -29,6 +31,8 @@ The three-agent additive case is established in [Chaudhury–Garg–Mehlhorn 202
 * B. R. Chaudhury, J. Garg, and K. Mehlhorn, "EFX Exists for Three Agents",
   Journal of the ACM 71(1) (2024), Article 4.
 -/
+
+@[expose] public section
 
 namespace EconCSLib.OpenProblem.New.EconCSBench.EFXAdditiveExistence
 

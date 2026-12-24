@@ -1,11 +1,13 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.MechanismDesign.Auction.Transfer
-import Mathlib.Analysis.Calculus.Deriv.Basic
-import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import EconCSLib.MechanismDesign.Auction.Transfer
+public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # EconCSLib.MechanismDesign.Auction.MechBayesian
@@ -45,6 +47,8 @@ BayesianMechanismWithTransfers.toMechanismWithTransfers
 * Vijay Krishna, *Auction Theory*, 2nd ed., 2010, Chapter 5
 * Roger Myerson, *Incentive Compatibility and the Bargaining Problem*, 1979
 -/
+
+@[expose] public section
 
 /-- A mechanism in an incomplete-information environment.
 
@@ -285,8 +289,6 @@ equilibrium of the indirect mechanism, then truthful reporting is a Bayesian
 equilibrium of the induced direct mechanism. -/
 def ExAnteRevelationPrincipleConclusion
     [DecidableEq I]
-    [∀ i, MeasurableSpace (T i)]
-    [∀ i, MeasurableSpace (M i)]
     (B : BayesianMechanismWithTransfers I T M A P)
     (u : A → (I → P) → (∀ i, T i) → I → ℝ)
     (σ : StrategyProfile T M) : Prop :=
@@ -322,7 +324,7 @@ theorem exAnte_revelation_principle
     apply measurable_id
   · intro i report hreport
     specialize hσ_eq i (fun t => σ i (report t)) ((hσ_meas i).comp hreport)
-    rw [(by
+    rwa [(by
         unfold BayesianMechanismWithTransfers.exAnteExpectedUtility
         apply MeasureTheory.integral_congr_ae
         filter_upwards with t
@@ -347,7 +349,6 @@ theorem exAnte_revelation_principle
         (B.directRevelation σ).exAnteExpectedUtility u
             DirectBayesianMechanismWithTransfers.truthfulStrategy i =
           B.exAnteExpectedUtility u σ i)]
-    assumption
 
 end BayesianMechanismWithTransfers
 

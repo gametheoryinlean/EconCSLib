@@ -46,6 +46,16 @@ jobs:
       - name: Build examples
         run: lake build EconCSLib.Examples
 
+      - name: Check Lean module migration clients
+        run: |
+          lake build EconCSLib.Examples.Online.SingleItemAuction \
+            EconCSLib.GameTheory.ExtensiveGame.BehaviorStrategy \
+            EconCSLib.OpenProblem.New.Complexity.WordRAM.Interaction EconCSLib.OpenProblem.Util.Answer
+          lake env lean -DwarningAsError=true tests/StyleApiClients.lean
+          lake env lean -DwarningAsError=true tests/StyleApiNames.lean
+          lake env lean -DwarningAsError=true tests/OpenAnswerClients.lean
+          lake env lean -DwarningAsError=true tests/SimplexWeights.lean
+
       - name: Validate game forms and effective probability
         run: |
           python3 scripts/check_lean_placeholders.py tests/GameForm*.lean tests/Effective*.lean

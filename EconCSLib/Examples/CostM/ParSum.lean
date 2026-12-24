@@ -1,11 +1,13 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.Foundation.CostM
-import Mathlib.Data.List.Basic
-import Mathlib.Data.Nat.Log
+public import EconCSLib.Foundation.CostM
+public import Mathlib.Data.List.Basic
+public import Mathlib.Data.Nat.Log
 
 /-!
 # EconCSLib.Examples.CostM.ParSum
@@ -50,6 +52,8 @@ depth via `max`) the cost type would need to be a product `ℕ × ℕ` with a
 custom `par`-combine that uses `+` on the first coordinate and `max` on the
 second. That extension is not implemented here.
 -/
+
+@[expose] public section
 
 namespace ParSum
 

@@ -1,20 +1,23 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.SocialChoice.FairDivision.Indivisible.Fairness
-import EconCSLib.SocialChoice.FairDivision.Indivisible.Implications
-import Mathlib.Order.ConditionallyCompleteLattice.Basic
-import Mathlib.Order.ConditionallyCompleteLattice.Indexed
-import Mathlib.Order.ConditionallyCompleteLattice.Finset
-import Mathlib.Data.Fintype.Pi
-import Mathlib.Data.Fintype.Powerset
-import Mathlib.Data.Fintype.Order
-import Mathlib.Algebra.Order.CompleteField
-import Mathlib.Data.Real.Archimedean
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.Data.Fintype.Card
+public import Mathlib.Data.Fintype.EquivFin
+public import EconCSLib.SocialChoice.FairDivision.Indivisible.Fairness
+public import EconCSLib.SocialChoice.FairDivision.Indivisible.Implications
+public import Mathlib.Order.ConditionallyCompleteLattice.Basic
+public import Mathlib.Order.ConditionallyCompleteLattice.Indexed
+public import Mathlib.Order.ConditionallyCompleteLattice.Finset
+public import Mathlib.Data.Fintype.Pi
+public import Mathlib.Data.Fintype.Powerset
+public import Mathlib.Data.Fintype.Order
+public import Mathlib.Algebra.Order.CompleteField
+public import Mathlib.Algebra.Order.Archimedean.Real.Basic
+public import Mathlib.Algebra.Order.BigOperators.Group.Finset
+public import Mathlib.Data.Fintype.Card
 
 /-!
 # EconCSLib.SocialChoice.FairDivision.Indivisible.MMS
@@ -69,6 +72,8 @@ Unlike EF, EF1, and PROP, full MMS is **not always achievable** for n ≥ 3 agen
   Share Allocations" (ACM TALG 2017)
 * Garg, Taki — "An Improved Approximation Algorithm for Maximin Shares" (EC 2021)
 -/
+
+@[expose] public section
 
 open Finset
 
@@ -158,26 +163,27 @@ lemma mmsValue_le_of_forall
     (h : ∀ B : Allocation N G, IsAllocation allGoods B →
         iInf (fun j : N => v.val i (B j)) ≤ ub) :
     mmsValue v allGoods i ≤ ub := by
-  haveI : Nonempty {A : Allocation N G // IsAllocation allGoods A} := hne
+  have : Nonempty {A : Allocation N G // IsAllocation allGoods A} := hne
   exact ciSup_le fun ⟨B, hB⟩ => h B hB
 
 /-- For nonneg valuations with at least one complete allocation, the MMS value is nonneg.
 
     `hne` ensures the `iSup` is nonempty. `[Fintype G]` makes the allocation subtype
     `[Finite]`, enabling `Finite.le_ciSup` without a separate `BddAbove` hypothesis. -/
-lemma mmsValue_nonneg [Fintype G]
+lemma mmsValue_nonneg [Finite G]
     (v : Valuation N G) (allGoods : Finset G) (i : N)
     (hne : Nonempty {A : Allocation N G // IsAllocation allGoods A})
     (hnonneg : ∀ S : Finset G, 0 ≤ v.val i S) :
     0 ≤ mmsValue v allGoods i := by
-  haveI : Nonempty N := ⟨i⟩
-  haveI : Fintype (Finset G) := Finset.fintype
-  haveI : DecidableEq N := Classical.typeDecidableEq N
-  haveI : Fintype (Allocation N G) :=
+  let := Fintype.ofFinite G
+  have : Nonempty N := ⟨i⟩
+  have : Fintype (Finset G) := Finset.fintype
+  have : DecidableEq N := Classical.typeDecidableEq N
+  have : Fintype (Allocation N G) :=
     @Pi.instFintype N (fun _ => Finset G) _ _ (fun _ => inferInstance)
-  haveI : DecidablePred (fun A' : Allocation N G => IsAllocation allGoods A') :=
+  have : DecidablePred (fun A' : Allocation N G => IsAllocation allGoods A') :=
     Classical.decPred _
-  haveI : Finite {A : Allocation N G // IsAllocation allGoods A} := inferInstance
+  have : Finite {A : Allocation N G // IsAllocation allGoods A} := inferInstance
   obtain ⟨⟨B, hB⟩⟩ := hne
   calc 0 ≤ iInf (fun j : N => v.val i (B j)) :=
         le_ciInf (fun j => hnonneg (B j))
@@ -245,33 +251,34 @@ variable [Fintype N] [DecidableEq G]
     `[Finite]`, enabling `Finite.le_ciSup` in the ← direction.
     `hne` is required by the → direction (to call `ciSup_le`). -/
 theorem isMaxminShare_iff_isAlphaMMS_one
-    [Nonempty N] [Fintype G]
+    [Nonempty N] [Finite G]
     (v : Valuation N G) (allGoods : Finset G) (A : Allocation N G)
     (hne : Nonempty {A' : Allocation N G // IsAllocation allGoods A'}) :
     IsMaxminShare v allGoods A ↔ IsAlphaMMS 1 v allGoods A := by
+  let := Fintype.ofFinite G
   constructor
   · intro hmms
     simp only [IsAlphaMMS, one_mul]
     intro i
-    haveI : Nonempty {A' : Allocation N G // IsAllocation allGoods A'} := hne
+    have : Nonempty {A' : Allocation N G // IsAllocation allGoods A'} := hne
     apply ciSup_le
     intro ⟨B, hB⟩
     obtain ⟨j, hj⟩ := hmms i B hB
     exact le_trans (Finite.ciInf_le (fun j' => v.val i (B j')) j) hj
   · intro halpha i B hB
     simp only [IsAlphaMMS, one_mul] at halpha
-    haveI : Fintype (Finset G) := Finset.fintype
-    haveI : DecidableEq N := Classical.typeDecidableEq N
-    haveI : Fintype (Allocation N G) :=
+    have : Fintype (Finset G) := Finset.fintype
+    have : DecidableEq N := Classical.typeDecidableEq N
+    have : Fintype (Allocation N G) :=
       @Pi.instFintype N (fun _ => Finset G) _ _ (fun _ => inferInstance)
-    haveI : DecidablePred (fun A' : Allocation N G => IsAllocation allGoods A') :=
+    have : DecidablePred (fun A' : Allocation N G => IsAllocation allGoods A') :=
       Classical.decPred _
-    haveI : Finite {A' : Allocation N G // IsAllocation allGoods A'} := inferInstance
+    have : Finite {A' : Allocation N G // IsAllocation allGoods A'} := inferInstance
     obtain ⟨j, _, hj_min⟩ := Finset.exists_min_image Finset.univ (fun j => v.val i (B j))
       ⟨Classical.choice ‹Nonempty N›, Finset.mem_univ _⟩
     refine ⟨j, ?_⟩
     by_contra h_neg
-    push_neg at h_neg
+    push Not at h_neg
     have h1 : iInf (fun j' : N => v.val i (B j')) = v.val i (B j) :=
       le_antisymm (Finite.ciInf_le _ j) (le_ciInf fun j' => hj_min j' (Finset.mem_univ _))
     have h2 : v.val i (A i) < iInf (fun j' : N => v.val i (B j')) := h1 ▸ h_neg
@@ -316,13 +323,15 @@ theorem isAlphaMMS_zero
 
 /-- **`IsMaxminShare` implies α-MMS** for `α ≤ 1` and nonneg MMS values. -/
 theorem IsMaxminShare.isAlphaMMS
-    [Nonempty N] [Fintype G]
+    [Nonempty N] [Finite G]
     (v : Valuation N G) (allGoods : Finset G) (A : Allocation N G)
     (hne : Nonempty {A' : Allocation N G // IsAllocation allGoods A'})
     (hMMS : IsMaxminShare v allGoods A)
     (α : ℝ) (hα_le : α ≤ 1)
     (hmms_nn : ∀ i, 0 ≤ mmsValue v allGoods i) :
-    IsAlphaMMS α v allGoods A :=
+    IsAlphaMMS α v allGoods A := by
+  let := Fintype.ofFinite G
+  exact
   isAlphaMMS_mono_alpha v allGoods A 1 α hα_le hmms_nn
     ((isMaxminShare_iff_isAlphaMMS_one v allGoods A hne).mp hMMS)
 
@@ -342,14 +351,16 @@ variable [Fintype N] [DecidableEq G]
 
     [Budish 2011] -/
 theorem IsProportional.isAlphaMMS_additive
-    [Nonempty N] [Fintype G]
+    [Nonempty N] [Finite G]
     (w : AdditiveValuation N G)
     {allGoods : Finset G} {A : Allocation N G}
     (hne : Nonempty {A' : Allocation N G // IsAllocation allGoods A'})
     (hProp : IsProportional (Fintype.card N) w.toValuation allGoods A)
     (α : ℝ) (hα_le : α ≤ 1)
     (hmms_nn : ∀ i, 0 ≤ mmsValue w.toValuation allGoods i) :
-    IsAlphaMMS α w.toValuation allGoods A :=
+    IsAlphaMMS α w.toValuation allGoods A := by
+  let := Fintype.ofFinite G
+  exact
   IsMaxminShare.isAlphaMMS w.toValuation allGoods A hne
     (IsProportional.isMaxminShare w hProp) α hα_le hmms_nn
 

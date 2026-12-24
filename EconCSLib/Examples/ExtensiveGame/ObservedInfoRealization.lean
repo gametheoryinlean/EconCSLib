@@ -1,9 +1,11 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.GameTheory.ExtensiveGame.Observed.Controlled.Infrastructure.WellFormed
+public import EconCSLib.GameTheory.ExtensiveGame.Observed.Controlled.Infrastructure.WellFormed
 
 /-!
 # Decision-information realization regressions
@@ -13,6 +15,8 @@ coordinates. This file demonstrates why standard EFG models must state
 `AllDecisionInfoRepresented`, then checks that the complete-information
 presentation supplies the certificate.
 -/
+
+@[expose] public section
 
 namespace EconCSLib.Examples.ExtensiveGame.ObservedInfoRealization
 

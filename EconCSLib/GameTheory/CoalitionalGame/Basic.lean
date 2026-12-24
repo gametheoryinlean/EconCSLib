@@ -1,10 +1,12 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-import Mathlib.Tactic.Linarith
+public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Tactic.Linarith
 
 /-!
 # EconCSLib.GameTheory.CoalitionalGame.Basic
@@ -35,6 +37,8 @@ theorems add `[AddCommMonoid U]` or stronger constraints.
 * [MSZ] Maschler, Solan, Zamir, *Game Theory*, Chapter 16
 -/
 
+@[expose] public section
+
 open Finset BigOperators
 
 /-! ### Coalitional game structure -/
@@ -53,10 +57,7 @@ structure CoalitionalGame (N : Type*) (U : Type*) [DecidableEq N] [AddZeroClass 
 
 namespace CoalitionalGame
 
--- `[AddZeroClass U]` is the section-level minimum: provides both `Zero` and `Add`,
--- ensuring a single canonical `Zero` instance throughout the namespace.
-variable {N : Type*} [DecidableEq N] {U : Type*} [AddZeroClass U]
-variable (G : CoalitionalGame N U)
+variable {N : Type*} [DecidableEq N] {U : Type*}
 
 /-! ### Payoff vectors -/
 
@@ -72,19 +73,25 @@ def coalitionPayoff [AddCommMonoid U] (x : PayoffVector N U) (S : Finset N) : U 
 
 /-- A payoff vector is efficient if it distributes exactly `v(N)`. [MSZ 16.1]
     Requires `[Fintype N]` and `[AddCommMonoid U]`. -/
-def IsEfficient [Fintype N] [AddCommMonoid U] (x : PayoffVector N U) : Prop :=
+def IsEfficient [Fintype N] [AddCommMonoid U] (G : CoalitionalGame N U) (x : PayoffVector N U) :
+    Prop :=
   coalitionPayoff x Finset.univ = G.v Finset.univ
 
 /-- A payoff vector is individually rational if each player gets at least
     their singleton worth. Requires `[LE U]`. -/
-def IsIndividuallyRational [LE U] (x : PayoffVector N U) : Prop :=
+def IsIndividuallyRational [AddZeroClass U] (G : CoalitionalGame N U) [LE U]
+    (x : PayoffVector N U) : Prop :=
   ∀ i : N, x i ≥ G.v {i}
 
 /-- An imputation is an efficient and individually rational payoff vector. [MSZ 17.1] -/
-def IsImputation [Fintype N] [AddCommMonoid U] [LE U] (x : PayoffVector N U) : Prop :=
+def IsImputation [Fintype N] [AddCommMonoid U] [LE U] (G : CoalitionalGame N U) (x : PayoffVector N
+    U) : Prop :=
   G.IsEfficient x ∧ G.IsIndividuallyRational x
 
 /-! ### Game properties -/
+
+section
+variable [AddZeroClass U] (G : CoalitionalGame N U)
 
 /-- A game is superadditive if the worth of the union of disjoint coalitions
     is at least the sum of their worths. [MSZ 16.8]
@@ -112,12 +119,16 @@ def IsSimple [Fintype N] [One U] : Prop :=
 def IsWinning [One U] (S : Finset N) : Prop :=
   G.v S = 1
 
+end
+
 /-- A game is additive if `v(S) = ∑_{i ∈ S} v({i})`. [MSZ 17.41]
     Requires `[AddCommMonoid U]`. -/
-def IsAdditive [AddCommMonoid U] : Prop :=
+def IsAdditive [AddCommMonoid U] (G : CoalitionalGame N U) : Prop :=
   ∀ S : Finset N, G.v S = ∑ i ∈ S, G.v {i}
 
 /-! ### Basic theorems -/
+
+variable [AddZeroClass U] (G : CoalitionalGame N U)
 
 /-- Convexity implies superadditivity.
     The `[LE U]` constraint is all that's needed beyond the section's `[AddZeroClass U]`. -/

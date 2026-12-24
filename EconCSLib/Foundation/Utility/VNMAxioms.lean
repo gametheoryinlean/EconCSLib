@@ -1,10 +1,12 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.Foundation.Utility.Lottery
-import EconCSLib.Foundation.Preference
+public import EconCSLib.Foundation.Utility.Lottery
+public import EconCSLib.Foundation.Preference
 
 /-!
 # EconCSLib.Foundation.Utility.VNMAxioms
@@ -31,6 +33,8 @@ preference relation over lotteries.
 
 * [MSZ] Chapter 2, Axioms 2.12–2.17, Exercise 2.5
 -/
+
+@[expose] public section
 
 open Finset BigOperators
 
@@ -264,20 +268,20 @@ private theorem not_transitive : ¬ Transitivity pref := by
   -- pref L₂ L₃ via component 1: 0.3 ≥ 0.2
   -- ¬pref L₁ L₃: 0.4 < 0.5 and 0.1 < 0.2
   let L₁ : Lottery ℚ (Fin 3) := ⟨![2/5, 1/10, 1/2], by
-    refine ⟨fun i => by fin_cases i <;> simp (config := { decide := true }) [*] <;> (try norm_num), ?_⟩
+    refine ⟨fun i => by fin_cases i <;> simp (config := { decide := true }) [*]; norm_num, ?_⟩
     simp [Fin.sum_univ_three]; ring⟩
   let L₂ : Lottery ℚ (Fin 3) := ⟨![3/10, 3/10, 2/5], by
-    refine ⟨fun i => by fin_cases i <;> simp (config := { decide := true }) [*] <;> (try norm_num), ?_⟩
+    refine ⟨fun i => by fin_cases i <;> simp (config := { decide := true }) [*] <;> norm_num, ?_⟩
     simp [Fin.sum_univ_three]; ring⟩
   let L₃ : Lottery ℚ (Fin 3) := ⟨![1/2, 1/5, 3/10], by
-    refine ⟨fun i => by fin_cases i <;> simp (config := { decide := true }) [*] <;> (try norm_num), ?_⟩
+    refine ⟨fun i => by fin_cases i <;> simp (config := { decide := true }) [*]; norm_num, ?_⟩
     simp [Fin.sum_univ_three]; ring⟩
-  have h12 : pref L₁ L₂ := by left; show (2 : ℚ)/5 ≥ 3/10; norm_num
-  have h23 : pref L₂ L₃ := by right; show (3 : ℚ)/10 ≥ 1/5; norm_num
+  have h12 : pref L₁ L₂ := by left; change (2 : ℚ)/5 ≥ 3/10; norm_num
+  have h23 : pref L₂ L₃ := by right; change (3 : ℚ)/10 ≥ 1/5; norm_num
   have h13 := h L₁ L₂ L₃ h12 h23
   rcases h13 with h0 | h1
-  · exact absurd h0 (by show ¬((2 : ℚ)/5 ≥ 1/2); norm_num)
-  · exact absurd h1 (by show ¬((1 : ℚ)/10 ≥ 1/5); norm_num)
+  · exact absurd h0 (by change ¬((2 : ℚ)/5 ≥ 1/2); norm_num)
+  · exact absurd h1 (by change ¬((1 : ℚ)/10 ≥ 1/5); norm_num)
 
 private theorem independent : Independence pref := by
   intro L₁ L₂ N α hα₀ hα₁
@@ -295,16 +299,20 @@ private theorem continuous : Continuity pref := by
   -- Try θ=0 (mix = L₃): works if pref L₃ L₂
   by_cases h₃₂ : pref L₃ L₂
   · refine ⟨0, le_refl 0, by norm_num, ?_⟩
-    exact ⟨by simp only [pref, Lottery.mix, stdSimplex.mix] at h₂₃ ⊢; rcases h₂₃ with h | h <;> [left; right] <;> nlinarith,
-           by simp only [pref, Lottery.mix, stdSimplex.mix] at h₃₂ ⊢; rcases h₃₂ with h | h <;> [left; right] <;> nlinarith⟩
+    exact ⟨by simp only [pref, Lottery.mix, stdSimplex.mix] at h₂₃ ⊢; rcases h₂₃ with h | h <;>
+      [left; right] <;> nlinarith,
+           by simp only [pref, Lottery.mix, stdSimplex.mix] at h₃₂ ⊢; rcases h₃₂ with h | h <;>
+             [left; right] <;> nlinarith⟩
   -- Try θ=1 (mix = L₁): works if pref L₂ L₁
   · by_cases h₂₁ : pref L₂ L₁
     · refine ⟨1, by norm_num, le_refl 1, ?_⟩
-      exact ⟨by simp only [pref, Lottery.mix, stdSimplex.mix] at h₂₁ ⊢; rcases h₂₁ with h | h <;> [left; right] <;> nlinarith,
-             by simp only [pref, Lottery.mix, stdSimplex.mix] at h₁₂ ⊢; rcases h₁₂ with h | h <;> [left; right] <;> nlinarith⟩
+      exact ⟨by simp only [pref, Lottery.mix, stdSimplex.mix] at h₂₁ ⊢; rcases h₂₁ with h | h <;>
+        [left; right] <;> nlinarith,
+             by simp only [pref, Lottery.mix, stdSimplex.mix] at h₁₂ ⊢; rcases h₁₂ with h | h <;>
+               [left; right] <;> nlinarith⟩
     · -- Neither endpoint works ⟹ L₁ strictly dominates L₂ strictly dominates L₃ on both coords
       simp only [pref] at h₃₂ h₂₁
-      push_neg at h₃₂ h₂₁
+      push Not at h₃₂ h₂₁
       obtain ⟨h₃₂_0, h₃₂_1⟩ := h₃₂
       obtain ⟨h₂₁_0, h₂₁_1⟩ := h₂₁
       -- Match component 0: θ = (L₂(0) - L₃(0)) / (L₁(0) - L₃(0))
@@ -368,19 +376,19 @@ private theorem not_independent : ¬ Independence pref := by
   -- mix 1/2 L₁ N: val 0 = 3/5 ≥ 1/2 → pref (mix L₁ N) anything
   -- So pref (mix L₁ N) (mix L₂ N) but ¬pref L₁ L₂. Independence fails.
   let L₁ : Lottery ℚ (Fin 3) := ⟨![2/5, 3/5, 0], by
-    refine ⟨fun i => by fin_cases i <;> simp (config := { decide := true }) [*] <;> (try norm_num), ?_⟩
+    refine ⟨fun i => by fin_cases i <;> simp (config := { decide := true }) [*] <;> norm_num, ?_⟩
     simp [Fin.sum_univ_three]; ring⟩
   let L₂ : Lottery ℚ (Fin 3) := ⟨![3/5, 2/5, 0], by
-    refine ⟨fun i => by fin_cases i <;> simp (config := { decide := true }) [*] <;> (try norm_num), ?_⟩
+    refine ⟨fun i => by fin_cases i <;> simp (config := { decide := true }) [*] <;> norm_num, ?_⟩
     simp [Fin.sum_univ_three]; ring⟩
   let N : Lottery ℚ (Fin 3) := ⟨![4/5, 1/5, 0], by
-    refine ⟨fun i => by fin_cases i <;> simp (config := { decide := true }) [*] <;> (try norm_num), ?_⟩
+    refine ⟨fun i => by fin_cases i <;> simp (config := { decide := true }) [*]; norm_num, ?_⟩
     simp [Fin.sum_univ_three]; ring⟩
   have h_not : ¬ pref L₁ L₂ := by
-    simp only [pref]; push_neg; constructor <;> native_decide
+    simp only [pref]; push Not; constructor <;> decide +kernel
   have h_mix : pref (Lottery.mix (1/2) (by norm_num) (by norm_num) L₁ N)
                      (Lottery.mix (1/2) (by norm_num) (by norm_num) L₂ N) := by
-    simp only [pref, Lottery.mix, stdSimplex.mix]; left; native_decide
+    simp only [pref, Lottery.mix, stdSimplex.mix]; left; decide +kernel
   exact h_not ((h L₁ L₂ N (1/2) (by norm_num) (by norm_num)).mpr h_mix)
 
 private theorem continuous : Continuity pref := by

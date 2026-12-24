@@ -1,14 +1,12 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.OpenProblem.New.Complexity.WordRAM.Search
-import Mathlib.Data.Fintype.Basic
-
-
-
-section
+public import EconCSLib.OpenProblem.New.Complexity.WordRAM.Search
+public import Mathlib.Data.Fintype.Basic
 
 /-!
 # Interaction for problems explicitly allowing oracles or randomness
@@ -23,6 +21,10 @@ unbounded integers. Both requests and responses incur length-dependent cost. The
 problem fixes the environment before the program. The interpreter supplies call and
 sample serial numbers; they are not free computational callbacks.
 -/
+
+@[expose] public section
+section
+
 namespace EconCSLib.OpenProblem.New.WordRAM.Interaction
 open FiniteData
 universe u
@@ -39,6 +41,7 @@ inductive Instruction (Operation : Type u)
 /-- A program over a problem-fixed finite operation alphabet. Dynamic arguments are
 request words, not arbitrary functions or reals embedded in operation names. -/
 structure Program (Operation : Type u) [Fintype Operation] where
+  /-- Instructions of the interactive program. -/
   code : Array (Instruction Operation)
 
 /-- Preserve instruction positions for the core branch. Its execution never uses the
@@ -53,37 +56,52 @@ def Program.localProgram {Operation : Type u} [Fintype Operation] (program : Pro
 /-- A problem-fixed environment. A problem using sampling or random tapes must specify
 their laws, independence, and success criteria. -/
 structure Environment (Operation : Type u) where
+  /-- Oracle response interface. -/
   query : Operation → ℕ → List ℕ → Option (List ℕ)
+  /-- Sampling interface for the interaction. -/
   sample : Operation → ℕ → List ℕ → Option (List ℕ)
+  /-- Random bit at an index, if the tape provides one. -/
   randomTape : ℕ → Option Bool
 
 /-- Machine state and interpreter-maintained interaction counters. -/
 structure State where
+  /-- Current word RAM configuration. -/
   machine : MachineState
+  /-- Number of queries issued so far. -/
   queries : ℕ := 0
+  /-- Number of samples requested so far. -/
   samples : ℕ := 0
+  /-- Number of random bits consumed so far. -/
   randomBits : ℕ := 0
 
 /-- One interactive transition, its status, and its charged cost. -/
 structure StepResult where
+  /-- Interactive state after one step. -/
   state : State
+  /-- Status returned by the interaction step. -/
   status : StepStatus
+  /-- Resource cost of one interaction step. -/
   cost : ℕ
 
-private def fault (state : State) (cost : ℕ := 1) : StepResult :=
+/-- Stop the interaction and record the cost incurred so far in this instruction. -/
+def Internal.fault (state : State) (cost : ℕ := 1) : StepResult :=
   ⟨state, .faulted, cost⟩
 
-private def readBlock (memory : ℕ → ℕ) (start length : ℕ) : List ℕ :=
+open Interaction.Internal
+
+/-- Collect the contiguous request words for the environment. -/
+def Internal.readBlock (memory : ℕ → ℕ) (start length : ℕ) : List ℕ :=
   (List.range length).map fun offset => memory (start + offset)
 
-private def writeBlock : (ℕ → ℕ) → ℕ → List ℕ → (ℕ → ℕ)
+/-- Copy the response words into consecutive addresses. -/
+def Internal.writeBlock : (ℕ → ℕ) → ℕ → List ℕ → (ℕ → ℕ)
   | memory, _, [] => memory
   | memory, start, value :: tail =>
       writeBlock (Function.update memory start value) (start + 1) tail
 
 /-- Bound addresses and returned word values before writing memory. An invalid response
 faults rather than silently truncating. -/
-private def exchange (width : ℕ) (state : State)
+def Internal.exchange (width : ℕ) (state : State)
     (isSample : Bool) (answer : ℕ → List ℕ → Option (List ℕ))
     (argumentStart argumentLength answerStart answerLength : ℕ) : StepResult :=
   let machine := state.machine
@@ -134,8 +152,11 @@ def step {Operation : Type u} [Fintype Operation] (width : ℕ)
 
 /-- Termination, final interactive state, and cumulative execution cost. -/
 structure Result where
+  /-- Reason the interaction terminated. -/
   termination : Termination
+  /-- Final interactive state. -/
   state : State
+  /-- Accumulated cost of the interaction. -/
   cost : ℕ
 
 /-- Fuel-bounded execution; fuel is not visible to the interpreted program. -/

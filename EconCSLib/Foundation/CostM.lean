@@ -1,25 +1,14 @@
 /-
-Copyright (c) 2025 Sorrachai Yingchareonthawornhcai. All rights reserved.
-Copyright (c) 2026 EconCSLib contributors. All rights reserved.
+Copyright (c) 2025 Sorrachai Yingchareonthawornhcai,
+  2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-
-Adapted from `TimeM` in the `leanprover/cslib` project, file
-`Cslib/Algorithms/Lean/TimeM.lean` (Apache 2.0). The monad core,
-`Pure`/`Bind`/`Functor`/`Seq` instances, `Monad`/`LawfulMonad`
-instances, `tick`, and the `✓` notation closely follow the upstream
-design. Modifications by EconCSLib contributors (generalization from
-time to general cost monoids; `par`/`parList`; `Bounded`/`IsPolyBounded`
-predicates; `CoeHead` projection).
-
-Original authors:    Sorrachai Yingchareonthawornhcai, Eric Wieser
-Upstream:            https://github.com/leanprover/cslib
-Pinned upstream rev: c7944a9fb44c3298f1a960a5e574ab23a6ab8ed5
-Upstream file:       Cslib/Algorithms/Lean/TimeM.lean
+Authors: Sorrachai Yingchareonthawornhcai, Eric Wieser, EconCSLib contributors
 -/
+module
 
-import Mathlib.Algebra.Group.Defs
-import Mathlib.Order.Lattice
-import Mathlib.Order.BoundedOrder.Basic
+public import Mathlib.Algebra.Group.Defs
+public import Mathlib.Order.Lattice
+public import Mathlib.Order.BoundedOrder.Basic
 
 /-!
 # EconCSLib.Foundation.CostM
@@ -124,7 +113,22 @@ Original authors of `TimeM`: **Sorrachai Yingchareonthawornhcai** and
   giving `(m : A)` shorthand at use sites.
 * Companion modules `Foundation/CostM/Cells.lean` (tropical / peak
   memory) and `Foundation/CostM/Visited.lean` (idempotent / footprint).
+
+Adapted from `TimeM` in the `leanprover/cslib` project, file
+`Cslib/Algorithms/Lean/TimeM.lean` (Apache 2.0). The monad core,
+`Pure`/`Bind`/`Functor`/`Seq` instances, `Monad`/`LawfulMonad`
+instances, `tick`, and the `✓` notation closely follow the upstream
+design. Modifications by EconCSLib contributors (generalization from
+time to general cost monoids; `par`/`parList`; `Bounded`/`IsPolyBounded`
+predicates; `CoeHead` projection).
+
+Original authors:    Sorrachai Yingchareonthawornhcai, Eric Wieser
+Upstream:            https://github.com/leanprover/cslib
+Pinned upstream rev: c7944a9fb44c3298f1a960a5e574ab23a6ab8ed5
+Upstream file:       Cslib/Algorithms/Lean/TimeM.lean
 -/
+
+@[expose] public section
 
 /-- Writer monad over an arbitrary additive monoid `C`.
 
@@ -135,7 +139,7 @@ specific complexity measures. -/
 @[ext]
 structure CostM (C : Type*) (A : Type*) where
   /-- The result of the computation. -/
-  ret  : A
+  ret : A
   /-- The accumulated cost in `C`. -/
   cost : C
 

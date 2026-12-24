@@ -1,13 +1,11 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.OpenProblem.New.Complexity.WordRAM.FiniteData
-
-
-
-section
+public import EconCSLib.OpenProblem.New.Complexity.WordRAM.FiniteData
 
 /-!
 # Search interfaces for the mini core
@@ -17,6 +15,10 @@ outputs; this layer checks a solution relation using the original `WordRAM.run` 
 its actual cost. It adds no machine, declared-cost callback, or axiom, and does not
 formalize a Turing-machine simulation theorem.
 -/
+
+@[expose] public section
+section
+
 namespace EconCSLib.OpenProblem.New.WordRAM.Search
 open FiniteData
 
@@ -40,7 +42,9 @@ def SolvesWithin (model : Model) (program : Program)
 cannot inspect the fuel witness. -/
 structure Solver (model : Model)
     (valid : Code → Prop) (solution : Code → Code → Prop) where
+  /-- Program solving the search problem. -/
   program : Program
+  /-- Step budget for the search program. -/
   fuel : Code → ℕ
   correct : ∀ input, valid input → ∃ output,
     (execution model program (fuel input) input).termination = .halted (words output) ∧
@@ -85,36 +89,48 @@ abbrev ComputesTableWithin := @ComputesRepresentableTableWithin
 /-- A promised bitstream search problem, without implicit totality or polynomial-time
 verifiability of its solution relation. -/
 structure Problem where
+  /-- Predicate recognizing valid encoded instances. -/
   valid : Code → Prop
+  /-- Relation between an instance and an acceptable witness. -/
   solution : Code → Code → Prop
 
 /-- Both reduction maps have bounded Word-RAM implementations. Solution mapping receives a
 framed source-input/target-output pair. -/
 structure Reduction (source target : Problem) where
+  /-- Transform a source instance into a target instance. -/
   mapInput : Code → Code
+  /-- Recover a source witness from the instance and target witness. -/
   mapOutput : Code → Code → Code
   maps_valid : ∀ input, source.valid input → target.valid (mapInput input)
   preserves_solution : ∀ input output,
     source.valid input → target.solution (mapInput input) output →
       source.solution input (mapOutput input output)
-  input_model : Model
-  input_program : Program
-  input_coefficient : ℕ
-  input_exponent : ℕ
-  input_computed : ComputesWithin input_model input_program
-    input_coefficient input_exponent mapInput
-  output_model : Model
-  output_program : Program
-  output_coefficient : ℕ
-  output_exponent : ℕ
+  /-- Machine model for the input transformation. -/
+  inputModel : Model
+  /-- Program implementing the input transformation. -/
+  inputProgram : Program
+  /-- Coefficient of the input transformation's polynomial bound. -/
+  inputCoefficient : ℕ
+  /-- Exponent of the input transformation's polynomial bound. -/
+  inputExponent : ℕ
+  input_computed : ComputesWithin inputModel inputProgram
+    inputCoefficient inputExponent mapInput
+  /-- Machine model for witness recovery. -/
+  outputModel : Model
+  /-- Program implementing witness recovery. -/
+  outputProgram : Program
+  /-- Coefficient of the witness recovery bound. -/
+  outputCoefficient : ℕ
+  /-- Exponent of the witness recovery bound. -/
+  outputExponent : ℕ
   output_computed : ∀ input output,
     ∃ fuel result,
-      (execution output_model output_program fuel (pairCode input output)).termination =
+      (execution outputModel outputProgram fuel (pairCode input output)).termination =
         .halted (words result) ∧
       result = mapOutput input output ∧
-      (execution output_model output_program fuel (pairCode input output)).cost ≤
-        output_coefficient *
-          (bitSize output_model (pairCode input output) + 1) ^ output_exponent
+      (execution outputModel outputProgram fuel (pairCode input output)).cost ≤
+        outputCoefficient *
+          (bitSize outputModel (pairCode input output) + 1) ^ outputExponent
 
 /-- Existence of a reduction with implemented forward and backward maps. -/
 def ReducesTo (source target : Problem) : Prop :=

@@ -39,10 +39,10 @@ Formally: the cardinality predicate $n \mapsto \exists C\ \mathrm{decisive\ of\ 
 is well-founded on $\mathbb{N}$, and its minimum equals $1$.
 
 In Lean: `SocialChoice.Voting.decisive_minimal` (proves
-`Minimal (exists_nonempty_decisive_of_size F) 1`), with the existence half
+`Minimal (HasNonemptyDecisiveSetOfSize F) 1`), with the existence half
 `SocialChoice.Voting.exists_minimal_decisive_coalition`. Both are public lemmas
 of the Arrow development in `Decisive.lean`, over the predicate
-`SocialChoice.Voting.exists_nonempty_decisive_of_size`.
+`SocialChoice.Voting.HasNonemptyDecisiveSetOfSize`.
 
 ## Proof sketch
 

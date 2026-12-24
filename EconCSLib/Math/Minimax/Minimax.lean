@@ -1,10 +1,12 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.Math.Minimax.SkewSymmetric
-import EconCSLib.Math.Simplex
+public import EconCSLib.Math.Minimax.SkewSymmetric
+public import EconCSLib.Math.Simplex
 
 /-!
 # EconCSLib.Math.Minimax.Minimax
@@ -18,6 +20,8 @@ gives a value-0 optimal `z = (p, q, λ)`; reading off the blocks and normalising
 by `∑ p` yields the optimal mixed strategies and the value.
 -/
 
+@[expose] public section
+
 open Finset BigOperators
 
 namespace Minimax
@@ -25,12 +29,12 @@ namespace Minimax
 variable {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
 
 /-- `SkewSymmetric.optimal` transported to an arbitrary nonempty finite index. -/
-theorem skew_optimal {K : Type*} [Fintype K] [DecidableEq K] [Nonempty K]
-    (S : K → K → 𝕜) (hS : ∀ k l, S k l = - S l k) :
+theorem skew_optimal {K : Type*} [Fintype K] [Nonempty K]
+    (S : K → K → 𝕜) (hS : ∀ k l, S k l = -S l k) :
     ∃ z : K → 𝕜, (∀ k, 0 ≤ z k) ∧ (∑ k, z k = 1) ∧ (∀ l, 0 ≤ ∑ k, z k * S k l) := by
   classical
   let e : K ≃ Fin (Fintype.card K) := Fintype.equivFin K
-  haveI : NeZero (Fintype.card K) := ⟨Fintype.card_ne_zero⟩
+  have : NeZero (Fintype.card K) := ⟨Fintype.card_ne_zero⟩
   set S' : Fin (Fintype.card K) → Fin (Fintype.card K) → 𝕜 :=
     fun a b => S (e.symm a) (e.symm b) with hS'
   obtain ⟨z', hz'_nn, hz'_sum, hz'_col⟩ :=
@@ -60,9 +64,13 @@ def symMat (A : I → J → 𝕜) : (I ⊕ J ⊕ Unit) → (I ⊕ J ⊕ Unit) �
   | Sum.inr (Sum.inr _), Sum.inr (Sum.inl _) => -1
   | Sum.inr (Sum.inr _), Sum.inr (Sum.inr _) => 0
 
+omit [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [Fintype I] [Fintype J] [DecidableEq I] [DecidableEq J]
+    [Nonempty I] [Nonempty J] in
 theorem symMat_skew (A : I → J → 𝕜) : ∀ k l, symMat A k l = - symMat A l k := by
   rintro (i | (j | _)) (i' | (j' | _)) <;> simp [symMat]
 
+omit [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [DecidableEq I] [DecidableEq J] [Nonempty I]
+    [Nonempty J] in
 /-- Split a sum over `I ⊕ J ⊕ Unit` into the three blocks. -/
 private theorem sum_blocks (f : (I ⊕ J ⊕ Unit) → 𝕜) :
     ∑ k, f k = (∑ i, f (Sum.inl i)) + (∑ j, f (Sum.inr (Sum.inl j)))
@@ -70,6 +78,7 @@ private theorem sum_blocks (f : (I ⊕ J ⊕ Unit) → 𝕜) :
   have hu : (∑ u : Unit, f (Sum.inr (Sum.inr u))) = f (Sum.inr (Sum.inr ())) := by simp
   rw [Fintype.sum_sum_type, Fintype.sum_sum_type, hu, ← add_assoc]
 
+omit [DecidableEq I] [DecidableEq J] in
 /-- **Minimax for a strictly positive game.** -/
 theorem minimax_pos (A : I → J → 𝕜) (hA : ∀ i j, 0 < A i j) :
     ∃ (x : I → 𝕜) (y : J → 𝕜) (v : 𝕜),
@@ -132,7 +141,7 @@ theorem minimax_pos (A : I → J → 𝕜) (hA : ∀ i j, 0 < A i j) :
       obtain ⟨i₀⟩ := ‹Nonempty I›
       have hAq_pos : 0 < ∑ j, A i₀ j * q j := by
         obtain ⟨j₁, -, hj₁⟩ : ∃ j ∈ (Finset.univ : Finset J), 0 < q j := by
-          by_contra hc; push_neg at hc
+          by_contra hc; push Not at hc
           exact one_ne_zero (hsumq1.symm.trans
             (Finset.sum_eq_zero (fun j hj => le_antisymm (hc j hj) (hq_nn j))))
         exact Finset.sum_pos' (fun j _ => mul_nonneg (hA i₀ j).le (hq_nn j))
@@ -165,6 +174,7 @@ theorem minimax_pos (A : I → J → 𝕜) (hA : ∀ i j, 0 < A i j) :
         ≤ lam * (∑ i, p i) := mul_le_mul_of_nonneg_right (hcolI i) hsump_pos.le
       _ ≤ lam * (∑ j, q j) := mul_le_mul_of_nonneg_left hcolU hlam_nn
 
+omit [DecidableEq I] [DecidableEq J] in
 /-- **Ordered-field von Neumann minimax.** Every finite two-player zero-sum
 game over a linearly ordered field has a value and optimal mixed strategies. -/
 theorem minimax (A : I → J → 𝕜) :

@@ -1,11 +1,13 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.GameTheory.StrategicGame.NashEquilibrium
-import Mathlib.Algebra.Order.Field.Basic
-import Mathlib.Tactic.Linarith
+public import EconCSLib.GameTheory.StrategicGame.NashEquilibrium
+public import Mathlib.Algebra.Order.Field.Basic
+public import Mathlib.Tactic.Linarith
 
 /-!
 # EconCSLib.GameTheory.StrategicGame.PotentialGame
@@ -28,6 +30,8 @@ all unilateral incentives.
 * [AGT] Chapter 18
 * Monderer, D. and Shapley, L.S. (1996). "Potential Games".
 -/
+
+@[expose] public section
 
 namespace StrategicGame
 
@@ -58,8 +62,6 @@ section Theorems
 variable [Field U] [LinearOrder U] [IsStrictOrderedRing U]
 variable {G : StrategicGame N U}
 
-set_option linter.unusedSectionVars false
-
 /-- A profile maximizing an exact potential is a Nash equilibrium. -/
 theorem IsExactPotential.maximizer_is_nash {Φ : G.Profile → U}
     (hΦ : IsExactPotential G Φ) {σ : G.Profile}
@@ -75,6 +77,7 @@ theorem IsExactPotential.maximizer_is_nash {Φ : G.Profile → U}
   -- So payoff(dev) - payoff(σ) ≤ 0, i.e., payoff(dev) ≤ payoff(σ)
   linarith
 
+omit [Field U] [IsStrictOrderedRing U] in
 /-- Nash ↔ local maximizer of ordinal potential. -/
 theorem IsOrdinalPotential.isNash_iff_localMax {Φ : G.Profile → U}
     (hΦ : IsOrdinalPotential G Φ) {σ : G.Profile} :
@@ -84,7 +87,7 @@ theorem IsOrdinalPotential.isNash_iff_localMax {Φ : G.Profile → U}
   · -- Nash → local max: if payoff doesn't improve, Φ doesn't improve
     intro hN i s'
     by_contra h
-    push_neg at h
+    push Not at h
     -- h: Φ(deviate) > Φ(σ), so by ordinal potential: payoff(deviate) > payoff(σ)
     have := (hΦ i σ s').mpr h
     -- But Nash says payoff(deviate) ≤ payoff(σ)
@@ -92,7 +95,7 @@ theorem IsOrdinalPotential.isNash_iff_localMax {Φ : G.Profile → U}
   · -- Local max → Nash: if Φ doesn't improve, payoff doesn't improve
     intro hmax i s'
     by_contra h
-    push_neg at h
+    push Not at h
     -- h: payoff(deviate) > payoff(σ), so by ordinal potential: Φ(deviate) > Φ(σ)
     have := (hΦ i σ s').mp h
     -- But local max says Φ(deviate) ≤ Φ(σ)

@@ -1,10 +1,12 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.GameTheory.StrategicGame.ZeroSum.Basic
-import Mathlib.Data.Fintype.Pi
+public import EconCSLib.GameTheory.StrategicGame.ZeroSum.Basic
+public import Mathlib.Data.Fintype.Pi
 
 /-!
 # EconCSLib.Examples.MatchingPennies
@@ -29,6 +31,8 @@ This is the canonical small two-player zero-sum game (`MSZ` Example 4.40).
 Payoffs are `ℤ`-valued (entries are ±1); `ℤ` has decidable equality, enabling
 `decide` to evaluate the zero-sum predicate against the four-profile finite case.
 -/
+
+@[expose] public section
 
 /-- The two coin faces. -/
 inductive Coin | Heads | Tails

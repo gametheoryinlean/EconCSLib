@@ -1,20 +1,24 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.Foundation.Utility.Lottery
-import EconCSLib.MechanismDesign.Auction.MechBayesian
-import EconCSLib.OpenProblem.Util.Answer
-import Mathlib.Analysis.Calculus.Deriv.Basic
-import Mathlib.Analysis.Convex.Function
-import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
-import Mathlib.MeasureTheory.Constructions.Pi
-import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import EconCSLib.Foundation.Utility.Lottery
+public import EconCSLib.MechanismDesign.Auction.MechBayesian
+public import EconCSLib.OpenProblem.Util.Answer
+public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.Analysis.Convex.Function
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
+public import Mathlib.MeasureTheory.Constructions.Pi
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # 20. The public-budget welfare revelation gap
 -/
+
+@[expose] public section
 
 
 
@@ -38,8 +42,10 @@ noncomputable section
 
 /-- A bounded nonnegative value prior, allowing atoms and a zero upper bound. -/
 structure PublicBudgetDistribution where
+  /-- Probability law of values in the public-budget model. -/
   measure : Measure ℝ
   probability : IsProbabilityMeasure measure
+  /-- Upper bound on the support of the value distribution. -/
   supportUpper : ℝ
   supportUpper_nonnegative : 0 ≤ supportUpper
   supported : measure (Set.Icc 0 supportUpper) = 1
@@ -59,7 +65,9 @@ def iidValueProfileMeasure (F : PublicBudgetDistribution) (n : ℕ) :
 /-- A fixed allocation/payment rule. Total allocation probability is at most one; prior
 independence belongs to the quantified family, not this outcome type. -/
 structure PublicBudgetOutcome (n : ℕ) where
+  /-- Allocation to each bidder at the reported profile. -/
   allocation : (Fin n → ℝ) → Fin n → ℝ
+  /-- Payment charged to each bidder at the reported profile. -/
   payment : (Fin n → ℝ) → Fin n → ℝ
   allocation_mem : ∀ reports i,
     0 ≤ allocation reports i ∧ allocation reports i ≤ 1
@@ -126,6 +134,7 @@ abbrev PriorClass := Set PublicBudgetDistribution
 
 /-- Public service weights of n positions; fewer positions are padded by zero weights. -/
 structure PositionEnvironment (n : ℕ) where
+  /-- Weight or click rate of each position. -/
   weight : Fin n → ℝ
   weight_mem : ∀ j, 0 ≤ weight j ∧ weight j ≤ 1
   decreasing : Antitone weight
@@ -142,7 +151,9 @@ def PositionEnvironment.service {n : ℕ} (E : PositionEnvironment n)
 
 /-- A direct position-auction outcome rule; withholding positions is allowed. -/
 structure PositionOutcome (n : ℕ) where
+  /-- Lottery over position assignments at the reported profile. -/
   allocation : (Fin n → ℝ) → Lottery ℝ (PositionAssignment n)
+  /-- Payments associated with the reported profile. -/
   payment : (Fin n → ℝ) → Fin n → ℝ
   allocation_measurable : ∀ a, Measurable (fun reports => (allocation reports).val a)
   payment_measurable : ∀ i, Measurable (fun reports => payment reports i)
@@ -272,7 +283,9 @@ inductive EquilibriumSelection where
 /-- Actual action-dependent feasible assignments and nonnegative payments. The common
 action space allows symmetric auctions without restricting reports to bids. -/
 structure StrategicPositionMechanism (n : ℕ) where
+  /-- Actions available in the strategic mechanism. -/
   Action : Type
+  /-- The underlying allocation and transfer mechanism. -/
   toMechanismWithTransfers :
     MechanismWithTransfers (Fin n) (fun _ => Action) (Lottery ℝ (PositionAssignment n)) ℝ
   payment_nonnegative : ∀ actions i, 0 ≤ toMechanismWithTransfers.paymentRule actions i
@@ -300,6 +313,7 @@ def StrategicPositionMechanism.IsSymmetric {n : ℕ}
 /-- A common withdrawal action gives zero service and payment against every profile. -/
 structure StrategicPositionMechanism.Withdrawal {n : ℕ}
     (M : StrategicPositionMechanism n) (E : PositionEnvironment n) where
+  /-- Action selected by the strategy. -/
   action : M.Action
   service_zero : ∀ actions i,
     E.service (M.allocation (Function.update actions i action)) i = 0
@@ -335,7 +349,9 @@ from withdrawal, not used to discard unfavorable equilibria. Budget bounds make 
 integrability condition routine for measurable deviations. -/
 structure StrategicPositionEquilibrium {n : ℕ} (M : StrategicPositionMechanism n)
     (E : PositionEnvironment n) (F : PublicBudgetDistribution) where
+  /-- Strategy profile witnessing the strategic outcome. -/
   strategy : M.Strategy
+  /-- Position outcome induced by the specified strategy. -/
   induced : PositionOutcome n
   allocation_eq : ∀ values, induced.allocation values = M.allocation (M.actions strategy values)
   payment_eq : ∀ values i, induced.payment values i = M.payment (M.actions strategy values) i
@@ -438,8 +454,11 @@ noncomputable def ReferencePublicBudgetRevelationGapQuestion
 
 /-- An answer identifies numerical factors. -/
 structure PublicBudgetGapAnswer where
+  /-- Performance factor for truthful mechanisms. -/
   truthfulFactor : ℝ
+  /-- Performance factor for strategic mechanisms. -/
   strategicFactor : ℝ
+  /-- Separation of the truthful and strategic welfare guarantees. -/
   gap : ℝ
 
 /-- Correctness against the explicit symmetric, robust strategic-action reference. -/

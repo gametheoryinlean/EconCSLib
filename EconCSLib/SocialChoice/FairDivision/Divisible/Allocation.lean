@@ -1,11 +1,13 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.SocialChoice.FairDivision.Basic
-import Mathlib.MeasureTheory.Measure.MeasureSpace
-import Mathlib.Order.OrdContinuous
+public import EconCSLib.SocialChoice.FairDivision.Basic
+public import Mathlib.MeasureTheory.Measure.Basic
+public import Mathlib.Order.OrdContinuous
 
 /-!
 # EconCSLib.SocialChoice.FairDivision.Divisible.Allocation
@@ -15,6 +17,8 @@ Allocation-side infrastructure for divisible goods (cake cutting).
 This file contains only the share/allocation representation and measurable
 partition predicates. Valuation-side material lives in `Divisible.Valuation`.
 -/
+
+@[expose] public section
 
 namespace SocialChoice
 namespace FairDivision

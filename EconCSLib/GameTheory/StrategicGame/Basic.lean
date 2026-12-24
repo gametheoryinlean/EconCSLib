@@ -1,10 +1,12 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import Mathlib.Logic.Function.Basic
-import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Logic.Function.Basic
+public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 
 /-!
 # EconCSLib.GameTheory.StrategicGame.Basic
@@ -25,6 +27,8 @@ Defines `StrategicGame`, the central structure of the library.
 - `Profile G` = `∀ i, G.strategy i` (a choice of strategy for each player).
 - `deviate σ i s'` is owned by `StrategicGame`, not by a standalone core profile abstraction.
 -/
+
+@[expose] public section
 
 /-- A strategic game (normal-form game) with players `N` and utilities in `U`.
 
@@ -65,19 +69,16 @@ namespace Profile
 variable {G : StrategicGame N U} [DecidableEq N]
 
 /-- Deviating to the same strategy is the identity. -/
-@[simp]
 theorem deviate_self (σ : G.Profile) (i : N) :
     deviate σ i (σ i) = σ := by
   simp [StrategicGame.deviate]
 
 /-- At the deviated player, the updated profile returns the new strategy. -/
-@[simp]
 theorem deviate_same (σ : G.Profile) (i : N) (s' : G.strategy i) :
     deviate σ i s' i = s' := by
   simp [StrategicGame.deviate]
 
 /-- At every other player, the updated profile is unchanged. -/
-@[simp]
 theorem deviate_of_ne (σ : G.Profile) (i : N) (s' : G.strategy i) {j : N} (h : j ≠ i) :
     deviate σ i s' j = σ j := by
   simp [StrategicGame.deviate, h]

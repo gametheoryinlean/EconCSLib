@@ -1,10 +1,12 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.Foundation.CostM
-import EconCSLib.Foundation.CostM.Cells
+public import EconCSLib.Foundation.CostM
+public import EconCSLib.Foundation.CostM.Cells
 
 /-!
 # EconCSLib.Examples.CostM.BoyerMoore
@@ -44,6 +46,8 @@ when one exists) is intentionally not proven here: the design point is
 that complexity and correctness live on different fields (`.cost` vs
 `.ret`) and decouple cleanly.
 -/
+
+@[expose] public section
 
 namespace BoyerMoore
 

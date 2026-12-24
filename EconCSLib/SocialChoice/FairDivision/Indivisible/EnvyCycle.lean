@@ -1,13 +1,15 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.SocialChoice.FairDivision.Indivisible.Instance
-import Mathlib.Data.Fintype.Pi
-import Mathlib.Data.Finset.Max
-import Mathlib.Data.List.Range
-import Mathlib.Tactic
+public import EconCSLib.SocialChoice.FairDivision.Indivisible.Instance
+public import Mathlib.Data.Fintype.Pi
+public import Mathlib.Data.Finset.Max
+public import Mathlib.Data.List.Range
+public import Mathlib.Tactic
 
 /-!
 # EconCSLib.SocialChoice.FairDivision.Indivisible.EnvyCycle
@@ -86,11 +88,9 @@ count is bounded and the loop terminates.
 * Bouveret, Chevaleyre, Maudet — COMSOC Handbook, Ch. 12 [BCM]
 -/
 
-open Finset
--- Proofs here use that `Allocation N G` unfolds to `N → Finset G` when matching implicit
--- arguments (for example in `Function.update`), which Lean v4.36 no longer does by default.
-set_option backward.isDefEq.respectTransparency false
+@[expose] public section
 
+open Finset
 namespace SocialChoice
 namespace FairDivision
 namespace Indivisible
@@ -165,7 +165,7 @@ lemma isEnvyCycle_length_ge_two (v : Valuation N G) (A : Allocation N G)
     (l : List N) (hcyc : isEnvyCycle v A l) : 2 ≤ l.length := by
   obtain ⟨hlen, _, hedge⟩ := hcyc
   by_contra h
-  push_neg at h
+  push Not at h
   -- `hlen` rules out length 0; `h` gives length < 2; so length = 1.
   have h1 : l.length = 1 := by omega
   -- At position 0, the successor is (0 + 1) % 1 = 0: the same position.
@@ -279,33 +279,71 @@ lemma rotateBundles_mem (A : Allocation N G) (l : List N) (i : N) (h : i ∈ l) 
       ∃ k' : Fin l.length, (k'.val = (k.val + 1) % l.length) ∧
         rotateBundles A l i = A (l.get k') := by
   obtain ⟨ k, hk ⟩ := List.mem_iff_get.mp h;
-  obtain ⟨ k', hk' ⟩ : ∃ k' : Fin l.length, l.get k' = i ∧ ∀ j : Fin l.length, l.get j = i → j ≤ k' := by
-    exact ⟨ Finset.max' ( Finset.univ.filter fun j => l.get j = i ) ⟨ k, Finset.mem_filter.mpr ⟨ Finset.mem_univ _, hk ⟩ ⟩, Finset.mem_filter.mp ( Finset.max'_mem ( Finset.univ.filter fun j => l.get j = i ) ⟨ k, Finset.mem_filter.mpr ⟨ Finset.mem_univ _, hk ⟩ ⟩ ) |>.2, fun j hj => Finset.le_max' _ _ ( by aesop ) ⟩;
-  refine' ⟨ k', hk'.1, ⟨ ⟨ ( k' + 1 ) % l.length, Nat.mod_lt _ ( Fin.pos k' ) ⟩, rfl, _ ⟩ ⟩ ; simp +decide [ rotateBundles ] ;
-  -- By definition of `zip`, the last element in the list `l.zip (l.tail ++ l.head?.toList)` where the first component is `i` is at index `k'`.
-  have h_last : List.getLast? (List.zip l (l.tail ++ l.head?.toList) |>.filter (fun p => p.1 = i)) = some (i, l.get ⟨(k'.val + 1) % l.length, Nat.mod_lt _ (Fin.pos k')⟩) := by
-    have h_last : List.getLast? (List.map (fun j : Fin l.length => (l.get j, l.get ⟨(j.val + 1) % l.length, Nat.mod_lt _ (Fin.pos j)⟩)) (List.filter (fun j : Fin l.length => l.get j = i) (List.finRange l.length))) = some (i, l.get ⟨(k'.val + 1) % l.length, Nat.mod_lt _ (Fin.pos k')⟩) := by
-      have h_last : List.getLast? (List.filter (fun j : Fin l.length => l.get j = i) (List.finRange l.length)) = some k' := by
-        have h_sorted : List.Pairwise (· ≤ ·) (List.filter (fun j : Fin l.length => l.get j = i) (List.finRange l.length)) := by
+  obtain ⟨ k', hk' ⟩ : ∃ k' : Fin l.length, l.get k' = i ∧ ∀ j : Fin l.length, l.get j = i → j
+      ≤ k' := by
+    exact ⟨ Finset.max' ( Finset.univ.filter fun j => l.get j = i ) ⟨ k,
+      Finset.mem_filter.mpr ⟨ Finset.mem_univ _, hk ⟩ ⟩, Finset.mem_filter.mp ( Finset.max'_mem
+      ( Finset.univ.filter fun j => l.get j = i ) ⟨ k, Finset.mem_filter.mpr ⟨ Finset.mem_univ _,
+      hk ⟩ ⟩ ) |>.2, fun j hj => Finset.le_max' _ _ ( by aesop ) ⟩;
+  refine ⟨ k', hk'.1, ⟨ ⟨ ( k' + 1 ) % l.length, Nat.mod_lt _ ( Fin.pos k' ) ⟩, rfl, ?_ ⟩ ⟩;
+    simp +decide only [rotateBundles, List.get_eq_getElem];
+  -- By definition of `zip`, the last element in the list `l.zip (l.tail ++ l.head?.toList)` where
+  -- the first component is `i` is at index `k'`.
+  have h_last : List.getLast? (List.zip l (l.tail ++ l.head?.toList) |>.filter (fun p =>
+      p.1 = i)) = some (i, l.get ⟨(k'.val + 1) % l.length, Nat.mod_lt _ (Fin.pos k')⟩) := by
+    have h_last : List.getLast? (List.map (fun j : Fin l.length => (l.get j, l.get ⟨(j.val
+        + 1) % l.length, Nat.mod_lt _ (Fin.pos j)⟩)) (List.filter (fun j : Fin l.length =>
+        l.get j = i) (List.finRange l.length))) = some (i, l.get ⟨(k'.val + 1) % l.length,
+        Nat.mod_lt _ (Fin.pos k')⟩) := by
+      have h_last : List.getLast? (List.filter (fun j : Fin l.length =>
+          l.get j = i) (List.finRange l.length)) = some k' := by
+        have h_sorted : List.Pairwise (· ≤ ·) (List.filter (fun j : Fin l.length =>
+            l.get j = i) (List.finRange l.length)) := by
           exact List.Pairwise.filter _ (List.pairwise_le_finRange l.length)
-        have h_last : ∀ {l : List (Fin l.length)}, List.Pairwise (· ≤ ·) l → (∀ j ∈ l, j ≤ k') → k' ∈ l → List.getLast? l = some k' := by
-          intros l hl_sorted hl_le_k' hl_mem_k'; induction' l using List.reverseRecOn with l ih <;> simp_all +decide [ List.getLast? ] ;
-          cases l <;> simp_all +decide [ List.getLast ];
+        have h_last : ∀ {l : List (Fin l.length)}, List.Pairwise (· ≤ ·) l → (∀ j ∈ l,
+            j ≤ k') → k' ∈ l → List.getLast? l = some k' := by
+          intros l hl_sorted hl_le_k' hl_mem_k'; induction l using List.reverseRecOn <;>
+            simp_all +decide [ List.getLast? ];
+          cases l <;> simp_all +decide;
           cases hl_mem_k' <;> grind
-        exact h_last h_sorted ( fun j hj => hk'.2 j <| by simpa using List.mem_filter.mp hj |>.2 ) <| List.mem_filter.mpr ⟨ List.mem_finRange _, by simpa using hk'.1 ⟩;
+        exact h_last h_sorted ( fun j hj => hk'.2 j <| by simpa using List.mem_filter.mp hj |>.2 )
+          <| List.mem_filter.mpr ⟨ List.mem_finRange _, by simpa using hk'.1 ⟩;
       grind +revert;
-    have h_zip : List.zip l (l.tail ++ l.head?.toList) = List.map (fun j : Fin l.length => (l.get j, l.get ⟨(j.val + 1) % l.length, Nat.mod_lt _ (Fin.pos j)⟩)) (List.finRange l.length) := by
-      refine' List.ext_get _ _ <;> simp +decide;
+    have h_zip : List.zip l (l.tail ++ l.head?.toList) = List.map (fun j : Fin l.length => (l.get j,
+        l.get ⟨(j.val + 1) % l.length, Nat.mod_lt _ (Fin.pos j)⟩)) (List.finRange l.length) := by
+      refine List.ext_get ?_ ?_ <;> simp +decide only [List.length_zip, List.length_append,
+        List.length_tail, List.get_eq_getElem, List.length_map, List.length_finRange, inf_eq_left,
+        lt_min_iff, List.getElem_zip, List.getElem_map, List.getElem_finRange, Fin.cast_mk,
+        Prod.mk.injEq, true_and, forall_and_index];
       · cases l <;> simp +decide;
-      · intro n hn hn' hn''; rcases l with ( _ | ⟨ x, _ | ⟨ y, l ⟩ ⟩ ) <;> simp_all +decide ;
-        rcases n with ( _ | n ) <;> simp_all +decide [ Nat.mod_eq_of_lt ];
-        rw [ List.getElem_append ] ; simp +decide;
-        split_ifs <;> simp_all +decide [ Nat.mod_eq_of_lt ];
+      · intro n hn hn' hn''; rcases l with ( _ | ⟨ x, _ | ⟨ y, l ⟩ ⟩ ) <;> simp_all +decide only
+          [List.not_mem_nil, List.mem_cons, or_false, List.get_eq_getElem, List.length_cons,
+          List.length_nil, Nat.reduceAdd, Fin.val_eq_zero, List.getElem_cons_zero,
+          le_of_subsingleton, imp_self, implies_true, and_self, zero_add, Nat.mod_self,
+          Fin.zero_eta, Fin.isValue, decide_true, List.filter_true, List.map_const',
+          List.length_finRange, List.replicate_one, List.getLast?_singleton, List.tail_cons,
+          List.head?_cons, Option.toList_some, List.nil_append, List.getElem_singleton,
+          Nat.add_mod_right, List.getLast?_map, List.getLast?_filter, Option.map_eq_some_iff,
+          Prod.mk.injEq, List.cons_append];
+        rcases n with ( _ | n ) <;> simp_all +decide only [List.getElem_cons_zero, zero_add,
+          lt_add_iff_pos_left, Order.lt_add_one_iff, zero_le, Nat.mod_eq_of_lt,
+          List.getElem_cons_succ];
+        rw [ List.getElem_append ]; simp +decide only [List.getElem_singleton];
+        split_ifs <;> simp_all +decide only [List.length_cons, Order.lt_add_one_iff,
+          add_le_add_iff_right, add_tsub_cancel_right, List.head?_cons, Option.toList_some,
+          List.length_nil, zero_add, Order.add_one_le_iff, Nat.mod_eq_of_lt, List.getElem_cons_succ,
+          not_lt];
         cases hn.eq_or_lt <;> first | linarith | aesop;
-    rw [ h_zip, List.filter_map ] ; aesop;
-  -- By definition of `foldl`, the result of folding the list `l.zip (l.tail ++ l.head?.toList)` with the function `fun B p => Function.update B p.1 (A p.2)` is the same as applying the function to the last element of the list.
-  have h_foldl_last : ∀ {L : List (N × N)}, List.getLast? (List.filter (fun p => p.1 = i) L) = some (i, l.get ⟨(k'.val + 1) % l.length, Nat.mod_lt _ (Fin.pos k')⟩) → List.foldl (fun B p => Function.update B p.1 (A p.2)) A L i = A (l.get ⟨(k'.val + 1) % l.length, Nat.mod_lt _ (Fin.pos k')⟩) := by
-    intros L hL; induction' L using List.reverseRecOn with L ih <;> simp_all +decide [ Function.update_apply ] ;
+    rw [ h_zip, List.filter_map ]; aesop;
+  -- By definition of `foldl`, the result of folding the list `l.zip (l.tail ++ l.head?.toList)`
+  -- with the function `fun B p => Function.update B p.1 (A p.2)` is the same as applying the
+  -- function to the last element of the list.
+  have h_foldl_last : ∀ {L : List (N × N)}, List.getLast? (List.filter (fun p =>
+      p.1 = i) L) = some (i, l.get ⟨(k'.val + 1) % l.length, Nat.mod_lt _ (Fin.pos k')⟩)
+      → List.foldl (fun B p => Function.update B p.1 (A p.2)) A L i = A (l.get ⟨(k'.val
+      + 1) % l.length, Nat.mod_lt _ (Fin.pos k')⟩) := by
+    intros L hL; induction L using List.reverseRecOn <;>
+      simp_all +decide [ Function.update_apply ];
     grind +ring;
   exact h_foldl_last h_last
 
@@ -326,41 +364,54 @@ lemma rotateBundles_isAllocation [Fintype N]
     IsAllocation allGoods (rotateBundles A l) := by
   have h_disjoint : ∀ i j, i ≠ j → Disjoint (rotateBundles A l i) (rotateBundles A l j) := by
     intro i j hij;
-    by_cases hi : i ∈ l <;> by_cases hj : j ∈ l <;> simp_all +decide [ rotateBundles_not_mem ];
+    by_cases hi : i ∈ l <;> by_cases hj : j ∈ l <;> simp_all +decide only [ne_eq, not_false_eq_true,
+      rotateBundles_not_mem];
     · obtain ⟨ k, hk₁, k', hk₂, _ ⟩ := rotateBundles_mem A l i hi
       obtain ⟨ m, hm₁, m', _, _ ⟩ := rotateBundles_mem A l j hj;
-      by_cases hkm : k' = m' <;> simp_all +decide;
-      · have := Nat.modEq_iff_dvd.mp hk₂.symm; simp_all +decide ;
-        obtain ⟨ a, ha ⟩ := this; simp_all +decide [ sub_eq_iff_eq_add ] ;
-        exact False.elim ( hij ( by rw [ ← hk₁, ← hm₁ ] ; exact congr_arg _ ( Fin.ext ( by nlinarith [ show a = 0 by nlinarith [ Fin.is_lt k, Fin.is_lt m ] ] ) ) ) );
-      · have := hA.disjoint ( l[↑k'] ) ( l[↑m'] ) ; simp_all +decide [ Fin.ext_iff ] ;
+      by_cases hkm : k' = m' <;> simp_all +decide only [List.get_eq_getElem, disjoint_self,
+        bot_eq_empty];
+      · have := Nat.modEq_iff_dvd.mp hk₂.symm; simp_all +decide only [Nat.cast_add, Nat.cast_one,
+          add_sub_add_right_eq_sub];
+        obtain ⟨ a, ha ⟩ := this; simp_all +decide only [sub_eq_iff_eq_add];
+        apply False.elim
+        apply hij
+        rw [← hk₁, ← hm₁]
+        apply congrArg l.get
+        apply Fin.ext
+        nlinarith [show a = 0 by nlinarith [Fin.is_lt k, Fin.is_lt m]]
+      · have := hA.disjoint ( l[↑k'] ) ( l[↑m'] ); simp_all +decide [ Fin.ext_iff ];
     · obtain ⟨ _, _, k', _, _ ⟩ := rotateBundles_mem A l i hi;
       have := hA.disjoint ( l.get k' ) j; aesop;
     · obtain ⟨ _, _, k', _, _ ⟩ := rotateBundles_mem A l j hj;
-      have := hA.disjoint i ( l.get k' ) ; aesop;
+      have := hA.disjoint i ( l.get k' ); aesop;
     · exact hA.disjoint i j hij;
-  refine' ⟨ h_disjoint, _ ⟩;
-  refine' le_antisymm _ _;
+  refine ⟨ h_disjoint, ?_ ⟩;
+  refine le_antisymm ?_ ?_;
   · intro g hg
     obtain ⟨i, hi⟩ : ∃ i, g ∈ A i := by
       exact hA.mem_biUnion g hg;
-    by_cases hi' : i ∈ l <;> simp_all +decide [ Finset.mem_biUnion ];
+    by_cases hi' : i ∈ l <;> simp_all +decide only [ne_eq, mem_biUnion, mem_univ, true_and];
     · obtain ⟨ k, hk ⟩ := List.mem_iff_get.mp hi';
-      use l.get ⟨(k.val + l.length - 1) % l.length, Nat.mod_lt _ (Nat.lt_of_le_of_lt (Nat.zero_le k.val) k.isLt)⟩;
-      have h_rotate : ∀ k : Fin l.length, rotateBundles A l (l.get k) = A (l.get ⟨(k.val + 1) % l.length, Nat.mod_lt _ (Nat.lt_of_le_of_lt (Nat.zero_le k.val) k.isLt)⟩) := by
+      use l.get ⟨(k.val + l.length - 1) % l.length, Nat.mod_lt _ (Nat.lt_of_le_of_lt (Nat.zero_le
+        k.val) k.isLt)⟩;
+      have h_rotate : ∀ k : Fin l.length, rotateBundles A l (l.get k) = A (l.get ⟨(k.val
+          + 1) % l.length, Nat.mod_lt _ (Nat.lt_of_le_of_lt (Nat.zero_le k.val) k.isLt)⟩) := by
         intro k
         obtain ⟨ k', hk' ⟩ := rotateBundles_mem A l (l.get k) (by
         exact List.get_mem l k);
         have := List.nodup_iff_injective_get.mp hnd hk'.1; aesop;
       convert hi using 1;
-      convert h_rotate ⟨ ( k + l.length - 1 ) % l.length, Nat.mod_lt _ ( Nat.lt_of_le_of_lt ( Nat.zero_le k ) k.isLt ) ⟩ using 1;
-      simp +decide [ ← hk, Nat.sub_add_cancel ( show 1 ≤ ( k : ℕ ) + l.length from by linarith [ Fin.is_lt k ] ), Nat.mod_eq_of_lt ];
-    · exact ⟨ i, by rw [ rotateBundles_not_mem _ _ _ hi' ] ; exact hi ⟩;
+      convert h_rotate ⟨ ( k + l.length - 1 ) % l.length, Nat.mod_lt _ ( Nat.lt_of_le_of_lt
+        ( Nat.zero_le k ) k.isLt ) ⟩ using 1;
+      have hpos : 1 ≤ (k : ℕ) + l.length := by linarith [Fin.is_lt k]
+      simp +decide [← hk, Nat.sub_add_cancel hpos, Nat.mod_eq_of_lt]
+    · exact ⟨ i, by rw [ rotateBundles_not_mem _ _ _ hi' ]; exact hi ⟩;
   · have h_complete : ∀ i, rotateBundles A l i ⊆ allGoods := by
       intro i
       by_cases hi : i ∈ l;
       · obtain ⟨ k, hk ⟩ := rotateBundles_mem A l i hi;
-        exact hk.2.choose_spec.2.symm ▸ hA.complete.symm ▸ Finset.subset_biUnion_of_mem _ ( Finset.mem_univ _ );
+        exact hk.2.choose_spec.2.symm ▸ hA.complete.symm ▸ Finset.subset_biUnion_of_mem _
+          ( Finset.mem_univ _ );
       · rw [ rotateBundles_not_mem _ _ _ hi ];
         exact hA.complete.symm ▸ Finset.subset_biUnion_of_mem _ ( Finset.mem_univ _ );
     exact Finset.biUnion_subset.mpr fun i _ => h_complete i
@@ -531,16 +582,20 @@ lemma eliminateAllCycles_isAllocation [DecidableEq G]
     (v : Valuation N G) {allGoods : Finset G} {A : Allocation N G}
     (hA : IsAllocation allGoods A) :
     IsAllocation allGoods (eliminateAllCycles v A) := by
-  -- By induction on the number of rotations, we can show that the eliminateAllCycles function preserves IsAllocation.
-  have h_ind : ∀ A : Allocation N G, IsAllocation allGoods A → IsAllocation allGoods (eliminateAllCycles v A) := by
+  -- By induction on the number of rotations, we can show that the eliminateAllCycles function
+  -- preserves IsAllocation.
+  have h_ind : ∀ A : Allocation N G, IsAllocation allGoods A → IsAllocation allGoods
+      (eliminateAllCycles v A) := by
     intro A hA;
-    induction' n : paretoDomCount v A using Nat.strong_induction_on with n ih generalizing A;
+    induction n : paretoDomCount v A using Nat.strong_induction_on generalizing A
+    rename_i k ih
     by_cases h : hasEnvyCycle v A;
     · rw [ eliminateAllCycles_unfold ];
       have := Classical.choose_spec h;
       have := rotateBundles_isAllocation hA ( Classical.choose h ) this.2.1;
-      have := rotateBundles_paretoDomCount_lt v A ( Classical.choose h ) ( Classical.choose_spec h ) ; aesop;
-    · rw [ eliminateAllCycles_unfold ] ; aesop;
+      have := rotateBundles_paretoDomCount_lt v A ( Classical.choose h ) ( Classical.choose_spec
+          h ); aesop;
+    · rw [ eliminateAllCycles_unfold ]; aesop;
   exact h_ind A hA
 
 /--
@@ -550,17 +605,20 @@ Cycle elimination does not decrease any agent's value (for additive nonneg valua
     so the entire sequence of rotations is value-nondecreasing for every agent.
 -/
 lemma eliminateAllCycles_nondecreasing
-    [DecidableEq G]
     (v : Valuation N G) (A : Allocation N G) (i : N) :
     v.val i (A i) ≤ v.val i (eliminateAllCycles v A i) := by
+  classical
   by_contra! h_contra;
-  -- By induction on the number of cycles, we can show that eliminateAllCycles is value-nondecreasing.
-  have h_ind : ∀ A : Allocation N G, ∀ i : N, v.val i (A i) ≤ v.val i (eliminateAllCycles v A i) := by
+  -- By induction on the number of cycles, we can show that eliminateAllCycles is
+  -- value-nondecreasing.
+  have h_ind : ∀ A : Allocation N G, ∀ i : N, v.val i (A i) ≤ v.val i (eliminateAllCycles v A i) :=
+      by
     intro A i;
-    induction' n : paretoDomCount v A using Nat.strong_induction_on with n ih generalizing A;
+    induction n : paretoDomCount v A using Nat.strong_induction_on generalizing A
+    rename_i k ih
     rw [ eliminateAllCycles_unfold ];
     split_ifs with h;
-    · refine' le_trans _ ( ih _ _ _ rfl );
+    · refine le_trans ?_ ( ih _ ?_ _ rfl );
       · exact rotateBundles_nondecreasing v A _ ( Classical.choose_spec h ) i;
       · exact n ▸ rotateBundles_paretoDomCount_lt v A _ ( Classical.choose_spec h );
     · rfl;
@@ -590,27 +648,33 @@ A finite directed graph with no directed cycle has at least one source (a node w
 
     [BCM Ch.12; standard directed graph theory]
 -/
-lemma acyclic_has_source [Fintype N] [Nonempty N]
+lemma acyclic_has_source [Finite N] [Nonempty N]
     (v : Valuation N G) (A : Allocation N G)
     (hdag : ¬ hasEnvyCycle v A) :
     ∃ i : N, isSource v A i := by
+  let := Fintype.ofFinite N
   -- Assume for contradiction that every agent is not a source.
   by_contra h_contra
-  push_neg at h_contra;
+  push Not at h_contra;
   -- Since there are no sources, for every agent i, there exists an agent j such that j envies i.
   have h_envy : ∀ i, ∃ j, envies v A j i := by
     exact fun i => by simpa [ isSource ] using h_contra i;
-  -- By repeatedly applying `h_envy`, we can construct an infinite sequence of agents where each agent envies the next.
+  -- By repeatedly applying `h_envy`, we can construct an infinite sequence of agents where each
+  -- agent envies the next.
   have h_seq : ∃ seq : ℕ → N, ∀ n, envies v A (seq (n + 1)) (seq n) := by
-    exact ⟨ fun n => Nat.recOn n ( Classical.arbitrary N ) fun n ih => Classical.choose ( h_envy ih ), fun n => Classical.choose_spec ( h_envy _ ) ⟩;
+    exact ⟨ fun n => Nat.recOn n ( Classical.arbitrary N ) fun n ih =>
+      Classical.choose ( h_envy ih ), fun n => Classical.choose_spec ( h_envy _ ) ⟩;
   obtain ⟨seq, hseq⟩ := h_seq
   have h_distinct : ∃ m n : ℕ, m < n ∧ seq m = seq n := by
     by_contra h_no_cycle;
-    exact absurd ( Set.infinite_range_of_injective ( fun m n hmn => le_antisymm ( not_lt.1 fun contra => h_no_cycle ⟨ n, m, contra, hmn.symm ⟩ ) ( not_lt.1 fun contra => h_no_cycle ⟨ m, n, contra, hmn ⟩ ) ) ) ( Set.not_infinite.mpr <| Set.toFinite _ )
+    exact absurd ( Set.infinite_range_of_injective ( fun m n hmn =>
+      le_antisymm ( not_lt.1 fun contra => h_no_cycle ⟨ n, m, contra, hmn.symm ⟩ ) ( not_lt.1 fun
+      contra => h_no_cycle ⟨ m, n, contra, hmn ⟩ ) ) ) ( Set.not_infinite.mpr <| Set.toFinite _ )
   obtain ⟨m, n, hmn, h_eq⟩ := h_distinct
   have h_cycle : ∃ l : List N, isEnvyCycle v A l := by
     -- Let's choose the smallest $n$ such that $seq(m) = seq(n)$ for some $m < n$.
-    obtain ⟨m, n, hmn, h_eq, h_min⟩ : ∃ m n : ℕ, m < n ∧ seq m = seq n ∧ ∀ k l : ℕ, k < l → l < n → seq k ≠ seq l := by
+    obtain ⟨m, n, hmn, h_eq, h_min⟩ : ∃ m n : ℕ, m < n ∧ seq m = seq n ∧ ∀ k l : ℕ, k < l → l < n
+        → seq k ≠ seq l := by
       have h_min : ∃ n, ∃ m < n, seq m = seq n ∧ ∀ k l, k < l → l < n → seq k ≠ seq l := by
         have h_min : ∃ n, ∃ m < n, seq m = seq n := by
           exact ⟨ n, m, hmn, h_eq ⟩;
@@ -619,11 +683,16 @@ lemma acyclic_has_source [Fintype N] [Nonempty N]
             have h_well_founded : WellFounded fun n m : ℕ => n < m := by
               exact wellFounded_lt
             have := h_well_founded.has_min { n | ∃ m < n, seq m = seq n } ⟨ _, h_min.choose_spec ⟩;
-            obtain ⟨ n, hn₁, hn₂ ⟩ := this; exact ⟨ n, hn₁.choose, hn₁.choose_spec.1, hn₁.choose_spec.2, fun k l hkl hln h => hn₂ _ ⟨ k, hkl, h ⟩ hln ⟩ ;
+            obtain ⟨ n, hn₁, hn₂ ⟩ := this; exact ⟨ n, hn₁.choose, hn₁.choose_spec.1,
+                hn₁.choose_spec.2, fun k l hkl hln h => hn₂ _ ⟨ k, hkl, h ⟩ hln ⟩;
           exact h_min;
         exact ⟨ n, hn ⟩;
-      exact ⟨ _, _, h_min.choose_spec.choose_spec.1, h_min.choose_spec.choose_spec.2.1, h_min.choose_spec.choose_spec.2.2 ⟩;
-    refine' ⟨ List.reverse ( List.map seq ( List.range' m ( n - m ) ) ), _, _, _ ⟩ <;> simp_all +decide;
+      exact ⟨ _, _, h_min.choose_spec.choose_spec.1, h_min.choose_spec.choose_spec.2.1,
+        h_min.choose_spec.choose_spec.2.2 ⟩;
+    refine ⟨ List.reverse ( List.map seq ( List.range' m ( n - m ) ) ), ?_, ?_, ?_ ⟩ <;>
+      simp_all +decide only [ne_eq, List.length_reverse, List.length_map, List.length_range',
+      tsub_pos_iff_lt, List.nodup_reverse, List.get_eq_getElem, List.getElem_reverse,
+      List.getElem_map, List.getElem_range', one_mul];
     · rw [ List.nodup_map_iff_inj_on ];
       · grind;
       · grind;
@@ -631,11 +700,12 @@ lemma acyclic_has_source [Fintype N] [Nonempty N]
       have h_k_lt : (k : ℕ) < n - m := by
         exact k.2.trans_le ( by simp +decide )
       have h_k_mod : (k + 1) % (n - m) = if k.val + 1 < n - m then k.val + 1 else 0 := by
-        split_ifs <;> simp_all +decide [ Nat.mod_eq_of_lt ];
-        rw [ Nat.mod_eq_zero_of_dvd ] ; exact ⟨ 1, by omega ⟩ ;
-      simp_all +decide [ Nat.sub_sub, add_comm, add_left_comm, add_assoc ];
-      split_ifs <;> simp_all +decide [ add_comm 1, add_assoc ];
-      · convert hseq ( m + ( n - ( m + ( k + 2 ) ) ) ) using 1 ; ring_nf;
+        split_ifs <;> simp_all +decide only [Nat.mod_eq_of_lt, not_lt, tsub_le_iff_right];
+        rw [ Nat.mod_eq_zero_of_dvd ]; exact ⟨ 1, by omega ⟩;
+      simp_all +decide only [Nat.sub_sub, add_comm, add_left_comm, add_assoc];
+      split_ifs <;> simp_all +decide only [↓reduceIte, add_comm 1, add_assoc, Nat.reduceAdd, not_lt,
+        tsub_le_iff_right, zero_add];
+      · convert hseq ( m + ( n - ( m + ( k + 2 ) ) ) ) using 1; ring_nf;
         exact congr_arg _ ( by omega );
       · grind +ring
   exact hdag h_cycle
@@ -661,7 +731,8 @@ lemma findSource_isSource [Fintype N] [Nonempty N]
 
     The source is defined via `findSource`. The resulting allocation is again cycle-free
     by `eliminateAllCycles_acyclic`. -/
-private noncomputable def envyCycleStep [Fintype N] [Fintype G] [Nonempty N] [DecidableEq N] [DecidableEq G]
+private noncomputable def envyCycleStep [Fintype N] [Fintype G] [Nonempty N] [DecidableEq N]
+    [DecidableEq G]
     (v : Valuation N G) (A : Allocation N G)
     (hdag : ¬ hasEnvyCycle v A) (g : G) : Allocation N G :=
   let s := findSource v A hdag
@@ -669,7 +740,8 @@ private noncomputable def envyCycleStep [Fintype N] [Fintype G] [Nonempty N] [De
 
 /-- After `envyCycleStep`, the resulting allocation is again acyclic.
     This is the loop invariant used by the raw list-processing allocator. -/
-private lemma envyCycleStep_acyclic [Fintype N] [Fintype G] [Nonempty N] [DecidableEq N] [DecidableEq G]
+private lemma envyCycleStep_acyclic [Fintype N] [Fintype G] [Nonempty N] [DecidableEq N]
+    [DecidableEq G]
     (v : Valuation N G) (A : Allocation N G)
     (hdag : ¬ hasEnvyCycle v A) (g : G) :
     ¬ hasEnvyCycle v (envyCycleStep v A hdag g) := by
@@ -715,8 +787,8 @@ private lemma rawEnvyCycleElimination_initial_acyclic
      (w : AdditiveValuation N G) :
     ¬ hasEnvyCycle w.toValuation (fun _ => (∅ : Finset G)) := by
   unfold hasEnvyCycle;
-  simp +decide [ isEnvyCycle ];
-  intro l hl hl'; use ⟨ 0, hl ⟩ ; simp +decide [ envies ] ;
+  simp +decide only [isEnvyCycle, List.get_eq_getElem, not_exists, not_and, not_forall];
+  intro l hl hl'; use ⟨ 0, hl ⟩; simp +decide [ envies ];
 
 end
 
@@ -731,30 +803,56 @@ private theorem rawEnvyCycleElimination_isAllocation
     (v : Valuation N G) (goods : List G) (hnd : goods.Nodup) :
     IsAllocation goods.toFinset (rawEnvyCycleElimination v goods) := by
   revert hnd;
-  induction' goods using List.reverseRecOn with goods ih;
-  · refine' fun _ => ⟨ _, _ ⟩ <;> simp +decide;
+  induction goods using List.reverseRecOn
+  · refine fun _ => ⟨ ?_, ?_ ⟩ <;> simp +decide only [ne_eq, List.toFinset_nil];
     · unfold rawEnvyCycleElimination; aesop;
     · ext; simp [rawEnvyCycleElimination];
-  · intro hgoods;
-    have := ‹goods.Nodup → IsAllocation goods.toFinset ( rawEnvyCycleElimination v goods ) › ( List.nodup_append.mp hgoods |>.1 );
+  · rename_i goods ih hprev
+    intro hgoods;
+    have := ‹goods.Nodup → IsAllocation goods.toFinset ( rawEnvyCycleElimination v goods ) ›
+        ( List.nodup_append.mp hgoods |>.1 );
     have := eliminateAllCycles_isAllocation v this;
-    have := eliminateAllCycles_isAllocation v ( show IsAllocation ( goods.toFinset ∪ { ih } ) ( Function.update ( eliminateAllCycles v ( rawEnvyCycleElimination v goods ) ) ( findSource v ( eliminateAllCycles v ( rawEnvyCycleElimination v goods ) ) ( eliminateAllCycles_acyclic v ( rawEnvyCycleElimination v goods ) ) ) ( insert ih ( eliminateAllCycles v ( rawEnvyCycleElimination v goods ) ( findSource v ( eliminateAllCycles v ( rawEnvyCycleElimination v goods ) ) ( eliminateAllCycles_acyclic v ( rawEnvyCycleElimination v goods ) ) ) ) ) ) from ?_ );
+    have := eliminateAllCycles_isAllocation v ( show IsAllocation ( goods.toFinset ∪ { ih } )
+        ( Function.update ( eliminateAllCycles v ( rawEnvyCycleElimination v goods ) ) ( findSource
+        v ( eliminateAllCycles v ( rawEnvyCycleElimination v goods ) ) ( eliminateAllCycles_acyclic
+        v ( rawEnvyCycleElimination v goods ) ) ) ( insert ih ( eliminateAllCycles v
+        ( rawEnvyCycleElimination v goods ) ( findSource v ( eliminateAllCycles v
+        ( rawEnvyCycleElimination v goods ) ) ( eliminateAllCycles_acyclic v
+        ( rawEnvyCycleElimination v goods ) ) ) ) ) ) from ?_ );
     · unfold rawEnvyCycleElimination; aesop;
     · constructor;
-      · intro i j hij; by_cases hi : i = findSource v ( eliminateAllCycles v ( rawEnvyCycleElimination v goods ) ) ( eliminateAllCycles_acyclic v ( rawEnvyCycleElimination v goods ) ) <;> by_cases hj : j = findSource v ( eliminateAllCycles v ( rawEnvyCycleElimination v goods ) ) ( eliminateAllCycles_acyclic v ( rawEnvyCycleElimination v goods ) ) <;> simp_all +decide [ Function.update_apply, Finset.disjoint_left ] ;
-        · have := this.disjoint j ( findSource v ( eliminateAllCycles v ( rawEnvyCycleElimination v goods ) ) ( eliminateAllCycles_acyclic v ( rawEnvyCycleElimination v goods ) ) ) ; simp_all +decide [ Finset.disjoint_left ] ;
-          have := ‹IsAllocation goods.toFinset ( eliminateAllCycles v ( rawEnvyCycleElimination v goods ) ) ›.complete; simp_all +decide [ Finset.ext_iff ] ;
+      · intro i j hij; by_cases hi : i = findSource v ( eliminateAllCycles v
+          ( rawEnvyCycleElimination v goods ) ) ( eliminateAllCycles_acyclic v
+          ( rawEnvyCycleElimination v goods ) ) <;> by_cases hj : j = findSource v
+          ( eliminateAllCycles v ( rawEnvyCycleElimination v goods ) ) ( eliminateAllCycles_acyclic
+          v ( rawEnvyCycleElimination v goods ) ) <;> simp_all +decide only [implies_true, ne_eq,
+          not_true_eq_false, Function.update_self, not_false_eq_true, Function.update_of_ne,
+          disjoint_left, mem_insert, forall_eq_or_imp, not_or];
+        · have := this.disjoint j ( findSource v ( eliminateAllCycles v ( rawEnvyCycleElimination v
+            goods ) ) ( eliminateAllCycles_acyclic v ( rawEnvyCycleElimination v goods ) ) );
+            simp_all +decide [ Finset.disjoint_left ];
+          have := ‹IsAllocation goods.toFinset ( eliminateAllCycles v ( rawEnvyCycleElimination v
+              goods ) ) ›.complete; simp_all +decide [ Finset.ext_iff ];
           grind;
-        · intro a ha; have := this.disjoint i ( findSource v ( eliminateAllCycles v ( rawEnvyCycleElimination v goods ) ) ( eliminateAllCycles_acyclic v ( rawEnvyCycleElimination v goods ) ) ) hi; simp_all +decide [ Finset.disjoint_left ] ;
-          have := ‹IsAllocation goods.toFinset ( eliminateAllCycles v ( rawEnvyCycleElimination v goods ) ) ›.complete; simp_all +decide [ Finset.ext_iff ] ;
+        · intro a ha; have := this.disjoint i ( findSource v ( eliminateAllCycles v
+            ( rawEnvyCycleElimination v goods ) ) ( eliminateAllCycles_acyclic v
+            ( rawEnvyCycleElimination v goods ) ) ) hi; simp_all +decide [ Finset.disjoint_left ];
+          have := ‹IsAllocation goods.toFinset ( eliminateAllCycles v ( rawEnvyCycleElimination v
+              goods ) ) ›.complete; simp_all +decide [ Finset.ext_iff ];
           grind;
         · exact fun x hx hx' => this.disjoint i j hij |> fun h => Finset.disjoint_left.mp h hx hx';
       · ext x;
-        by_cases hx : x = ih <;> simp +decide [ hx ];
-        · exact ⟨ findSource v ( eliminateAllCycles v ( rawEnvyCycleElimination v goods ) ) ( eliminateAllCycles_acyclic v ( rawEnvyCycleElimination v goods ) ), by simp +decide ⟩;
-        · have := this.2.symm; simp_all +decide [ Finset.ext_iff ] ;
+        by_cases hx : x = ih <;> simp +decide only [union_singleton, hx, mem_insert,
+          List.mem_toFinset, true_or, mem_biUnion, mem_univ, true_and, true_iff, false_or];
+        · exact ⟨ findSource v ( eliminateAllCycles v ( rawEnvyCycleElimination v goods ) )
+            ( eliminateAllCycles_acyclic v ( rawEnvyCycleElimination v goods ) ), by simp +decide ⟩;
+        · have := this.2.symm; simp_all +decide only [implies_true, Finset.ext_iff, mem_biUnion,
+            mem_univ, true_and, List.mem_toFinset];
           convert this x |> Iff.symm using 1;
-          constructor <;> rintro ⟨ a, ha ⟩ <;> use a <;> by_cases ha' : a = findSource v ( eliminateAllCycles v ( rawEnvyCycleElimination v goods ) ) ( eliminateAllCycles_acyclic v ( rawEnvyCycleElimination v goods ) ) <;> simp_all +decide [ Function.update_apply ]
+          constructor <;> rintro ⟨ a, ha ⟩ <;> use a <;> by_cases ha' : a = findSource v
+            ( eliminateAllCycles v ( rawEnvyCycleElimination v goods ) )
+            ( eliminateAllCycles_acyclic v ( rawEnvyCycleElimination v goods ) ) <;>
+            simp_all +decide
 
 /-! ### Helper lemmas for EF1 -/
 
@@ -780,17 +878,27 @@ Each agent's bundle after `eliminateAllCycles` is some agent's original bundle.
 section
 omit [Nonempty N]
 
+omit [DecidableEq G] in
 private lemma eliminateAllCycles_bundle_perm
     (v : Valuation N G) (A : Allocation N G) (j : N) :
     ∃ k : N, eliminateAllCycles v A j = A k := by
+  classical
   by_contra h;
-  -- By induction on the number of cycles, we can show that eliminateAllCycles v A j is indeed some agent's original bundle.
-  have h_induction : ∀ n : ℕ, ∀ A : Allocation N G, paretoDomCount v A = n → ∀ j : N, ∃ k : N, eliminateAllCycles v A j = A k := by
+  -- By induction on the number of cycles, we can show that eliminateAllCycles v A j is indeed some
+  -- agent's original bundle.
+  have h_induction : ∀ n : ℕ, ∀ A : Allocation N G, paretoDomCount v A = n → ∀ j : N, ∃ k : N,
+      eliminateAllCycles v A j = A k := by
     intro n A hn j
-    induction' n using Nat.strong_induction_on with n ih generalizing A j;
+    induction n using Nat.strong_induction_on generalizing A j
+    rename_i n ih
     rw [eliminateAllCycles_unfold];
     split_ifs with h;
-    · obtain ⟨ k, hk ⟩ := ih ( paretoDomCount v ( rotateBundles A ( Classical.choose h ) ) ) ( by linarith [ rotateBundles_paretoDomCount_lt v A ( Classical.choose h ) ( Classical.choose_spec h ) ] ) ( rotateBundles A ( Classical.choose h ) ) rfl j;
+    · obtain ⟨ k, hk ⟩ := ih ( paretoDomCount v ( rotateBundles A ( Classical.choose h ) ) )
+        (by
+          have hlt := rotateBundles_paretoDomCount_lt v A (Classical.choose h)
+            (Classical.choose_spec h)
+          linarith)
+        (rotateBundles A (Classical.choose h)) rfl j
       obtain ⟨ k', hk' ⟩ := rotateBundles_bundle_perm A ( Classical.choose h ) k; use k'; aesop;
     · exact ⟨ j, rfl ⟩;
   exact h ( h_induction _ _ rfl _ )
@@ -839,7 +947,6 @@ section
 omit [Nonempty N]
 
 private lemma eliminateAllCycles_preserves_ef1
-
     (w : AdditiveValuation N G) (hnn : ∀ i g, 0 ≤ w.weight i g)
     (A : Allocation N G) (hef1 : IsEF1 w.toValuation A) :
     IsEF1 w.toValuation (eliminateAllCycles w.toValuation A) := by
@@ -851,12 +958,14 @@ private lemma eliminateAllCycles_preserves_ef1
   intro i j hij hA'j
   obtain ⟨k, hk⟩ := h_exists_k i j hij hA'j
   by_cases hk_eq_i : k = i;
-  · simp_all +decide [ IsEF1 ];
+  · simp_all +decide only [IsEF1, ne_eq];
     obtain ⟨g, hg⟩ : ∃ g ∈ A i, w.toValuation.val i (A i \ {g}) ≤ w.toValuation.val i (A i) := by
       exact ⟨ hA'j.choose, hA'j.choose_spec, additive_val_erase_le w hnn i _ _ hA'j.choose_spec ⟩;
     exact ⟨ g, hg.1, hg.2.trans ( eliminateAllCycles_nondecreasing _ _ _ ) ⟩;
-  · have := hef1 i k ( Ne.symm hk_eq_i ) ?_ <;> simp_all +decide [ Finset.Nonempty ];
-    exact ⟨ this.choose, this.choose_spec.1, this.choose_spec.2.trans ( eliminateAllCycles_nondecreasing _ _ _ ) ⟩
+  · have := hef1 i k ( Ne.symm hk_eq_i ) ?_ <;> simp_all +decide only [ne_eq, Finset.Nonempty,
+      forall_exists_index];
+    exact ⟨ this.choose, this.choose_spec.1, this.choose_spec.2.trans
+      ( eliminateAllCycles_nondecreasing _ _ _ ) ⟩
 
 end
 
@@ -868,22 +977,24 @@ section
 omit [Fintype G]
 
 private lemma update_source_ef1
-
     (w : AdditiveValuation N G) (hnn : ∀ i g, 0 ≤ w.weight i g)
     (A : Allocation N G) (hef1 : IsEF1 w.toValuation A)
     (hdag : ¬ hasEnvyCycle w.toValuation A) (g : G) :
     let s := findSource w.toValuation A hdag
     IsEF1 w.toValuation (Function.update A s (insert g (A s))) := by
   intro s i j hij hnonempty;
-  by_cases hj : j = s <;> simp_all +decide [ Function.update_apply ];
+  by_cases hj : j = s <;> simp_all +decide only [ne_eq, Function.update_self, insert_nonempty,
+    mem_insert, not_false_eq_true, Function.update_of_ne, exists_eq_or_imp, Function.update_apply];
   · -- Since $s$ is a source, we have $w.toValuation.val i (A s) \leq w.toValuation.val i (A i)$.
     have h_source : w.toValuation.val i (A s) ≤ w.toValuation.val i (A i) := by
       exact isSource_val_le _ _ _ ( findSource_isSource _ _ hdag ) _;
-    by_cases hg : g ∈ A s <;> simp_all +decide [ Finset.sdiff_singleton_eq_erase ];
-    exact Or.inl ( le_trans ( Finset.sum_le_sum_of_subset_of_nonneg ( Finset.erase_subset _ _ ) fun _ _ _ => hnn _ _ ) h_source );
-  · by_cases hi : i = s <;> simp_all +decide [ IsEF1 ];
+    by_cases hg : g ∈ A s <;> simp_all +decide only [insert_eq_of_mem, sdiff_singleton_eq_erase,
+      erase_insert_eq_erase, not_false_eq_true, erase_eq_of_notMem, true_or];
+    exact Or.inl ( le_trans ( Finset.sum_le_sum_of_subset_of_nonneg ( Finset.erase_subset _ _ ) fun
+      _ _ _ => hnn _ _ ) h_source );
+  · by_cases hi : i = s <;> simp_all +decide only [IsEF1, ne_eq, ↓reduceIte, not_false_eq_true];
     obtain ⟨ g', hg', hg'' ⟩ := hef1 s j ( by tauto ) hnonempty;
-    refine' ⟨ g', hg', le_trans hg'' _ ⟩;
+    refine ⟨ g', hg', le_trans hg'' ?_ ⟩;
     exact Finset.sum_le_sum_of_subset_of_nonneg ( Finset.subset_insert _ _ ) fun _ _ _ => hnn _ _
 
 end
@@ -904,16 +1015,16 @@ end
     additive monotonicity. [L+04]
 -/
 private theorem rawEnvyCycleElimination_isEF1
-
     (w : AdditiveValuation N G)
     (hnn : ∀ i g, 0 ≤ w.weight i g)
     (goods : List G) (hnd : goods.Nodup) :
     IsEF1 w.toValuation (rawEnvyCycleElimination w.toValuation goods) := by
-  induction' goods using List.reverseRecOn with goods g ih;
+  induction goods using List.reverseRecOn
   · intro i j hij;
     unfold rawEnvyCycleElimination; aesop;
-  · unfold rawEnvyCycleElimination;
-    simp +zetaDelta at *;
+  · rename_i goods g ih
+    unfold rawEnvyCycleElimination;
+    simp +zetaDelta only [List.foldl_append, List.foldl_cons, List.foldl_nil] at *;
     apply eliminateAllCycles_preserves_ef1;
     · exact hnn;
     · apply_rules [ update_source_ef1 ];
@@ -926,7 +1037,7 @@ end Correctness
 /-! ### Bundled additive-instance API -/
 
 /-- The complete envy-cycle-elimination allocation for a bundled additive instance. -/
-noncomputable def envyCycleAllocation
+@[no_expose] noncomputable def envyCycleAllocation
     [Fintype N] [Fintype G] [Nonempty N] [DecidableEq N] [DecidableEq G]
     (I : AdditiveInstance N G) : Allocation N G :=
   rawEnvyCycleElimination I.toAdditiveValuation.toValuation I.allGoods.toList

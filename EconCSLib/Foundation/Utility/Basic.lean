@@ -1,15 +1,17 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.Foundation.Utility.AffineTransform
-import EconCSLib.Foundation.Preference
-import EconCSLib.Foundation.Utility.Lottery
-import EconCSLib.Math.Simplex
-import Mathlib.Algebra.Order.Field.Basic
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Ring
+public import EconCSLib.Foundation.Utility.AffineTransform
+public import EconCSLib.Foundation.Preference
+public import EconCSLib.Foundation.Utility.Lottery
+public import EconCSLib.Math.Simplex
+public import Mathlib.Algebra.Order.Field.Basic
+public import Mathlib.Tactic.Linarith
+public import Mathlib.Tactic.Ring
 
 /-!
 # EconCSLib.Foundation.Utility.Basic
@@ -32,13 +34,13 @@ Risk attitudes and their characterizations.
 * [MSZ] Chapter 2, Definitions 2.24–2.27
 -/
 
+@[expose] public section
+
 /-! ### Risk attitudes -/
 
 section RiskAttitude
 
 variable {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
-set_option linter.unusedSectionVars false
-
 /-- A utility function is affine (linear + constant): `u(x) = a·x + b`.
     An agent with an affine utility function is risk neutral. [MSZ 2.24] -/
 def IsAffineUtility (u : 𝕜 → 𝕜) : Prop :=
@@ -48,9 +50,10 @@ def IsAffineUtility (u : 𝕜 → 𝕜) : Prop :=
     `u(∑ pᵢ·xᵢ) = ∑ pᵢ·u(xᵢ)`.
     Equivalent to `u` being affine. [MSZ 2.27] -/
 def IsRiskNeutral {I : Type*} [Fintype I] (u : 𝕜 → 𝕜) : Prop :=
-  ∀ (p : stdSimplex 𝕜 I) (x : I → 𝕜),
+  ∀ (p : simplexWeights 𝕜 I) (x : I → 𝕜),
     u (wsum p x) = wsum p (u ∘ x)
 
+omit [IsStrictOrderedRing 𝕜] in
 /-- An affine utility function is risk neutral. [MSZ 2.27, easy direction] -/
 theorem IsAffineUtility.isRiskNeutral {I : Type*} [Fintype I] {u : 𝕜 → 𝕜}
     (h : IsAffineUtility u) : IsRiskNeutral (I := I) u := by
@@ -77,11 +80,11 @@ theorem IsRiskNeutral.isAffine {I : Type*} [Fintype I] [Nontrivial I] {u : 𝕜 
     have hL : wsum p f = t * a + (1 - t) * b := by
       change Lottery.expectedValue p f = _
       rw [Lottery.expectedValue_mix]
-      simp [Lottery.expectedValue_pure, f, hne.symm]
+      simp [f, hne.symm]
     have hR : wsum p (u ∘ f) = t * u a + (1 - t) * u b := by
       change Lottery.expectedValue p (u ∘ f) = _
       rw [Lottery.expectedValue_mix]
-      simp [Lottery.expectedValue_pure, Function.comp, f, hne.symm]
+      simp [Function.comp, f, hne.symm]
     rw [← hL, h p f, hR]
   -- Step 2: u(x) = (u 1 - u 0) · x + u 0 for all x
   refine ⟨u 1 - u 0, u 0, fun x => ?_⟩
@@ -91,7 +94,7 @@ theorem IsRiskNeutral.isAffine {I : Type*} [Fintype I] [Nontrivial I] {u : 𝕜 
   suffices ∀ y : 𝕜, 0 ≤ y → u y = (u 1 - u 0) * y + u 0 by
     by_cases hx : 0 ≤ x
     · exact this x hx
-    · push_neg at hx
+    · push Not at hx
       have hmx := this (-x) (le_of_lt (neg_pos.mpr hx))
       have h_mid := conv (1 / 2) (by norm_num) (by norm_num) x (-x)
       have : (1 : 𝕜) / 2 * x + (1 - 1 / 2) * -x = 0 := by ring

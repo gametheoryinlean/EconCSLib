@@ -1,10 +1,12 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.GameTheory.StrategicGame.NashEquilibrium
-import Mathlib.Tactic.Linarith
+public import EconCSLib.GameTheory.StrategicGame.NashEquilibrium
+public import Mathlib.Tactic.Linarith
 
 /-!
 # EconCSLib.GameTheory.StrategicGame.IESDS
@@ -26,6 +28,8 @@ Iterated elimination of strictly dominated strategies (IESDS) and rationalizabil
 
 * [MSZ] Section 4.2, Theorems 4.31, 4.33, 4.37
 -/
+
+@[expose] public section
 
 namespace StrategicGame
 
@@ -69,12 +73,13 @@ theorem IsNashEquilibrium.survives {G : StrategicGame N U}
   | zero => intro _; trivial
   | succ n ih =>
     intro i; refine ⟨ih i, ?_⟩
-    -- Need: ¬ ∃ t, Survives n i t ∧ ∀ σ', (∀ j, Survives n j (σ' j)) → payoff(deviate σ' i (σ i)) < payoff(deviate σ' i t)
+    -- Need: ¬ ∃ t, Survives n i t ∧ ∀ σ', (∀ j, Survives n j (σ' j)) → payoff(deviate σ' i (σ i))
+    -- < payoff(deviate σ' i t)
     intro ⟨t, _, hdom⟩
     -- Specialize hdom to the Nash profile σ (whose strategies all survive by ih)
     have hd := hdom σ ih
     -- This says: payoff(σ, i) < payoff(deviate σ i t, i) (since deviate σ i (σ i) = σ)
-    simp [Profile.deviate_self] at hd
+    simp only [Function.update_eq_self] at hd
     -- But Nash says σ i is a best response: payoff(deviate σ i t, i) ≤ payoff(σ, i)
     exact absurd (lt_of_lt_of_le hd (hN i t)) (lt_irrefl _)
 

@@ -1,11 +1,13 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import Mathlib.Data.Finset.Basic
-import Mathlib.Data.Finset.Lattice.Lemmas
-import Mathlib.Algebra.Group.Defs
+public import Mathlib.Data.Finset.Basic
+public import Mathlib.Data.Finset.Lattice.Lemmas
+public import Mathlib.Algebra.Group.Defs
 
 /-!
 # EconCSLib.Foundation.CostM.Visited
@@ -43,6 +45,8 @@ Tick `Visited.singleton i` whenever sub-problem `i` is touched; the
 recorded cost will be exactly the set of indices reached. See
 `Examples/CostM/MemoFib.lean` for a worked example.
 -/
+
+@[expose] public section
 
 /-- Cost type tracking the **set** of sub-problem indices an algorithm
 touches, with `(∪, ∅)` as its `(+, 0)` monoid.

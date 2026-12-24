@@ -1,9 +1,11 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.GameTheory.ExtensiveGame.Execution.StochasticExecution
+public import EconCSLib.GameTheory.ExtensiveGame.Execution.StochasticExecution
 
 /-!
 # Executable complete paths from bounded finite execution
@@ -24,6 +26,8 @@ original executor.
 No measure, integral, infinite sampler, or choice principle is used here.
 -/
 
+@[expose] public section
+
 namespace Arena
 
 variable {A : Arena} {start : A.State}
@@ -32,7 +36,6 @@ variable {A : Arena} {start : A.State}
 either stays at a terminal history or appends an action with positive policy
 mass at a nonterminal history. -/
 def IsLegalAbsorbingTransition
-    [(state : A.State) → Decidable (A.IsTerminal state)]
     (policy : A.StochasticHistoryPolicy start)
     (current next : A.HistoryFrom start) : Prop :=
   (A.IsTerminal current.1 ∧ next = current) ∨

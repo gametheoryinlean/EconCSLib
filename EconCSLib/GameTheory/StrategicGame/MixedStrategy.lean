@@ -1,16 +1,18 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.GameTheory.StrategicGame.NashEquilibrium
-import Mathlib.Analysis.Convex.StdSimplex
-import Mathlib.Algebra.Order.Field.Basic
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Ring
-import Mathlib.Tactic.NormNum
-import Mathlib.Tactic.FinCases
-import Mathlib.Tactic.FieldSimp
+public import EconCSLib.GameTheory.StrategicGame.NashEquilibrium
+public import EconCSLib.Math.Simplex.Weights
+public import Mathlib.Algebra.Order.Field.Basic
+public import Mathlib.Tactic.Linarith
+public import Mathlib.Tactic.Ring
+public import Mathlib.Tactic.NormNum
+public import Mathlib.Tactic.FinCases
+public import Mathlib.Tactic.FieldSimp
 
 /-!
 # EconCSLib.GameTheory.StrategicGame.MixedStrategy
@@ -24,12 +26,13 @@ polymorphic in the payoff field `U`.
 * `IsCompletelyMixed G p i` = player `i` assigns positive probability to every
   pure strategy
 * `IsCompletelyMixedProfile G p` = every player is completely mixed
-* `expectedPayoff G p who` = expected payoff (requires `[Fintype N]` and `[∀ i, Fintype (G.strategy i)]`)
+* `expectedPayoff G p who` = expected payoff (requires `[Fintype N]` and `[∀ i,
+    Fintype (G.strategy i)]`)
 * `IsMixedNashEq G p` = no player can improve by deviating to any pure strategy
 
 The payoff type `U` is polymorphic with `[Field U] [LinearOrder U]
-[IsStrictOrderedRing U]`. This covers both `ℚ` (for `native_decide`-style
-constructive examples) and `ℝ` (for the Loomis minimax theorem).
+[IsStrictOrderedRing U]`. This covers both `ℚ` (for constructive
+examples) and `ℝ` (for the Loomis minimax theorem).
 
 Key Bourbaki point: `StrategicGame` and `MixedProfile` have NO finiteness
 constraints. `[Fintype N]` is only added to theorems/definitions that need
@@ -39,6 +42,8 @@ computation.
 
 * [MSZ] Chapter 5
 -/
+
+@[expose] public section
 
 open Finset BigOperators
 
@@ -51,11 +56,11 @@ variable {N U : Type*} [Field U] [LinearOrder U] [IsStrictOrderedRing U]
 /-- A mixed strategy for player `i`: a probability distribution over pure strategies.
     Requires `[Fintype (G.strategy i)]` but NOT `[Fintype N]`. -/
 abbrev MixedStrategy (G : StrategicGame N U) (i : N) [Fintype (G.strategy i)] :=
-  stdSimplex U (G.strategy i)
+  simplexWeights U (G.strategy i)
 
 /-- A mixed profile: each player has a mixed strategy.
     No finiteness constraint on `N` (player set can be arbitrary). -/
-def MixedProfile (G : StrategicGame N U) [∀ i, Fintype (G.strategy i)] :=
+abbrev MixedProfile (G : StrategicGame N U) [∀ i, Fintype (G.strategy i)] :=
   ∀ i, MixedStrategy G i
 
 /-! ### Complete mixing -/

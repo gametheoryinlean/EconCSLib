@@ -1,15 +1,19 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.OpenProblem.New.SubmodularWelfareDemandOracle.Problem
+public import EconCSLib.OpenProblem.New.SubmodularWelfareDemandOracle.Problem
 
 /-!
 # SubmodularWelfareDemandOracle: supporting material
 
 Auxiliary definitions and lemmas for the problem statement.
 -/
+
+@[expose] public section
 
 section
 
@@ -29,10 +33,13 @@ namespace EconCSLib.OpenProblem.New.EconCSBench.SubmodularWelfareDemandOracle
 /-- A rational-price query with no prior magnitude bound; its full representation is
 charged by execution. -/
 structure RationalDemandQuery (agents items : ℕ) where
+  /-- Agent receiving the rational demand query. -/
   agent : Fin agents
+  /-- Rational price of each item. -/
   price : Fin items → ℚ
   nonnegative : ∀ j, 0 ≤ price j
 
+/-- Utility at the rational prices of a demand query. -/
 noncomputable def demandUtility {agents items : ℕ} (v : SWMProfile agents items)
     (q : RationalDemandQuery agents items) (S : SWMBundle items) : ℝ :=
   value v q.agent S - ∑ j ∈ S, (q.price j : ℝ)
@@ -47,6 +54,7 @@ all such legal functions. -/
 abbrev SWMDemandOracle (agents items : ℕ) :=
   RationalDemandQuery agents items → SWMBundle items
 
+/-- The demand oracle returns a utility-maximizing bundle at every query. -/
 def IsValidSWMDemandOracle {agents items : ℕ} (v : SWMProfile agents items)
     (oracle : SWMDemandOracle agents items) : Prop :=
   ∀ q, IsDemandAnswer v q (oracle q)
@@ -115,18 +123,24 @@ full-real problem.
 namespace EconCSLib.OpenProblem.New.EconCSBench.SubmodularWelfareDemandOracle
 open WordRAM.FiniteData
 
+/-- Choice of encoding and access convention for the welfare problem. -/
 inductive SWMConvention
   | literalBundleOnly
   | finitePrecisionBundleOnly
   | finitePrecisionValueReporting
   deriving DecidableEq
 
+/-- Market dimensions and precision available to the algorithm. -/
 structure PublicParameters where
+  /-- Number of agents in the market. -/
   agents : ℕ
+  /-- Number of items to assign. -/
   items : ℕ
+  /-- Bit budget for representing values. -/
   valueBits : ℕ
   deriving DecidableEq
 
+/-- The public parameters satisfy the selected convention. -/
 def ValidParameters (c : SWMConvention) (p : PublicParameters) : Prop :=
   0 < p.agents ∧ (c = .literalBundleOnly → p.valueBits = 0)
 
@@ -135,6 +149,7 @@ explicit. -/
 def HasValueBitBound (p : PublicParameters) (v : SWMProfile p.agents p.items) : Prop :=
   ∀ i S, ∃ q : ℚ, (q : ℝ) = value v i S ∧ (ratCode q).length ≤ p.valueBits
 
+/-- The reported valuations obey the prescribed domain and precision constraints. -/
 def AdmissibleProfile (c : SWMConvention) (p : PublicParameters)
     (v : SWMProfile p.agents p.items) : Prop :=
   match c with
@@ -149,6 +164,7 @@ def programInput (c : SWMConvention) (p : PublicParameters) : Code :=
     | .literalBundleOnly => [p.agents, p.items]
     | _ => [p.agents, p.items, p.valueBits]
 
+/-- Encode the agent and item prices of a demand query. -/
 def demandQueryCode {agents items : ℕ} (q : RationalDemandQuery agents items) : Code :=
   tableCode (.integer (Int.ofNat q.agent.val) ::
     List.ofFn (fun j : Fin items => Atom.rational (q.price j)))
@@ -160,9 +176,11 @@ noncomputable def decodeDemandQuery (agents items : ℕ) (code : Code) :
   exact if h : ∃ q : RationalDemandQuery agents items, demandQueryCode q = code then
     some (Classical.choose h) else none
 
+/-- Encode a bundle of items. -/
 def bundleCode {items : ℕ} (S : SWMBundle items) : Code :=
   tableCode (List.ofFn (fun j : Fin items => Atom.bit (decide (j ∈ S))))
 
+/-- Encode the owner of every item. -/
 def assignmentCode {agents items : ℕ} (A : SWMAssignment agents items) : Code :=
   tableCode (List.ofFn (fun j : Fin items => Atom.integer (Int.ofNat (A j).val)))
 
@@ -193,6 +211,7 @@ noncomputable def demandEnvironment {agents items bits : ℕ} (c : SWMConvention
   sample _ _ _ := none
   randomTape cursor := if h : cursor < bits then some (tape ⟨cursor, h⟩) else none
 
+/-- The program uses only the permitted demand oracle interface. -/
 def IsDemandOnlyProgram (P : WordRAM.Interaction.Program Unit) : Prop :=
   ∀ instruction ∈ P.code.toList,
     match instruction with
@@ -240,12 +259,16 @@ dependence on that bound is explicit.
 namespace EconCSLib.OpenProblem.New.EconCSBench.SubmodularWelfareDemandOracle
 open WordRAM.FiniteData
 
-set_option backward.isDefEq.respectTransparency false in
 /-- The fixed two-operation oracle interface; neither operation is free. -/
 inductive ValueDemandOperation
   | value
   | demand
-  deriving DecidableEq, Fintype
+  deriving DecidableEq
+
+/-- Explicit enumeration of the available choices. -/
+instance : Fintype ValueDemandOperation where
+  elems := {.value, .demand}
+  complete x := by cases x <;> simp
 
 /-- Structural code for an agent and a bundle, independent of its value. -/
 def valueQueryCode {agents items : ℕ} (query : Fin agents × SWMBundle items) : Code :=

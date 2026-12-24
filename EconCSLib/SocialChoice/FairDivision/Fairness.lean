@@ -1,9 +1,11 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.SocialChoice.FairDivision.Basic
+public import EconCSLib.SocialChoice.FairDivision.Basic
 
 /-!
 # EconCSLib.SocialChoice.FairDivision.Fairness
@@ -15,6 +17,8 @@ Only genuinely share-generic notions belong here. Item-removal notions such as
 EF1/EFX and cake-specific measurability or contiguity conditions belong in lower
 specialized modules.
 -/
+
+@[expose] public section
 
 namespace SocialChoice
 namespace FairDivision

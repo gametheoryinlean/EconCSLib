@@ -1,9 +1,11 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.MarketDesign.Matching.GaleShapley
+public import EconCSLib.MarketDesign.Matching.GaleShapley
 
 /-!
 # EconCSLib.MarketDesign.Matching.Optimal
@@ -62,6 +64,8 @@ preserved by `daStep`).
 
 -/
 
+@[expose] public section
+
 open GS
 
 namespace GS
@@ -96,12 +100,14 @@ def NoAchievableRejection (s : DAState n) : Prop :=
   ∀ j wj : Fin n, IsAchievable w m j wj →
     (m.prefs j).idxOf wj < s.nextChoice j → s.holding wj = some j
 
+omit [NeZero n] in
 /-- The invariant holds vacuously at `initState`: no man has proposed yet. -/
 lemma initState_NoAchievableRejection :
     NoAchievableRejection w m (initState n) := by
   intro j wj _ h
   simp [initState] at h
 
+omit [NeZero n] in
 /-- **Inductive step (KEY LEMMA).** `NoAchievableRejection` is preserved by
 one `daStep`. Also threads `HoldInv` (for the old-holder index bound) and
 holding-injectivity (a man is held by at most one woman).
@@ -161,7 +167,7 @@ lemma daStep_NoAchievableRejection (s : DAState n)
     simp only [Multiset.mem_toList, Finset.mem_val, Finset.mem_filter, Finset.mem_univ,
       true_and, Bool.and_eq_true, beq_iff_eq]
     refine ⟨hfj, ?_⟩
-    show (m.prefs j)[s.nextChoice j]? = some wj
+    change (m.prefs j)[s.nextChoice j]? = some wj
     rw [← hidx]
     exact List.getElem?_idxOf (pref_list_mem _ (m.valid j).1 (m.valid j).2 wj)
   -- `idxOf`-injectivity helper on a preference list.
@@ -195,18 +201,19 @@ lemma daStep_NoAchievableRejection (s : DAState n)
             · exact (isFree_iff s h).mp hfree wh
             · intro hcon; exact hwh_ne (hinj wh wj h hcon hheld)
           have hge : s.nextChoice h ≤ (m.prefs h).idxOf wh := by
-            by_contra hlt2; push_neg at hlt2
+            by_contra hlt2; push Not at hlt2
             exact hnotheld (hinv h wh ⟨μ, hμ_stable, hwh⟩ hlt2)
           have hidx_ne : (m.prefs h).idxOf wj ≠ (m.prefs h).idxOf wh := fun heq =>
             hwh_ne ((List.idxOf_inj (pref_list_mem _ (m.valid h).1 (m.valid h).2 wj)).mp heq).symm
           refine ⟨?_, ?_⟩
-          · show (m.prefs h).idxOf wj ≤ (m.prefs h).idxOf wh; omega
-          · show ¬ (m.prefs h).idxOf wh ≤ (m.prefs h).idxOf wj; omega
+          · change (m.prefs h).idxOf wj ≤ (m.prefs h).idxOf wh; omega
+          · change ¬ (m.prefs h).idxOf wh ≤ (m.prefs h).idxOf wj; omega
     -- Woman side: `wj` strictly prefers `h` to her μ-partner `j`.
-    have hwoman : strict ((MatchingMarket.ofEquivData w m).prefM wj).rel (some h) (μ.matchM wj) := by
+    have hwoman : strict ((MatchingMarket.ofEquivData w m).prefM wj).rel (some h) (μ.matchM wj) :=
+        by
       rw [hμ_m]
-      exact ⟨by show (w.prefs wj).idxOf h ≤ (w.prefs wj).idxOf j; omega,
-             by show ¬ (w.prefs wj).idxOf j ≤ (w.prefs wj).idxOf h; omega⟩
+      exact ⟨by change (w.prefs wj).idxOf h ≤ (w.prefs wj).idxOf j; omega,
+             by change ¬ (w.prefs wj).idxOf j ≤ (w.prefs wj).idxOf h; omega⟩
     exact hμ_stable wj h ⟨hwoman, hman⟩
   -- Reduce `(daStep).holding wj` to the canonical `match` and fold `bn`.
   rw [daStep_holding]
@@ -235,7 +242,7 @@ lemma daStep_NoAchievableRejection (s : DAState n)
     cases hbq : bn wj with
     | none => rfl
     | some q =>
-        show (if (w.prefs wj).idxOf q < (w.prefs wj).idxOf j then some q else some j) = some j
+        change (if (w.prefs wj).idxOf q < (w.prefs wj).idxOf j then some q else some j) = some j
         have hq_pl : q ∈ pl wj := List.argmin_mem hbq
         obtain ⟨hfq, _⟩ := pl_props q hq_pl
         split_ifs with hcmp
@@ -258,13 +265,13 @@ lemma daStep_NoAchievableRejection (s : DAState n)
           List.le_of_mem_argmin hjpl hbq
         cases hsw : s.holding wj with
         | none =>
-            show some q = some j
+            change some q = some j
             by_cases hqj : q = j
             · rw [hqj]
             · exact (build_block q hqj (idxOf_lt_of_ne wj q j hqj hq_le)
                 (le_of_eq (proposer_idx q hq_pl)) (Or.inl hfq)).elim
         | some h0 =>
-            show (if (w.prefs wj).idxOf q < (w.prefs wj).idxOf h0 then some q else some h0)
+            change (if (w.prefs wj).idxOf q < (w.prefs wj).idxOf h0 then some q else some h0)
               = some j
             split_ifs with hcmp
             · by_cases hqj : q = j
@@ -275,7 +282,7 @@ lemma daStep_NoAchievableRejection (s : DAState n)
               · rw [hh0j]
               · refine (build_block h0 hh0j ?_ ?_ (Or.inr hsw)).elim
                 · -- `wj` prefers `h0` to `j`: idxOf h0 ≤ idxOf q ≤ idxOf j, strict.
-                  push_neg at hcmp
+                  push Not at hcmp
                   exact idxOf_lt_of_ne wj h0 j hh0j (le_trans hcmp hq_le)
                 · -- `h0` holds `wj`, so by HoldInv `wj` is in his proposed-prefix.
                   have hmem := hhold h0 wj hsw
@@ -283,6 +290,7 @@ lemma daStep_NoAchievableRejection (s : DAState n)
                     (pref_list_mem _ (m.valid h0).1 (m.valid h0).2 wj)).mp hmem
                   omega
 
+omit [NeZero n] in
 /-- `NoAchievableRejection` is preserved by `daRun` (threading `HoldInv` and
 holding-injectivity, both also preserved by `daStep`). -/
 lemma daRun_NoAchievableRejection (fuel : ℕ) (s : DAState n)
@@ -299,6 +307,7 @@ lemma daRun_NoAchievableRejection (fuel : ℕ) (s : DAState n)
           (daStep_NoAchievableRejection w m s hhold hinj hinv)
       · exact hinv
 
+omit [NeZero n] in
 /-- The invariant holds at `finalState`. -/
 lemma finalState_NoAchievableRejection :
     NoAchievableRejection w m (finalState w m) :=
@@ -349,7 +358,7 @@ theorem galeShapley_isProposingOptimal
       final_holding_injective w m wj wjs j hwj_holds hwjs_holds
     rw [hwj_eq_wjs]
   · -- `wj` was not proposed to: `nextChoice j ≤ idxOf wj`.
-    push_neg at hwj_lt
+    push Not at hwj_lt
     omega
 
 end GS

@@ -1,17 +1,21 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.OpenProblem.New.Complexity.All
-import EconCSLib.OpenProblem.New.SharedConcepts.All
-import EconCSLib.OpenProblem.Util.Answer
-import Mathlib.Data.Fintype.Perm
-import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
+public import EconCSLib.OpenProblem.New.Complexity.All
+public import EconCSLib.OpenProblem.New.SharedConcepts.All
+public import EconCSLib.OpenProblem.Util.Answer
+public import Mathlib.Data.Fintype.Perm
+public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
 
 /-!
 # 14. Online submodular welfare in random order
 -/
+
+@[expose] public section
 
 
 
@@ -126,6 +130,7 @@ assert polynomial Word-RAM time [KMZ, Section 2].
 namespace EconCSLib.OpenProblem.New.EconCSBench.OnlineSubmodularWelfare
 open MeasureTheory
 
+/-- Adaptive value queries restricted to the currently observed prefix. -/
 inductive PrefixValueQueryTree (agents items : ℕ)
     (seen : Finset (Fin items)) (Result : Type)
   | done (result : Result)
@@ -133,6 +138,7 @@ inductive PrefixValueQueryTree (agents items : ℕ)
       (available : bundle ⊆ seen)
       (next : ℝ → PrefixValueQueryTree agents items seen Result)
 
+/-- Follow the query tree using the available valuation replies. -/
 noncomputable def PrefixValueQueryTree.run {agents items : ℕ}
     {seen : Finset (Fin items)} {Result : Type}
     (v : OnlineValuationProfile agents items) :
@@ -145,11 +151,15 @@ noncomputable def PrefixValueQueryTree.run {agents items : ℕ}
 /-- The policy precedes valuations and order. Initial memory is public; steps see only
 memory and arrived labels. -/
 structure ValueQueryPolicy (agents items : ℕ) where
+  /-- Information retained between arrivals. -/
   Memory : Type
+  /-- Memory before the first arrival. -/
   initial : Memory
+  /-- Queries and decision for the next arriving item. -/
   step : Memory → (seen : Finset (Fin items)) → Fin items →
     PrefixValueQueryTree agents items seen (Fin agents × Memory)
 
+/-- Execute the policy starting with the supplied memory. -/
 noncomputable def ValueQueryPolicy.runFrom {agents items : ℕ}
     (P : ValueQueryPolicy agents items) (v : OnlineValuationProfile agents items) :
     List (Fin items) → Finset (Fin items) → P.Memory →
@@ -161,6 +171,7 @@ noncomputable def ValueQueryPolicy.runFrom {agents items : ℕ}
       let rest := P.runFrom v tail nextSeen one.1.2
       ((current, one.1.1) :: rest.1, one.2 + rest.2)
 
+/-- Execute the policy from its initial memory. -/
 noncomputable def ValueQueryPolicy.run {agents items : ℕ}
     (P : ValueQueryPolicy agents items) (v : OnlineValuationProfile agents items)
     (order : Equiv.Perm (Fin items)) : List (Fin items × Fin agents) × ℕ :=
@@ -170,11 +181,15 @@ noncomputable def ValueQueryPolicy.run {agents items : ℕ}
 allocation law. -/
 structure ValueQueryImplementation {agents items : ℕ}
     (A : RandomOrderSubmodularAlgorithm agents items) where
+  /-- Random seed selecting a deterministic policy. -/
   Seed : Type
   [seedMeasurable : MeasurableSpace Seed]
+  /-- Distribution over seeds. -/
   law : Measure Seed
   probability : IsProbabilityMeasure law
+  /-- Policy chosen by a realized seed. -/
   policy : Seed → ValueQueryPolicy agents items
+  /-- Allocation returned after processing the arrivals. -/
   output : OnlineValuationProfile agents items → Equiv.Perm (Fin items) →
     Seed → OnlineAssignment agents items
   executes : ∀ v order seed g,
@@ -234,16 +249,23 @@ inductive OnlineCommand (agents items : ℕ) (State : Type)
 /-- Operational semantics fixed before the finite program. No field receives private
 future input. -/
 structure OnlineExecutionSchema where
+  /-- Machine state for the online computation. -/
   State : ℕ → ℕ → Type
+  /-- State before processing the input. -/
   initial : Code → (agents items : ℕ) → State agents items
+  /-- Transition of the online machine. -/
   step : {agents items : ℕ} → State agents items → Finset (Fin items) →
     Fin items → OnlineCommand agents items (State agents items)
 
 /-- Complete assignment transcript and resources from one run, or explicit failure. -/
 structure OnlineExecutionResult (agents items : ℕ) where
+  /-- Allocation read from the machine state. -/
   output : Option (List (Fin items × Fin agents))
+  /-- Number of execution steps. -/
   steps : ℕ
+  /-- Number of valuation queries. -/
   queries : ℕ
+  /-- Number of random bits consumed. -/
   randomBits : ℕ
 
 /-- Charge the command just executed; output remains tied to this result. -/
@@ -287,7 +309,8 @@ abbrev OnlineRandomTape (bits : ℕ) := Fin bits → Bool
 outcome. -/
 noncomputable def expectedExecutionWelfare {agents items bits : ℕ}
     (v : OnlineValuationProfile agents items)
-    (outcome : Equiv.Perm (Fin items) → OnlineRandomTape bits → OnlineAssignment agents items) : ℝ :=
+    (outcome : Equiv.Perm (Fin items) → OnlineRandomTape bits → OnlineAssignment agents items) : ℝ
+      :=
   Lottery.expectedValue (uniformLottery (Equiv.Perm (Fin items))) fun order =>
     (∑ tape, assignmentWelfare v (outcome order tape)) / (2 : ℝ) ^ bits
 
@@ -312,24 +335,35 @@ namespace ExactReal
 
 open ExactRealController
 
-set_option backward.isDefEq.respectTransparency false in
+/-- Operations charged during online processing. -/
 inductive Operation
   | value
   | assign
   | randomBit
-  deriving DecidableEq, Fintype
+  deriving DecidableEq
+
+/-- Explicit enumeration of the available choices. -/
+instance : Fintype Operation where
+  elems := {.value, .assign, .randomBit}
+  complete x := by cases x <;> simp
 
 /-- Value operands: a=agent word register, b=bundle-start word register, c=real result
 register. Assign: a=owner word register. RandomBit: a=destination word register. There
 are no arbitrary continuations or real program literals. -/
 abbrev Program := ExactRealController.Program Operation
 
+/-- Allocation and resource counts returned by a run. -/
 structure Result (agents items : ℕ) where
+  /-- Assignment produced by the run. -/
   output : Option (List (Fin items × Fin agents))
+  /-- Total computation cost. -/
   cost : ℕ
+  /-- Total value queries issued. -/
   queries : ℕ
+  /-- Total random bits consumed. -/
   randomBits : ℕ
 
+/-- Add the resource charge for one operation. -/
 def Result.charge {agents items : ℕ} (result : Result agents items)
     (cost queries randomBits : ℕ) : Result agents items :=
   { result with cost := result.cost + cost

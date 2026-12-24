@@ -1,15 +1,12 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import Mathlib.Algebra.Group.Defs
-import Mathlib.Tactic.Linarith
-
--- The `delta_zero` simp argument in `add_zero`/`zero_add` is flagged as unused
--- by the linter but removing it makes `omega` fail; the unfolding of `(0 : Cells).delta`
--- to `0` is needed before the arithmetic step.
-set_option linter.unusedSimpArgs false
+public import Mathlib.Algebra.Group.Defs
+public import Mathlib.Tactic.Linarith
 
 /-!
 # EconCSLib.Foundation.CostM.Cells
@@ -58,11 +55,13 @@ this gives an O(1) (constant-space) bound. The Boyer-Moore example in
 `Examples/CostM/BoyerMoore.lean` demonstrates this shape with `K = 2`.
 -/
 
+@[expose] public section
+
 /-- Tropical-style cost record: peak occupancy and net delta. -/
 @[ext]
 structure Cells where
   /-- Peak occupancy reached during the computation (≥ 0). -/
-  peak  : ℤ
+  peak : ℤ
   /-- Net change in occupancy from start to end (≤ peak). -/
   delta : ℤ
   /-- Peak is non-negative. -/
@@ -74,7 +73,7 @@ namespace Cells
 
 instance : Zero Cells := ⟨⟨0, 0, le_refl _, le_refl _⟩⟩
 
-@[simp] theorem peak_zero  : (0 : Cells).peak  = 0 := rfl
+@[simp] theorem peak_zero : (0 : Cells).peak  = 0 := rfl
 @[simp] theorem delta_zero : (0 : Cells).delta = 0 := rfl
 
 instance : Add Cells where
@@ -113,7 +112,7 @@ instance : AddMonoid Cells where
     ext
     · -- max a.peak (a.delta + 0) = a.peak, using a.delta ≤ a.peak
       have := a.delta_le_peak
-      simp only [peak_add, peak_zero, delta_zero]
+      simp only [peak_add, peak_zero]
       omega
     · simp
   nsmul := nsmulRec
@@ -134,9 +133,9 @@ def free (n : ℕ) : Cells where
     have : (0 : ℤ) ≤ n := Int.natCast_nonneg _
     linarith
 
-@[simp] theorem peak_alloc  (n : ℕ) : (alloc n).peak  = n := rfl
+@[simp] theorem peak_alloc (n : ℕ) : (alloc n).peak  = n := rfl
 @[simp] theorem delta_alloc (n : ℕ) : (alloc n).delta = n := rfl
-@[simp] theorem peak_free   (n : ℕ) : (free n).peak   = 0 := rfl
-@[simp] theorem delta_free  (n : ℕ) : (free n).delta  = -n := rfl
+@[simp] theorem peak_free (n : ℕ) : (free n).peak   = 0 := rfl
+@[simp] theorem delta_free (n : ℕ) : (free n).delta  = -n := rfl
 
 end Cells

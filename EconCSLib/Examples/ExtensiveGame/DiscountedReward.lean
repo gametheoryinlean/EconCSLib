@@ -1,10 +1,12 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.GameTheory.ExtensiveGame.Execution.Discrete.DiscountedPathUtility
-import Mathlib.Tactic.NormNum
+public import EconCSLib.GameTheory.ExtensiveGame.Execution.Discrete.DiscountedPathUtility
+public import Mathlib.Tactic.NormNum
 
 /-!
 # Discounted rewards after termination
@@ -14,6 +16,8 @@ pays one per period with discount one half. The absorbed state is repeated, so
 the terminal reward is paid at every later period. The last example bounds the
 error of a finite center against every later horizon.
 -/
+
+@[expose] public section
 
 namespace Examples.DiscountedReward
 

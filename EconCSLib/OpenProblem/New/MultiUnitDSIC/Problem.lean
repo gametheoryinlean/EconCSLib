@@ -1,17 +1,21 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.OpenProblem.New.Complexity.All
-import EconCSLib.OpenProblem.Util.Answer
-import Mathlib.Data.Fintype.BigOperators
-import Mathlib.Data.Nat.Log
-import Mathlib.Data.Real.Basic
+public import EconCSLib.OpenProblem.New.Complexity.All
+public import EconCSLib.OpenProblem.Util.Answer
+public import Mathlib.Data.Fintype.BigOperators
+public import Mathlib.Data.Nat.Log
+public import Mathlib.Basic.Real.Basic
 
 /-!
 # 13. Multi-unit DSIC auctions
 -/
+
+@[expose] public section
 
 
 
@@ -37,6 +41,7 @@ namespace EconCSLib.OpenProblem.New.EconCSBench.MultiUnitDSIC
 
 /-- Nonnegative normalized real values, nondecreasing in quantity. -/
 structure MultiUnitValuation (m : ℕ) where
+  /-- Value of receiving each possible quantity of units. -/
   val : Fin (m + 1) → ℝ
   nonnegative : ∀ q, 0 ≤ val q
   empty_value : val 0 = 0
@@ -44,17 +49,22 @@ structure MultiUnitValuation (m : ℕ) where
 
 /-- Integral allocation whose total quantity does not exceed supply. -/
 structure MultiUnitAllocation (I : Type*) [Fintype I] (m : ℕ) where
+  /-- Quantity assigned to each bidder. -/
   quantity : I → Fin (m + 1)
   capacity : (∑ i, (quantity i : ℕ)) ≤ m
 
 /-- The output includes the allocation and every signed payment. -/
 structure MultiUnitOutcome (I : Type*) [Fintype I] (m : ℕ) where
+  /-- Allocation chosen from the reports. -/
   allocation : MultiUnitAllocation I m
+  /-- Payment charged to each bidder. -/
   payment : I → ℝ
 
 /-- A query reads one bidder's value for one quantity. -/
 structure MultiUnitValueQuery (I : Type*) (m : ℕ) where
+  /-- Bidder queried for a value. -/
   bidder : I
+  /-- Quantity whose value is requested. -/
   quantity : Fin (m + 1)
 
 /-- A deterministic adaptive decision tree; only query nodes read private data. -/

@@ -1,11 +1,13 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.GameTheory.ExtensiveGame.Basic
-import EconCSLib.GameTheory.ExtensiveGame.Execution.Reachability
-import EconCSLib.GameTheory.ExtensiveGame.Structural.History
+public import EconCSLib.GameTheory.ExtensiveGame.Basic
+public import EconCSLib.GameTheory.ExtensiveGame.Execution.Reachability
+public import EconCSLib.GameTheory.ExtensiveGame.Structural.History
 
 /-!
 # EconCSLib.GameTheory.ExtensiveGame.Execution.History
@@ -20,6 +22,8 @@ Payoff-aware compatibility for history unfolding.
 The payoff-free Arena and `ControlledGame` history APIs live in
 `Structural.History`; this module retains the historical payoff-aware adapter.
 -/
+
+@[expose] public section
 
 namespace ExtensiveGame
 

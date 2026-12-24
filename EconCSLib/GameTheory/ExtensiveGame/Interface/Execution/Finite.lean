@@ -1,28 +1,30 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.GameTheory.ExtensiveGame.Execution.History
-import EconCSLib.GameTheory.ExtensiveGame.Execution.Length
-import EconCSLib.GameTheory.ExtensiveGame.Execution.StoppedExecution
-import EconCSLib.GameTheory.ExtensiveGame.Execution.StochasticExecution
-import EconCSLib.GameTheory.ExtensiveGame.Execution.Discrete.KernelArena
-import EconCSLib.GameTheory.ExtensiveGame.Execution.Discrete.KernelTrajectory
-import EconCSLib.GameTheory.ExtensiveGame.Execution.Discrete.HistoryKernel
-import EconCSLib.GameTheory.ExtensiveGame.Execution.Discrete.FiniteObservation
-import EconCSLib.GameTheory.ExtensiveGame.Execution.Discrete.EffectivePathLaw
-import EconCSLib.GameTheory.ExtensiveGame.Execution.Discrete.EffectivePathUtility
-import EconCSLib.GameTheory.ExtensiveGame.Execution.Discrete.CertifiedPathApproximation
-import EconCSLib.GameTheory.ExtensiveGame.Execution.Discrete.DiscountedPathUtility
-import EconCSLib.GameTheory.ExtensiveGame.Execution.Discrete.FiniteCompleteEventPath
-import EconCSLib.GameTheory.ExtensiveGame.Execution.Discrete.RealizedInformation
-import EconCSLib.GameTheory.ExtensiveGame.Execution.Discrete.EffectiveKernelBehavioralProfile
-import EconCSLib.GameTheory.ExtensiveGame.Execution.Discrete.ConditionalContinuation
-import EconCSLib.GameTheory.ExtensiveGame.Execution.Discrete.ContinuationTruncation
-import EconCSLib.GameTheory.ExtensiveGame.Execution.FiniteCompletePath
-import EconCSLib.GameTheory.ExtensiveGame.Execution.FinitePayoff
-import EconCSLib.GameTheory.ExtensiveGame.Execution.Truncation
+public import EconCSLib.GameTheory.ExtensiveGame.Execution.History
+public import EconCSLib.GameTheory.ExtensiveGame.Execution.Length
+public import EconCSLib.GameTheory.ExtensiveGame.Execution.StoppedExecution
+public import EconCSLib.GameTheory.ExtensiveGame.Execution.StochasticExecution
+public import EconCSLib.GameTheory.ExtensiveGame.Execution.Discrete.KernelArena
+public import EconCSLib.GameTheory.ExtensiveGame.Execution.Discrete.KernelTrajectory
+public import EconCSLib.GameTheory.ExtensiveGame.Execution.Discrete.HistoryKernel
+public import EconCSLib.GameTheory.ExtensiveGame.Execution.Discrete.FiniteObservation
+public import EconCSLib.GameTheory.ExtensiveGame.Execution.Discrete.EffectivePathLaw
+public import EconCSLib.GameTheory.ExtensiveGame.Execution.Discrete.EffectivePathUtility
+public import EconCSLib.GameTheory.ExtensiveGame.Execution.Discrete.CertifiedPathApproximation
+public import EconCSLib.GameTheory.ExtensiveGame.Execution.Discrete.DiscountedPathUtility
+public import EconCSLib.GameTheory.ExtensiveGame.Execution.Discrete.FiniteCompleteEventPath
+public import EconCSLib.GameTheory.ExtensiveGame.Execution.Discrete.RealizedInformation
+public import EconCSLib.GameTheory.ExtensiveGame.Execution.Discrete.EffectiveKernelBehavioralProfile
+public import EconCSLib.GameTheory.ExtensiveGame.Execution.Discrete.ConditionalContinuation
+public import EconCSLib.GameTheory.ExtensiveGame.Execution.Discrete.ContinuationTruncation
+public import EconCSLib.GameTheory.ExtensiveGame.Execution.FiniteCompletePath
+public import EconCSLib.GameTheory.ExtensiveGame.Execution.FinitePayoff
+public import EconCSLib.GameTheory.ExtensiveGame.Execution.Truncation
 
 /-!
 # Finite-horizon execution

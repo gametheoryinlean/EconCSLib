@@ -1,10 +1,12 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.Foundation.Utility.Lottery
-import EconCSLib.OpenProblem.New.SharedConcepts.LibraryDefinitions
+public import EconCSLib.Foundation.Utility.Lottery
+public import EconCSLib.OpenProblem.New.SharedConcepts.LibraryDefinitions
 
 /-!
 # Lotteries and bundle mechanisms
@@ -12,6 +14,8 @@ import EconCSLib.OpenProblem.New.SharedConcepts.LibraryDefinitions
 Uniform lotteries and deterministic bundle mechanisms, with dominant-strategy
 incentive compatibility and ex-post individual rationality.
 -/
+
+@[expose] public section
 
 
 open scoped BigOperators
@@ -24,7 +28,7 @@ namespace EconCSLib.OpenProblem.New.EconCSBench
 
 /-- The uniform lottery, using Mathlib's simplex barycenter. -/
 noncomputable abbrev uniformLottery (α : Type*) [Fintype α] [Nonempty α] :
-    Lottery ℝ α := stdSimplex.barycenter
+    Lottery ℝ α := simplexWeights.ofStdSimplex Convexity.StdSimplex.barycenter
 
 /-!
 ## Direct combinatorial mechanisms
@@ -33,24 +37,24 @@ noncomputable abbrev uniformLottery (α : Type*) [Fintype α] [Nonempty α] :
 /-- A deterministic direct mechanism with a common report domain, using the native
 MechanismWithTransfers type. DSIC and IR are separate predicates. -/
 abbrev DeterministicBundleMechanism
-    (I Report : Type*) {G : Type*} [DecidableEq G] (M : Finset G) :=
+    (I Report : Type*) {G : Type*} (M : Finset G) :=
   MechanismWithTransfers I (fun _ => Report) (BundlePartitionAllocation I M) ℝ
 
 /-- Compatibility name for the native allocation-rule projection. -/
 abbrev DeterministicBundleMechanism.allocation
-    {I Report G : Type*} [DecidableEq G] {M : Finset G}
+    {I Report G : Type*} {M : Finset G}
     (mech : DeterministicBundleMechanism I Report M) :
     (I → Report) → BundlePartitionAllocation I M := mech.allocationRule
 
 /-- Compatibility name for the native payment-rule projection. -/
 abbrev DeterministicBundleMechanism.payment
-    {I Report G : Type*} [DecidableEq G] {M : Finset G}
+    {I Report G : Type*} {M : Finset G}
     (mech : DeterministicBundleMechanism I Report M) :
     (I → Report) → I → ℝ := mech.paymentRule
 
 /-- The bundle interface already has the native transfer-mechanism type. -/
 abbrev DeterministicBundleMechanism.toMechanismWithTransfers
-    {I Report G : Type*} [DecidableEq G] {M : Finset G}
+    {I Report G : Type*} {M : Finset G}
     (mech : DeterministicBundleMechanism I Report M) :
     MechanismWithTransfers I (fun _ => Report) (BundlePartitionAllocation I M) ℝ := mech
 
@@ -58,7 +62,7 @@ abbrev DeterministicBundleMechanism.toMechanismWithTransfers
 arbitrary opponent reports. IR, no subsidies and budget balance are separate
 conditions; dominance need not be unique. -/
 def DeterministicBundleMechanism.IsDSIC
-    {I Report G : Type*} [DecidableEq I] [DecidableEq G] {M : Finset G}
+    {I Report G : Type*} [DecidableEq I] {M : Finset G}
     (mech : DeterministicBundleMechanism I Report M)
     (value : Report → BundleAllocation M → ℝ) : Prop :=
   mech.toMechanismWithTransfers.isDSIC
@@ -67,7 +71,7 @@ def DeterministicBundleMechanism.IsDSIC
 /-- Native weak dominance is equivalent to the bundle formulation: opponents' reports
 range over all profiles while only the agent's own true value is used. -/
 theorem DeterministicBundleMechanism.isDSIC_iff
-    {I Report G : Type*} [DecidableEq I] [DecidableEq G] {M : Finset G}
+    {I Report G : Type*} [DecidableEq I] {M : Finset G}
     (mech : DeterministicBundleMechanism I Report M)
     (value : Report → BundleAllocation M → ℝ) :
     mech.IsDSIC value ↔
@@ -91,7 +95,7 @@ theorem DeterministicBundleMechanism.isDSIC_iff
 /-- Ex-post individual rationality with outside option zero. Negative payments are not
 excluded unless the problem separately forbids subsidies. -/
 def DeterministicBundleMechanism.IsIR
-    {I Report G : Type*} [DecidableEq G] {M : Finset G}
+    {I Report G : Type*} {M : Finset G}
     (mech : DeterministicBundleMechanism I Report M)
     (value : Report → BundleAllocation M → ℝ) : Prop := by
   classical
@@ -101,7 +105,7 @@ def DeterministicBundleMechanism.IsIR
 /-- For private bundle values, native ex-post IR against arbitrary opponents' reports is
 precisely nonnegative truthful utility at every report profile. -/
 theorem DeterministicBundleMechanism.isIR_iff
-    {I Report G : Type*} [DecidableEq G] {M : Finset G}
+    {I Report G : Type*} {M : Finset G}
     (mech : DeterministicBundleMechanism I Report M)
     (value : Report → BundleAllocation M → ℝ) :
     mech.IsIR value ↔ ∀ (truth : I → Report) (i : I),

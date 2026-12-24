@@ -1,9 +1,11 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.GameTheory.StrategicGame.NashEquilibrium
+public import EconCSLib.GameTheory.StrategicGame.NashEquilibrium
 
 /-!
 # EconCSLib.GameTheory.StrategicGame.CorrelatedEq
@@ -23,6 +25,8 @@ no player benefits from deviating from the recommendation.
 
 * [MSZ] Chapter 8
 -/
+
+@[expose] public section
 
 namespace StrategicGame
 

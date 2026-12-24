@@ -1,10 +1,12 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.SocialChoice.FairDivision.Indivisible.Valuation
-import EconCSLib.SocialChoice.FairDivision.Fairness
+public import EconCSLib.SocialChoice.FairDivision.Indivisible.Valuation
+public import EconCSLib.SocialChoice.FairDivision.Fairness
 
 /-!
 # EconCSLib.SocialChoice.FairDivision.Indivisible.Fairness
@@ -38,6 +40,8 @@ goods — give 1 good to agent A and 2 to agent B; A is EF1 but PROP fails).
 * Bouveret, Chevaleyre, Maudet — "Fair Allocation of Indivisible Goods" (COMSOC Handbook, Ch. 12)
 * Budish — "The Combinatorial Assignment Problem" (JPE 2011) [MMS]
 -/
+
+@[expose] public section
 
 open Finset
 

@@ -1,10 +1,12 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.GameTheory.ExtensiveGame.Basic
-import Mathlib.Data.Rat.Cast.Defs
+public import EconCSLib.GameTheory.ExtensiveGame.Basic
+public import Mathlib.Data.Rat.Cast.Defs
 
 /-!
 # EconCSLib.Examples.EntryDeterrence
@@ -28,14 +30,19 @@ The Entry Deterrence game: a classic 2-player extensive-form game.
 * [MSZ] Example 7.1
 -/
 
+@[expose] public section
+
 /-! ### States and actions -/
 
+/-- Nodes of the entry game, including its three terminal outcomes. -/
 inductive EDState | root | afterEnter | stayOut | accommodate | fight
   deriving DecidableEq, Repr, Inhabited
 
+/-- Enter the market or stay out. -/
 inductive EntrantAction | Enter | StayOut
   deriving DecidableEq, Repr, Inhabited
 
+/-- Accommodate the entrant or fight entry. -/
 inductive IncumbentAction | Accommodate | Fight
   deriving DecidableEq, Repr, Inhabited
 
@@ -44,6 +51,7 @@ instance : Nonempty IncumbentAction := ⟨.Accommodate⟩
 
 open EDState EntrantAction IncumbentAction
 
+/-- Legal moves at each node of the entry game. -/
 @[reducible] def edAction : EDState → Type
   | root => EntrantAction
   | afterEnter => IncumbentAction
@@ -54,6 +62,7 @@ open EDState EntrantAction IncumbentAction
 
 /-! ### Game definition -/
 
+/-- The two-player entry-deterrence game with rational payoffs. -/
 @[reducible] def ED : ExtensiveGame (Fin 2) ℚ where
   State := EDState
   Action := edAction

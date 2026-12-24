@@ -1,18 +1,22 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.OpenProblem.New.SharedConcepts.All
-import EconCSLib.OpenProblem.New.Complexity.All
-import EconCSLib.OpenProblem.Util.Answer
-import Mathlib.Data.Fintype.Perm
-import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
-import Mathlib.Probability.Independence.Basic
+public import EconCSLib.OpenProblem.New.SharedConcepts.All
+public import EconCSLib.OpenProblem.New.Complexity.All
+public import EconCSLib.OpenProblem.Util.Answer
+public import Mathlib.Data.Fintype.Perm
+public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
+public import Mathlib.Probability.Independence.Basic
 
 /-!
 # 16. Posted pricing with multiple copies and XOS valuations
 -/
+
+@[expose] public section
 
 
 
@@ -74,6 +78,7 @@ def supplyBundleOPT {buyers items : ℕ} (supply : Fin items → ℕ)
 /-- Independent, not necessarily identical priors. Atoms, zero OPT, and infinite expected
 OPT are allowed; extended expectations impose no finite-mean promise. -/
 structure BayesianXOSInstance (buyers : ℕ) {items : ℕ} (supply : Fin items → ℕ) where
+  /-- Distribution of buyer valuation profiles. -/
   prior : Measure (ValuationProfile buyers items)
   probability : IsProbabilityMeasure prior
   independent : iIndepFun (fun i (v : ValuationProfile buyers items) => v i) prior
@@ -107,6 +112,7 @@ additionally require `HasLocalResponse`; unrestricted selections model adversari
 ties. -/
 structure StaticDemandRule {buyers items : ℕ} (supply : Fin items → ℕ)
     (price : ItemPrices items) where
+  /-- Result of sequential posted pricing for the profile and arrival order. -/
   outcome : ValuationProfile buyers items → Equiv.Perm (Fin buyers) →
     SupplyBundleAllocation buyers supply
   measurable : ∀ order, Measurable (fun v => outcome v order)
@@ -143,7 +149,8 @@ inductive TieConvention
 /-- For a value-aware adversary, the minimum over orders is inside the expectation. -/
 def realizedWelfare {buyers items : ℕ} {supply : Fin items → ℕ}
     {price : ItemPrices items} (arrival : ArrivalConvention)
-    (rule : StaticDemandRule (buyers := buyers) supply price) (v : ValuationProfile buyers items) : ℝ :=
+    (rule : StaticDemandRule (buyers := buyers) supply price) (v : ValuationProfile buyers items) :
+      ℝ :=
   match arrival with
   | .indexed => supplyBundleWelfare v (rule.outcome v (Equiv.refl _))
   | .valueAware => ⨅ order, supplyBundleWelfare v (rule.outcome v order)

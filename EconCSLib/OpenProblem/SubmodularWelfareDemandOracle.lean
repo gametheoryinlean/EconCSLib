@@ -1,14 +1,14 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.MechanismDesign.Auction.VCG
-import EconCSLib.Foundation.Utility.Lottery
-import EconCSLib.OpenProblem.Util.Answer
-import Mathlib.Analysis.SpecialFunctions.Exp
-
-open scoped BigOperators
+public import EconCSLib.MechanismDesign.Auction.VCG
+public import EconCSLib.Foundation.Utility.Lottery
+public import EconCSLib.OpenProblem.Util.Answer
+public import Mathlib.Analysis.SpecialFunctions.Exp
 
 /-!
 # EconCSLib.OpenProblem.SubmodularWelfareDemandOracle
@@ -28,6 +28,9 @@ statement asking whether a polynomial-time demand-oracle algorithm can beat the
   queries. Theory of Computing, 6(1), pp.247-290.]
 * [Maschler, Solan, Zamir, *Game Theory*, Ch. 11-12]
 -/
+
+@[expose] public section
+open scoped BigOperators
 
 /-!
 ## Bundle valuations
@@ -134,7 +137,7 @@ def DemandOracle {G : Type*} [DecidableEq G] {M : Finset G}
 
 Each agent `i : I` receives a feasible bundle `S_i ⊆ M`, and different agents'
 bundles are required to be disjoint. The profile need not exhaust all of `M`. -/
-def BundlePartitionAllocation (I : Type*) {G : Type*} [DecidableEq G]
+def BundlePartitionAllocation (I : Type*) {G : Type*}
     (M : Finset G) : Type _ :=
   { S : I → BundleAllocation M //
     ∀ i j : I, i ≠ j → Disjoint (S i).1 (S j).1 }
@@ -156,8 +159,7 @@ This is the specialization of `MultipleParameterMechanism.socialWelfare` to the
 allocation domain `BundlePartitionAllocation I M`, where each agent's valuation
 of a full allocation profile is its value for its own assigned bundle. -/
 def BundlePartitionSocialWelfare {I G : Type*} [Fintype I] [DecidableEq G]
-    {M : Finset G} [Fintype (BundlePartitionAllocation I M)]
-    [Nonempty (BundlePartitionAllocation I M)]
+    {M : Finset G}
     (v : I → SubmodularBundleValuation M)
     (S : BundlePartitionAllocation I M) : ℝ :=
   MultipleParameterMechanism.socialWelfare

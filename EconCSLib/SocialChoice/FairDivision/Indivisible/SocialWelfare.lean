@@ -1,13 +1,15 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.SocialChoice.FairDivision.Indivisible.Fairness
-import EconCSLib.SocialChoice.FairDivision.Welfare
-import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.Data.Finset.Max
+public import EconCSLib.SocialChoice.FairDivision.Indivisible.Fairness
+public import EconCSLib.SocialChoice.FairDivision.Welfare
+public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Algebra.Order.BigOperators.Group.Finset
+public import Mathlib.Data.Finset.Max
 
 /-!
 # EconCSLib.SocialChoice.FairDivision.Indivisible.SocialWelfare
@@ -41,6 +43,8 @@ this much). These two notions are generally incomparable.
 * Bouveret, Chevaleyre, Maudet — "Fair Allocation of Indivisible Goods" (COMSOC Handbook, Ch. 12)
 * Nisan et al., *Algorithmic Game Theory*, Ch. 11–12
 -/
+
+@[expose] public section
 
 open BigOperators Finset
 
@@ -122,9 +126,7 @@ lemma utilitarianWelfare_mono
     utilitarianWelfare v A ≤ utilitarianWelfare v B :=
   SocialChoice.FairDivision.utilitarianWelfare_mono v.val A B h
 
-set_option backward.isDefEq.respectTransparency false in
 /-- The utilitarian welfare of an allocation with a unique agent equals that agent's value. -/
-@[simp]
 lemma utilitarianWelfare_unique [Unique N]
     (v : Valuation N G) (A : Allocation N G) :
     utilitarianWelfare v A = v.val default (A default) := by

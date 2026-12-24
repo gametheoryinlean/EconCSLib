@@ -1,9 +1,11 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.GameTheory.StrategicGame.Basic
+public import EconCSLib.GameTheory.StrategicGame.Basic
 
 /-!
 # EconCSLib.GameTheory.StrategicGame.BestResponse
@@ -14,6 +16,8 @@ no unilateral deviation improves their payoff.
 Key lemma:
 - T1 (`IsBestResponse.congr_payoff`): best response depends only on player `i`'s payoff column.
 -/
+
+@[expose] public section
 
 variable {N U : Type*} [DecidableEq N] [Preorder U]
 

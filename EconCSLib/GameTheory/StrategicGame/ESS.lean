@@ -1,9 +1,13 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import Mathlib
+public import Mathlib.Basic.Real.Basic
+public import Mathlib.Tactic.Linarith
+public import Mathlib.Tactic.Push
 
 /-!
 # EconCSLib.GameTheory.StrategicGame.ESS
@@ -27,6 +31,8 @@ Evolutionarily stable strategies (ESS) for symmetric two-player games.
 * [MSZ] Section 5.6
 * Maynard Smith, J. and Price, G.R. (1973). "The Logic of Animal Conflict".
 -/
+
+@[expose] public section
 
 /-! ### Definitions -/
 
@@ -77,7 +83,7 @@ theorem IsESS.strict_against_other {s t : S}
     u s s > u t s := by
   have hge := hs.1 t
   by_contra h
-  push_neg at h
+  push Not at h
   have heq : u s s = u t s := le_antisymm h hge
   have hstab := hs.2 t heq hne
   linarith [ht.1 s]

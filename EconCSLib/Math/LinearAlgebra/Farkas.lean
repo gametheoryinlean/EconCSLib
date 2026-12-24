@@ -1,10 +1,12 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.Math.LinearAlgebra.FourierMotzkin
-import Mathlib.Algebra.BigOperators.Field
+public import EconCSLib.Math.LinearAlgebra.FourierMotzkin
+public import Mathlib.Algebra.BigOperators.Field
 
 /-!
 # EconCSLib.Math.LinearAlgebra.Farkas
@@ -43,9 +45,9 @@ read off the desired `u`.
 * `docs/knowledge/nodes/core/linear_algebra.farkas_lemma.md`
 -/
 
-open Finset BigOperators
+@[expose] public section
 
-set_option linter.unusedSectionVars false
+open Finset BigOperators
 
 namespace EconCSLib.LinearAlgebra
 
@@ -73,49 +75,61 @@ def farkasAugA (A : I → Fin n → 𝕜) (b : I → 𝕜) (c : Fin n → 𝕜) 
   | Sum.inr true, j => Fin.lastCases d (fun j' => -c j') j
 
 /-- Augmented RHS `b_aug : FarkasAugRow I → 𝕜`. -/
-def farkasAugB (b : I → 𝕜) : FarkasAugRow I → 𝕜
-  | Sum.inl _ => 0
-  | Sum.inr false => 0
-  | Sum.inr true => 1
+def farkasAugB (b : I → 𝕜) : FarkasAugRow I → 𝕜 :=
+  -- Retain the named argument for callers. Its entries occur only in the augmented matrix.
+  let _ := b
+  fun
+    | Sum.inl _ => 0
+    | Sum.inr false => 0
+    | Sum.inr true => 1
 
 /-! ### Simp lemmas for `farkasAugA` and `farkasAugB` -/
 
+omit [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [Fintype I] [DecidableEq I] in
 @[simp] theorem farkasAugA_inl_castSucc (A : I → Fin n → 𝕜) (b : I → 𝕜)
     (c : Fin n → 𝕜) (d : 𝕜) (i : I) (j' : Fin n) :
     farkasAugA A b c d (Sum.inl i) j'.castSucc = A i j' := by
   simp [farkasAugA]
 
+omit [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [Fintype I] [DecidableEq I] in
 @[simp] theorem farkasAugA_inl_last (A : I → Fin n → 𝕜) (b : I → 𝕜)
     (c : Fin n → 𝕜) (d : 𝕜) (i : I) :
     farkasAugA A b c d (Sum.inl i) (Fin.last n) = -b i := by
   simp [farkasAugA]
 
+omit [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [Fintype I] [DecidableEq I] in
 @[simp] theorem farkasAugA_inr_false_castSucc (A : I → Fin n → 𝕜) (b : I → 𝕜)
     (c : Fin n → 𝕜) (d : 𝕜) (j' : Fin n) :
     farkasAugA A b c d (Sum.inr false) j'.castSucc = 0 := by
   simp [farkasAugA]
 
+omit [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [Fintype I] [DecidableEq I] in
 @[simp] theorem farkasAugA_inr_false_last (A : I → Fin n → 𝕜) (b : I → 𝕜)
     (c : Fin n → 𝕜) (d : 𝕜) :
     farkasAugA A b c d (Sum.inr false) (Fin.last n) = 1 := by
   simp [farkasAugA]
 
+omit [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [Fintype I] [DecidableEq I] in
 @[simp] theorem farkasAugA_inr_true_castSucc (A : I → Fin n → 𝕜) (b : I → 𝕜)
     (c : Fin n → 𝕜) (d : 𝕜) (j' : Fin n) :
     farkasAugA A b c d (Sum.inr true) j'.castSucc = -c j' := by
   simp [farkasAugA]
 
+omit [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [Fintype I] [DecidableEq I] in
 @[simp] theorem farkasAugA_inr_true_last (A : I → Fin n → 𝕜) (b : I → 𝕜)
     (c : Fin n → 𝕜) (d : 𝕜) :
     farkasAugA A b c d (Sum.inr true) (Fin.last n) = d := by
   simp [farkasAugA]
 
+omit [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [Fintype I] [DecidableEq I] in
 @[simp] theorem farkasAugB_inl (b : I → 𝕜) (i : I) :
     farkasAugB b (Sum.inl i) = 0 := rfl
 
+omit [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [Fintype I] [DecidableEq I] in
 @[simp] theorem farkasAugB_inr_false (b : I → 𝕜) :
     farkasAugB b (Sum.inr false) = 0 := rfl
 
+omit [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [Fintype I] [DecidableEq I] in
 @[simp] theorem farkasAugB_inr_true (b : I → 𝕜) :
     farkasAugB b (Sum.inr true) = 1 := rfl
 
@@ -124,26 +138,29 @@ def farkasAugB (b : I → 𝕜) : FarkasAugRow I → 𝕜
 Each row of the augmented system has a clean form in terms of the original
 matrix/vector data. We collect these as private lemmas. -/
 
+omit [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [DecidableEq I] [Fintype I] in
 private theorem augRowEval_inl
     (A : I → Fin n → 𝕜) (b : I → 𝕜) (c : Fin n → 𝕜) (d : 𝕜)
-    (i : I) (xt : Fin (n+1) → 𝕜) :
+    (i : I) (xt : Fin (n + 1) → 𝕜) :
     rowEval (farkasAugA A b c d) (Sum.inl i) xt
     = (∑ j' : Fin n, A i j' * xt j'.castSucc) - b i * xt (Fin.last n) := by
   rw [rowEval, Fin.sum_univ_castSucc]
   simp only [farkasAugA_inl_castSucc, farkasAugA_inl_last]
   ring
 
+omit [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [DecidableEq I] [Fintype I] in
 private theorem augRowEval_inr_false
     (A : I → Fin n → 𝕜) (b : I → 𝕜) (c : Fin n → 𝕜) (d : 𝕜)
-    (xt : Fin (n+1) → 𝕜) :
+    (xt : Fin (n + 1) → 𝕜) :
     rowEval (farkasAugA A b c d) (Sum.inr false) xt = xt (Fin.last n) := by
   rw [rowEval, Fin.sum_univ_castSucc]
   simp only [farkasAugA_inr_false_castSucc, farkasAugA_inr_false_last, zero_mul,
              Finset.sum_const_zero, zero_add, one_mul]
 
+omit [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [DecidableEq I] [Fintype I] in
 private theorem augRowEval_inr_true
     (A : I → Fin n → 𝕜) (b : I → 𝕜) (c : Fin n → 𝕜) (d : 𝕜)
-    (xt : Fin (n+1) → 𝕜) :
+    (xt : Fin (n + 1) → 𝕜) :
     rowEval (farkasAugA A b c d) (Sum.inr true) xt
     = -(∑ j' : Fin n, c j' * xt j'.castSucc) + d * xt (Fin.last n) := by
   rw [rowEval, Fin.sum_univ_castSucc]
@@ -157,6 +174,7 @@ private theorem augRowEval_inr_true
 
 /-! ### Farkas Lemma -/
 
+omit [DecidableEq I] in
 /-- **Farkas' Lemma** (objective-bound form). For a finite linear system
 `A x ≥ b` with `S = {x | A x ≥ b}` nonempty, the primal bound
 "`∀ x ∈ S, ⟨c, x⟩ ≥ d`" is equivalent to the existence of a nonneg dual
@@ -167,6 +185,7 @@ theorem farkas_lemma (A : I → Fin n → 𝕜) (b : I → 𝕜) (c : Fin n → 
     (∃ u : I → 𝕜, (∀ i, 0 ≤ u i)
       ∧ (∀ j, ∑ i, u i * A i j = c j)
       ∧ d ≤ ∑ i, u i * b i) := by
+  classical
   constructor
   · -- (→) primal bound implies dual certificate, via ToA on augmented system
     intro h_bound
@@ -201,14 +220,14 @@ theorem farkas_lemma (A : I → Fin n → 𝕜) (b : I → 𝕜) (c : Fin n → 
           have hAx_div : (∑ j, A i j * x' j) = (∑ j, A i j * x j) / t := by
             rw [eq_comm, Finset.sum_div]
             refine Finset.sum_congr rfl ?_
-            intro j _; show A i j * x j / t = A i j * (x j / t); ring
+            intro j _; change A i j * x j / t = A i j * (x j / t); ring
           rw [hAx_div, le_div_iff₀ ht_pos]
           linarith [hAx_bt i]
         have hx'_bnd : d ≤ ∑ j, c j * x' j := h_bound x' hx'_feas
         have hcx' : (∑ j, c j * x' j) = (∑ j, c j * x j) / t := by
           rw [eq_comm, Finset.sum_div]
           refine Finset.sum_congr rfl ?_
-          intro j _; show c j * x j / t = c j * (x j / t); ring
+          intro j _; change c j * x j / t = c j * (x j / t); ring
         rw [hcx'] at hx'_bnd
         -- d ≤ (∑ c j * x j) / t and 1 + (∑ c j * x j) ≤ d * t  →  contradiction.
         have h_div_le : (∑ j, c j * x j) / t ≤ d - 1 / t := by
@@ -231,13 +250,13 @@ theorem farkas_lemma (A : I → Fin n → 𝕜) (b : I → 𝕜) (c : Fin n → 
         -- Mix y and x: yLam := y + λ * x, λ chosen large enough.
         let lam : 𝕜 := (∑ j, c j * y j) - d + 1
         have hlam_pos : 0 < lam := by
-          show 0 < (∑ j, c j * y j) - d + 1
+          change 0 < (∑ j, c j * y j) - d + 1
           linarith
         let yLam : Fin n → 𝕜 := fun j => y j + lam * x j
         have h_lin_A : ∀ i, (∑ j, A i j * yLam j)
             = (∑ j, A i j * y j) + lam * (∑ j, A i j * x j) := by
           intro i
-          show (∑ j, A i j * (y j + lam * x j))
+          change (∑ j, A i j * (y j + lam * x j))
             = (∑ j, A i j * y j) + lam * (∑ j, A i j * x j)
           rw [Finset.mul_sum]
           rw [← Finset.sum_add_distrib]
@@ -245,7 +264,7 @@ theorem farkas_lemma (A : I → Fin n → 𝕜) (b : I → 𝕜) (c : Fin n → 
           intro j _; ring
         have h_lin_c : (∑ j, c j * yLam j)
             = (∑ j, c j * y j) + lam * (∑ j, c j * x j) := by
-          show (∑ j, c j * (y j + lam * x j))
+          change (∑ j, c j * (y j + lam * x j))
             = (∑ j, c j * y j) + lam * (∑ j, c j * x j)
           rw [Finset.mul_sum]
           rw [← Finset.sum_add_distrib]
@@ -263,7 +282,7 @@ theorem farkas_lemma (A : I → Fin n → 𝕜) (b : I → 𝕜) (c : Fin n → 
         -- Combine: d ≤ ⟨c, y⟩ + lam * ⟨c, x⟩ ≤ ⟨c, y⟩ - lam = d - 1, contradiction.
         have hcx_scaled : lam * (∑ j, c j * x j) ≤ lam * (-1) :=
           mul_le_mul_of_nonneg_left hcx_neg hlam_pos.le
-        show False
+        change False
         have hlam_eq : lam = (∑ j, c j * y j) - d + 1 := rfl
         linarith
     -- Step 2: apply ToA to get a Farkas certificate of the augmented system.
@@ -273,7 +292,7 @@ theorem farkas_lemma (A : I → Fin n → 𝕜) (b : I → 𝕜) (c : Fin n → 
     -- Read off `β > 0` from the RHS-positivity sum.
     have hu'_b_decomp : (∑ row, u' row * farkasAugB b row) = u' (Sum.inr true) := by
       rw [Fintype.sum_sum_type]
-      simp [Fintype.sum_bool, farkasAugB_inl, farkasAugB_inr_false,
+      simp [farkasAugB_inl, farkasAugB_inr_false,
             farkasAugB_inr_true]
     rw [hu'_b_decomp] at hu'_pos
     set β : 𝕜 := u' (Sum.inr true) with hβ_def

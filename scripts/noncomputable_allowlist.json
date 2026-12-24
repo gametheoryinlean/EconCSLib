@@ -86,11 +86,6 @@
   },
   "declarations": [
     {
-      "declaration": "BigSimplex",
-      "reason": "baseline",
-      "bridge_lemmas": []
-    },
-    {
       "declaration": "CoalitionalGame.shapleyValue",
       "reason": "baseline",
       "bridge_lemmas": []
@@ -177,14 +172,18 @@
       "bridge_lemmas": []
     },
     {
-      "declaration": "IndexedLOrder.m_element",
-      "reason": "baseline",
-      "bridge_lemmas": []
+      "declaration": "IndexedLOrder.mElement",
+      "reason": "Uses classical decidability to enumerate the candidate set determined by a finite cell and to select its maximum in the given order.",
+      "bridge_lemmas": [
+        "IndexedLOrder.m_element_is_maximal"
+      ]
     },
     {
-      "declaration": "IndexedLOrder.pick_colorful_point",
-      "reason": "baseline",
-      "bridge_lemmas": []
+      "declaration": "IndexedLOrder.pickColorfulPoint",
+      "reason": "Classical choice picks a member of a nonempty finite colorful room without fixing an enumeration.",
+      "bridge_lemmas": [
+        "IndexedLOrder.pickColorfulPoint_mem"
+      ]
     },
     {
       "declaration": "Loomis.Ay",
@@ -242,42 +241,7 @@
       "bridge_lemmas": []
     },
     {
-      "declaration": "MatrixGame.E",
-      "reason": "baseline",
-      "bridge_lemmas": []
-    },
-    {
-      "declaration": "MatrixGame.Ei",
-      "reason": "baseline",
-      "bridge_lemmas": []
-    },
-    {
-      "declaration": "MatrixGame.Ej",
-      "reason": "baseline",
-      "bridge_lemmas": []
-    },
-    {
-      "declaration": "MatrixGame.dualityGap",
-      "reason": "baseline",
-      "bridge_lemmas": []
-    },
-    {
       "declaration": "MatrixGame.empiricalFrequency",
-      "reason": "baseline",
-      "bridge_lemmas": []
-    },
-    {
-      "declaration": "MatrixGame.expectedPayoff",
-      "reason": "baseline",
-      "bridge_lemmas": []
-    },
-    {
-      "declaration": "MatrixGame.guarantee_I",
-      "reason": "baseline",
-      "bridge_lemmas": []
-    },
-    {
-      "declaration": "MatrixGame.guarantee_II",
       "reason": "baseline",
       "bridge_lemmas": []
     },
@@ -297,32 +261,12 @@
       "bridge_lemmas": []
     },
     {
-      "declaration": "MatrixGame.payoffAgainstColumn",
-      "reason": "baseline",
-      "bridge_lemmas": []
-    },
-    {
-      "declaration": "MatrixGame.payoffAgainstRow",
-      "reason": "baseline",
-      "bridge_lemmas": []
-    },
-    {
       "declaration": "MatrixGame.realisedCumPayoff",
       "reason": "baseline",
       "bridge_lemmas": []
     },
     {
-      "declaration": "MatrixGame.support",
-      "reason": "baseline",
-      "bridge_lemmas": []
-    },
-    {
       "declaration": "MatrixGame.toMixedProfile",
-      "reason": "baseline",
-      "bridge_lemmas": []
-    },
-    {
-      "declaration": "MatrixGame.toStrategicGame",
       "reason": "baseline",
       "bridge_lemmas": []
     },
@@ -372,14 +316,26 @@
       "bridge_lemmas": []
     },
     {
-      "declaration": "StrategicGame.g_function",
-      "reason": "baseline",
-      "bridge_lemmas": []
+      "declaration": "StrategicGame.gFunction",
+      "reason": "Computes the positive part of a real payoff gain from finite pure deviations and adds it to the strategy weight.",
+      "bridge_lemmas": [
+        "StrategicGame.sigma_le_g_function"
+      ]
     },
     {
-      "declaration": "StrategicGame.nash_map",
-      "reason": "baseline",
-      "bridge_lemmas": []
+      "declaration": "StrategicGame.nashMap",
+      "reason": "Assembles a real simplex point by normalizing the finite vector of deviation gains.",
+      "bridge_lemmas": [
+        "StrategicGame.nash_map_cert",
+        "StrategicGame.nash_map_cont"
+      ]
+    },
+    {
+      "declaration": "StrategicGame.nashMapAux",
+      "reason": "Divides real weights by the sum over a finite strategy set.",
+      "bridge_lemmas": [
+        "StrategicGame.nash_map_cert"
+      ]
     },
     {
       "declaration": "StrategicGame.welfare",
@@ -398,11 +354,6 @@
     },
     {
       "declaration": "TTtostdSimplex",
-      "reason": "baseline",
-      "bridge_lemmas": []
-    },
-    {
-      "declaration": "_private.EconCSLib.GameTheory.StrategicGame.Nash.0.StrategicGame.nash_map_aux",
       "reason": "baseline",
       "bridge_lemmas": []
     },
@@ -442,9 +393,11 @@
       "bridge_lemmas": []
     },
     {
-      "declaration": "embed_from_product",
-      "reason": "baseline",
-      "bridge_lemmas": []
+      "declaration": "embedFromProduct",
+      "reason": "Uses the classically chosen block and real block weights to concatenate a finite product of distributions.",
+      "bridge_lemmas": [
+        "project_embed_id"
+      ]
     },
     {
       "declaration": "g1",
@@ -462,24 +415,20 @@
       "bridge_lemmas": []
     },
     {
-      "declaration": "index_combine",
-      "reason": "baseline",
-      "bridge_lemmas": []
+      "declaration": "indexSplit",
+      "reason": "Classical choice extracts the block and offset from a proof of existence using finite prefix sums.",
+      "bridge_lemmas": [
+        "index_split_spec",
+        "index_split_combine_inverse",
+        "index_combine_split_inverse"
+      ]
     },
     {
-      "declaration": "index_split",
-      "reason": "baseline",
-      "bridge_lemmas": []
-    },
-    {
-      "declaration": "prefix_sum",
-      "reason": "baseline",
-      "bridge_lemmas": []
-    },
-    {
-      "declaration": "project_to_product",
-      "reason": "baseline",
-      "bridge_lemmas": []
+      "declaration": "projectToProduct",
+      "reason": "Uses real block weights, a real convex perturbation, and real division to normalize the finite blocks.",
+      "bridge_lemmas": [
+        "project_embed_id"
+      ]
     },
     {
       "declaration": "pushTowardsZ",
@@ -487,14 +436,25 @@
       "bridge_lemmas": []
     },
     {
-      "declaration": "room_point_seq",
-      "reason": "baseline",
-      "bridge_lemmas": []
+      "declaration": "roomPointSeq",
+      "reason": "Classical choice picks a grid point in each finite room selected by the Scarf construction.",
+      "bridge_lemmas": [
+        "dominant_coords_tend_to_zero"
+      ]
     },
     {
-      "declaration": "room_seq",
-      "reason": "baseline",
-      "bridge_lemmas": []
+      "declaration": "roomSeq",
+      "reason": "Classical choice extracts a colorful room from the finite colored grid at each mesh size.",
+      "bridge_lemmas": [
+        "tendsto_diam_to_zero"
+      ]
+    },
+    {
+      "declaration": "simplexWeights.equiv",
+      "reason": "Uses Mathlib's Finsupp.equivFunOnFinite to recover finite support from a coordinate function without decidable equality on its weights.",
+      "bridge_lemmas": [
+        "simplexWeights.equiv_weights"
+      ]
     },
     {
       "declaration": "stdSimplex.affineCombination",
@@ -512,19 +472,16 @@
       "bridge_lemmas": []
     },
     {
-      "declaration": "total_card",
-      "reason": "baseline",
-      "bridge_lemmas": []
-    },
-    {
       "declaration": "uniformProduct",
       "reason": "baseline",
       "bridge_lemmas": []
     },
     {
-      "declaration": "z_uniform",
-      "reason": "baseline",
-      "bridge_lemmas": []
+      "declaration": "zUniform",
+      "reason": "Converts the finite number of coordinates to a real and takes its reciprocal to define the uniform weight.",
+      "bridge_lemmas": [
+        "blockSum_pushTowardsZ_formula"
+      ]
     }
   ]
 }

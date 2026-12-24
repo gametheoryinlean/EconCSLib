@@ -48,8 +48,11 @@ Foundation/   Math/
 - Search Mathlib before adding custom definitions, structures, or notation.
 - Prefer stable predicates and standard types over wrapper abstractions that do
   not remove real complexity.
-- Use targeted imports in new files. Avoid `import Mathlib` when a narrower
-  import is clear.
+- Begin Lean files with `module` after the copyright header. Use targeted
+  `public import` statements for dependencies that clients need and `import`
+  for implementation dependencies. Use `@[expose] public section` for
+  definitions that clients need to unfold.
+  See the [API migration table](design/lean-style-migration.md).
 - Add intended stable modules to `EconCSLib.lean`.
 
 ### Keep the stable Lean tree placeholder-free
@@ -138,10 +141,15 @@ The extensive-form layer uses an arena and state-space model so infinite-state
 and infinite-horizon games remain representable. Separate finite-tree modules
 support backward induction and executable examples.
 
-### Mixed strategies use `stdSimplex`
+### Mixed strategies use finite probability coordinates
 
-The strategic-game mixed layer builds on Mathlib's `stdSimplex`, with reusable
-computational lemmas factored into `Math/Simplex.lean`.
+A mixed strategy is an element of `simplexWeights U (G.strategy i)`. Its
+coordinates form a nonnegative function of total weight one. The equivalence
+`simplexWeights.equiv` in [Weights.lean](../EconCSLib/Math/Simplex/Weights.lean)
+converts to Mathlib's `Convexity.StdSimplex`. The inverse is
+`simplexWeights.ofStdSimplex`. Weighted sums and the existing
+`stdSimplex.pure` and `stdSimplex.mix` constructors live in
+[Simplex.lean](../EconCSLib/Math/Simplex.lean).
 
 ### Fair division lives under social choice
 

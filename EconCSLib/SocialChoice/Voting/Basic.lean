@@ -1,14 +1,16 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.SocialChoice.Basic
-import Mathlib.Data.Finset.Basic
-import Mathlib.Data.Finset.Max
-import Mathlib.Data.Fintype.Basic
-import Mathlib.Logic.Function.Basic
-import Mathlib.Order.Basic
+public import EconCSLib.SocialChoice.Basic
+public import Mathlib.Data.Finset.Basic
+public import Mathlib.Data.Finset.Max
+public import Mathlib.Data.Fintype.Basic
+public import Mathlib.Logic.Function.Basic
+public import Mathlib.Order.Basic
 
 /-!
 # EconCSLib.SocialChoice.Voting.Basic
@@ -21,6 +23,8 @@ interface. The voting layer specializes to the standard
 ranked-ballot model: each voter submits a linear order over a finite set of
 alternatives, and a voting rule returns a finite set of winners.
 -/
+
+@[expose] public section
 
 namespace SocialChoice
 namespace Voting
@@ -65,6 +69,7 @@ def BallotPrefers (r : LinearOrder A) (a b : A) : Prop := by
 order explicitly rather than relying on ambient typeclass search. This is the
 safe constructor for ballots on types such as `Fin n`, which already carry a
 default order. -/
+@[instance_reducible]
 noncomputable def ballotFromInjective {B : Type*} (rB : LinearOrder B)
     (f : A → B) (hf : Function.Injective f) : LinearOrder A where
   toPartialOrder :=
@@ -108,7 +113,7 @@ theorem BallotPrefers.asymm (r : LinearOrder A) {a b : A} :
 
 theorem BallotPrefers.total_of_ne (r : LinearOrder A) {a b : A} (hne : a ≠ b) :
     BallotPrefers r a b ∨ BallotPrefers r b a := by
-  letI := r
+  let := r
   rcases lt_or_gt_of_ne hne with hab | hba
   · left
     simpa [BallotPrefers, ballotLT] using hab
@@ -155,7 +160,7 @@ theorem topChoice_topRank [Fintype N] [Fintype A] [Nonempty A]
   classical
   intro b hb
   unfold topChoice Prefers
-  letI := P.pref i
+  let := P.pref i
   exact lt_of_le_of_ne (Finset.min'_le Finset.univ b (by simp)) (Ne.symm hb)
 
 theorem topRank_eq_topChoice [Fintype N] [Fintype A] [Nonempty A]
@@ -164,7 +169,7 @@ theorem topRank_eq_topChoice [Fintype N] [Fintype A] [Nonempty A]
   by_contra hne
   have h₁ := ha (topChoice P i) (Ne.symm hne)
   have h₂ := topChoice_topRank P i a hne
-  letI := P.pref i
+  let := P.pref i
   exact (lt_asymm h₁ h₂).elim
 
 /-! ### Profile transformations -/
@@ -182,11 +187,13 @@ def permuteVoters [Fintype N] [Fintype A]
   pref := fun i => P.pref (σ i)
 
 /-- Relabel a linear order along a permutation of alternatives. -/
+@[instance_reducible]
 noncomputable def relabelBallot (r : LinearOrder A) (σ : Equiv.Perm A) : LinearOrder A := by
   classical
   exact ballotFromInjective r σ σ.injective
 
 /-- Relabel a linear order along an equivalence of alternative types. -/
+@[instance_reducible]
 noncomputable def relabelBallotEquiv {B : Type*} (r : LinearOrder A) (e : A ≃ B) :
     LinearOrder B := by
   classical
@@ -265,7 +272,7 @@ abbrev ParetoEfficiency (f : VotingRule N A) : Prop :=
 
 /-- Top unanimity follows from weak-Pareto unanimity plus totality: if every
 voter ranks `a` first, then `a` is the unique winner. -/
-theorem top_unanimity_of_unanimity [Nonempty A] {f : VotingRule N A}
+theorem top_unanimity_of_unanimity {f : VotingRule N A}
     (hf : IsTotal f) (hU : Unanimity f) :
     ∀ (P : Profile N A) (a : A), (∀ i : N, TopRank P i a) → f P = {a} := by
   intro P a ha

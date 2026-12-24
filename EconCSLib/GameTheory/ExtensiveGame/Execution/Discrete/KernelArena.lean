@@ -1,9 +1,11 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.Math.Probability.FiniteLaw.Coupling
+public import EconCSLib.Math.Probability.FiniteLaw.Coupling
 
 /-!
 # Discrete probability-kernel arenas
@@ -20,8 +22,8 @@ successor laws. Consequently it preserves probability mass, not merely the
 existence of support paths.
 
 This layer is representation-neutral. In particular, a macro step of a
-simultaneous-move game can use a joint action here, while a serialized extensive-form implementation may
-use a different state space and action presentation.
+simultaneous-move game can use a joint action here, while a serialized extensive-form
+implementation may use a different state space and action presentation.
 
 The transition type here requires an explicit finite rational law.
 
@@ -36,6 +38,8 @@ The transition type here requires an explicit finite rational law.
 * `KernelArena.Hom.toSimulation` — strict kernel morphisms induce stochastic
   simulations.
 -/
+
+@[expose] public section
 
 /-- A discrete stochastic transition arena.
 

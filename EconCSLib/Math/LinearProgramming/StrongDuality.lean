@@ -1,9 +1,11 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.Math.LinearAlgebra.Farkas
+public import EconCSLib.Math.LinearAlgebra.Farkas
 
 /-!
 # EconCSLib.Math.LinearProgramming.StrongDuality
@@ -36,9 +38,9 @@ decomposes into `(u, v)` where `u : I → 𝕜` is the dual feasible point and
 * `docs/knowledge/nodes/core/linear_programming.strong_duality.md`
 -/
 
-open Finset BigOperators EconCSLib.LinearAlgebra
+@[expose] public section
 
-set_option linter.unusedSectionVars false
+open Finset BigOperators EconCSLib.LinearAlgebra
 
 namespace EconCSLib.LinearProgramming
 
@@ -58,6 +60,7 @@ def DualFeasible (A : I → Fin n → 𝕜) (c : Fin n → 𝕜) (u : I → 𝕜
 /-! ### Weak duality
 
 For any primal-feasible `x` and dual-feasible `u`, `⟨c, x⟩ ≥ ⟨u, b⟩`. -/
+omit [DecidableEq I] in
 theorem lp_weak_duality (A : I → Fin n → 𝕜) (b : I → 𝕜) (c : Fin n → 𝕜)
     {x : Fin n → 𝕜} (hxA : ∀ i, b i ≤ ∑ j, A i j * x j) (hxnn : ∀ j, 0 ≤ x j)
     {u : I → 𝕜} (hu_du : DualFeasible A c u) :
@@ -108,18 +111,23 @@ def dualAugB (b : I → 𝕜) : DualAugRow I n → 𝕜
   | Sum.inl i => b i
   | Sum.inr _ => 0
 
+omit [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [Fintype I] [DecidableEq I] in
 @[simp] theorem dualAugA_inl (A : I → Fin n → 𝕜) (i : I) (j : Fin n) :
     dualAugA A (Sum.inl i) j = A i j := rfl
 
+omit [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [Fintype I] [DecidableEq I] in
 @[simp] theorem dualAugA_inr (A : I → Fin n → 𝕜) (j' j : Fin n) :
     dualAugA A (Sum.inr j') j = if j = j' then 1 else 0 := rfl
 
+omit [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [Fintype I] [DecidableEq I] in
 @[simp] theorem dualAugB_inl (b : I → 𝕜) (i : I) :
     dualAugB b (Sum.inl i : DualAugRow I n) = b i := rfl
 
+omit [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [Fintype I] [DecidableEq I] in
 @[simp] theorem dualAugB_inr (b : I → 𝕜) (j' : Fin n) :
     dualAugB b (Sum.inr j' : DualAugRow I n) = 0 := rfl
 
+omit [IsStrictOrderedRing 𝕜] [DecidableEq I] [Fintype I] in
 /-- Augmented feasibility is the primal feasibility (with `x ≥ 0`). -/
 theorem isFeasible_dualAug_iff (A : I → Fin n → 𝕜) (b : I → 𝕜) :
     IsFeasible (dualAugA A) (dualAugB b) ↔ PrimalFeasible A b := by
@@ -148,6 +156,7 @@ theorem isFeasible_dualAug_iff (A : I → Fin n → 𝕜) (b : I → 𝕜) :
 
 /-! ### Strong duality -/
 
+omit [DecidableEq I] in
 /-- **LP Strong Duality** [MFoGT, Section 2.8, Exercise 9]: if the primal LP
 `min ⟨c, x⟩ s.t. A x ≥ b, x ≥ 0` is feasible and bounded below by `d`, then
 there exists a dual-feasible `u` with `⟨u, b⟩ ≥ d`. -/
@@ -156,6 +165,7 @@ theorem lp_strong_duality (A : I → Fin n → 𝕜) (b : I → 𝕜) (c : Fin n
     (hP_bound : ∀ x : Fin n → 𝕜,
       (∀ i, b i ≤ ∑ j, A i j * x j) → (∀ j, 0 ≤ x j) → d ≤ ∑ j, c j * x j) :
     ∃ u : I → 𝕜, DualFeasible A c u ∧ d ≤ ∑ i, u i * b i := by
+  classical
   -- Translate hypotheses to the augmented system.
   have hAug_feas : IsFeasible (dualAugA A) (dualAugB b) :=
     (isFeasible_dualAug_iff A b).mpr hP_feas
@@ -186,8 +196,8 @@ theorem lp_strong_duality (A : I → Fin n → 𝕜) (b : I → 𝕜) (c : Fin n
     rw [Fintype.sum_sum_type] at h
     -- h : (∑ i, u_aug (Sum.inl i) * dualAugA A (Sum.inl i) j) +
     --     (∑ j', u_aug (Sum.inr j') * dualAugA A (Sum.inr j') j) = c j
-    simp only [dualAugA_inl, dualAugA_inr, mul_ite, ite_mul, mul_one, one_mul, mul_zero, zero_mul,
-               Fintype.sum_ite_eq, Fintype.sum_ite_eq'] at h
+    simp only [dualAugA_inl, dualAugA_inr, mul_ite, mul_one, mul_zero,
+               Fintype.sum_ite_eq] at h
     -- h : (∑ i, u_aug (inl i) * A i j) + u_aug (Sum.inr j) = c j
     -- Goal: ∑ i, u_aug (Sum.inl i) * A i j ≤ c j
     have hv_nn : 0 ≤ u_aug (Sum.inr j) := hu_nn (Sum.inr j)

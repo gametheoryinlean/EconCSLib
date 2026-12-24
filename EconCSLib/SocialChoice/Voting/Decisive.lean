@@ -1,14 +1,16 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.SocialChoice.Voting.VotingRules
-import Mathlib.Data.Fintype.EquivFin
-import Mathlib.Data.Set.Card
-import Mathlib.Data.Set.Finite.Basic
-import Mathlib.Order.Minimal
-import Mathlib.Order.SetNotation
+public import EconCSLib.SocialChoice.Voting.VotingRules
+public import Mathlib.Data.Fintype.EquivFin
+public import Mathlib.Data.Set.Card
+public import Mathlib.Data.Set.Finite.Basic
+public import Mathlib.Order.Minimal
+public import Mathlib.Order.SetNotation
 
 /-!
 # EconCSLib.SocialChoice.Voting.Decisive
@@ -26,6 +28,8 @@ ranked-ballot voting domain. The proof route is the standard one:
 4. a minimal decisive coalition is a singleton;
 5. the singleton voter is a dictator.
 -/
+
+@[expose] public section
 
 namespace SocialChoice
 namespace Voting
@@ -97,11 +101,12 @@ private theorem prefers_trans [Fintype N] [Fintype A] (P : Profile N A) (i : N)
     {a b c : A} (hab : Prefers P i a b) (hbc : Prefers P i b c) :
     Prefers P i a c := by
   unfold Prefers BallotPrefers at *
-  letI := P.pref i
+  let := P.pref i
   exact lt_trans hab hbc
 
 /-! ### Strict ballot surgery for the decisive-coalitions proof -/
 
+@[instance_reducible]
 private noncomputable def defaultBallot (A : Type*) [Fintype A] : LinearOrder A :=
   ballotFromInjective (inferInstance : LinearOrder (Fin (Fintype.card A)))
     (Fintype.equivFin A) (Fintype.equivFin A).injective
@@ -128,9 +133,10 @@ private theorem betweenKey_injective [Fintype A] (r : LinearOrder A)
       · simp_all
       · simp_all
       · simp_all
-      · simp_all
+      · simp_all only [ne_eq, ↓reduceIte, Nat.add_right_cancel_iff]
         exact rank_injective r (by omega)
 
+@[instance_reducible]
 private noncomputable def betweenBallot [Fintype A] (r : LinearOrder A)
     {x y z : A} (hxy : x ≠ y) (hxz : x ≠ z) (hyz : y ≠ z) :
     LinearOrder A :=
@@ -164,9 +170,10 @@ private theorem topKey_injective [Fintype A] (r : LinearOrder A) (y : A) :
   · simp_all
   · simp_all
   · simp_all
-  · simp_all
+  · simp_all only [↓reduceIte, Nat.add_right_cancel_iff]
     exact rank_injective r (by omega)
 
+@[instance_reducible]
 private noncomputable def topBallot [Fintype A] (r : LinearOrder A) (y : A) :
     LinearOrder A :=
   ballotFromInjective (inferInstance : LinearOrder Nat) (topKey r y)
@@ -197,9 +204,10 @@ private theorem bottomKey_injective [Fintype A] (r : LinearOrder A) (y : A) :
   · simp_all
     have ha := rank_lt_card r a
     omega
-  · simp_all
+  · simp_all only [↓reduceIte]
     exact rank_injective r h
 
+@[instance_reducible]
 private noncomputable def bottomBallot [Fintype A] (r : LinearOrder A) (y : A) :
     LinearOrder A :=
   ballotFromInjective (inferInstance : LinearOrder Nat) (bottomKey r y)
@@ -241,7 +249,8 @@ private theorem modifiedForwardProfile_spec [Fintype N] [Fintype A]
   classical
   intro i
   by_cases hi : i ∈ C
-  · simp [modifiedForwardProfile, hi, Prefers]
+  · simp only [Prefers, modifiedForwardProfile, hi, ↓reduceIte, forall_const, not_true_eq_false,
+      IsEmpty.forall_iff, and_true]
     constructor
     · constructor
       · intro _
@@ -287,7 +296,8 @@ private theorem modifiedBackwardProfile_spec [Fintype N] [Fintype A]
   classical
   intro i
   by_cases hi : i ∈ C
-  · simp [modifiedBackwardProfile, hi, Prefers]
+  · simp only [Prefers, modifiedBackwardProfile, hi, ↓reduceIte, forall_const, not_true_eq_false,
+      IsEmpty.forall_iff, and_true]
     constructor
     · constructor
       · intro _
@@ -308,6 +318,7 @@ private theorem modifiedBackwardProfile_spec [Fintype N] [Fintype A]
     simp [modifiedBackwardProfile, hi, Prefers, bottomBallot_preserves, hx_ne_y, hz_ne_y,
       bottomBallot_bottom]
 
+@[instance_reducible]
 private noncomputable def acyclicBallot (A : Type*) [Fintype A]
     {x y z : A} (hxy : x ≠ y) (hxz : x ≠ z) (hyz : y ≠ z) : LinearOrder A :=
   betweenBallot (defaultBallot A) hxy hxz hyz
@@ -331,7 +342,8 @@ private theorem tripartition_lemma {N : Type*} {A B C : Set N}
       (i ∈ C ↔ i ∉ A ∧ i ∉ B) := by
   intro i
   by_cases hA : i ∈ A <;> by_cases hB : i ∈ B <;> by_cases hC : i ∈ C <;>
-    simp_all [tripartition]
+    simp_all only [tripartition, Set.mem_univ, not_true_eq_false, and_self, iff_false, and_false,
+      not_false_eq_true, and_true, iff_true]
   · have := Set.mem_inter hA hB; simp_all
   · have := Set.mem_inter hA hB; simp_all
   · have := Set.mem_inter hA hC; simp_all
@@ -481,7 +493,8 @@ theorem decisive_spread [Fintype N] [Fintype A]
   · subst hst
     exact decisive_for_refl hC s
   by_cases hxs : x = s <;> by_cases hxt : x = t <;>
-    by_cases hys : y = s <;> by_cases hyt : y = t <;> simp_all
+    by_cases hys : y = s <;> by_cases hyt : y = t <;> simp_all only [ne_eq, not_true_eq_false,
+      not_false_eq_true]
   · exact decisive_spread_strengthen hU hIIA hst hxz hyz h
   · exact decisive_spread_forward hU hIIA hxy hst hyt h
   · subst hxt
@@ -500,13 +513,14 @@ theorem decisive_spread [Fintype N] [Fintype A]
     have h2 := isWeaklyDecisiveFor_of_isDecisiveFor h1
     exact decisive_spread_backward hU hIIA hxt hxs (fun a => hst (Eq.symm a)) h2
 
-def exists_nonempty_decisive_of_size [Fintype N] [Fintype A]
+/-- There is a nonempty decisive coalition of the given cardinality. -/
+def HasNonemptyDecisiveSetOfSize [Fintype N] [Fintype A]
     (F : SWF N A) (n : Nat) : Prop :=
   ∃ C : Set N, C.Nonempty ∧ IsDecisive F C ∧ C.ncard = n
 
 theorem exists_minimal_decisive_coalition [Fintype N] [Nonempty N] [Fintype A]
     {F : SWF N A} (hU : SWF.Unanimity F) :
-    ∃ n, Minimal (exists_nonempty_decisive_of_size F) n := by
+    ∃ n, Minimal (HasNonemptyDecisiveSetOfSize F) n := by
   classical
   apply exists_minimal_of_wellFoundedLT
   refine ⟨Fintype.card N, Set.univ, ?_, ?_, ?_⟩
@@ -570,11 +584,11 @@ theorem decisive_contraction [Fintype N] [Fintype A]
     exact ⟨i, by simp [S]⟩
   have hT_nonempty : Set.Nonempty T := by
     refine ⟨j, ?_⟩
-    simp [T, S]
+    simp only [Set.mem_sdiff, Set.mem_singleton_iff, T, S]
     exact ⟨hjC, hji⟩
   have hS_le_C : S ⊆ C := by
     intro k hk
-    simp [S] at hk
+    simp only [Set.mem_singleton_iff, S] at hk
     rw [hk]
     exact hiC
   have hS_lt_C : S < C := by
@@ -582,7 +596,7 @@ theorem decisive_contraction [Fintype N] [Fintype A]
     · exact hS_le_C
     · intro hCS
       have hjS : j ∈ S := hCS hjC
-      simp [S] at hjS
+      simp only [Set.mem_singleton_iff, S] at hjS
       exact hji hjS
   have triS : tripartition S Cᶜ T := by
     unfold tripartition
@@ -634,7 +648,7 @@ theorem decisive_contraction [Fintype N] [Fintype A]
       by_cases hkS : k ∈ S
       · exact (hSprof k hkS).1
       · have hkt : k ∈ T := by
-          simp [T]
+          simp only [Set.mem_sdiff, T]
           exact ⟨hk, hkS⟩
         exact (hTprof k hkt).2
     have hzysoc : strict (F P₀) z y := by
@@ -665,7 +679,7 @@ theorem decisive_contraction [Fintype N] [Fintype A]
 theorem decisive_minimal [Fintype N] [Nonempty N] [Fintype A]
     (h0 : ∃ x y z : A, x ≠ y ∧ x ≠ z ∧ y ≠ z)
     {F : SWF N A} (hU : SWF.Unanimity F) (hIIA : SWF.IIA F) :
-    Minimal (exists_nonempty_decisive_of_size F) 1 := by
+    Minimal (HasNonemptyDecisiveSetOfSize F) 1 := by
   classical
   obtain ⟨n, hn⟩ := exists_minimal_decisive_coalition hU
   obtain ⟨C, hCnonempty, hCdec, hCcard⟩ := hn.1
@@ -676,13 +690,13 @@ theorem decisive_minimal [Fintype N] [Nonempty N] [Fintype A]
   have hn_lt_two : n < 2 := by
     apply Classical.not_not.mp
     intro hnot
-    simp at hnot
+    simp only [Order.lt_two_iff, not_le] at hnot
     rw [← hCcard] at hnot
     obtain ⟨C', hC'nonempty, hC'lt, hC'dec⟩ :=
       decisive_contraction h0 hCdec hnot hU hIIA
     have hlt_C' : C'.ncard < C.ncard := Set.ncard_lt_ncard hC'lt
     have hlt : C'.ncard < n := Nat.lt_of_lt_of_eq hlt_C' hCcard
-    have hprop : exists_nonempty_decisive_of_size F C'.ncard :=
+    have hprop : HasNonemptyDecisiveSetOfSize F C'.ncard :=
       ⟨C', hC'nonempty, hC'dec, rfl⟩
     exact (Minimal.not_prop_of_lt hn hlt) hprop
   have hn_eq_one : n = 1 := by
@@ -706,7 +720,7 @@ theorem arrow_of_unanimity_iia [Fintype N] [Nonempty N] [Fintype A]
   refine ⟨i, ?_⟩
   intro P a b hab
   exact hCdec a b P (fun j hj => by
-    simp at hj
+    simp only [Set.mem_singleton_iff] at hj
     rw [hj]
     exact hab)
 

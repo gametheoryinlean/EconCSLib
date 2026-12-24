@@ -1,14 +1,17 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.MechanismDesign.Auction.Transfer
-import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.Data.Finset.Lattice.Fold
-import Mathlib.Data.Real.Basic
-import Mathlib.Tactic.Linarith
+public import Mathlib.Data.Fintype.EquivFin
+public import EconCSLib.MechanismDesign.Auction.Transfer
+public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Algebra.Order.BigOperators.Group.Finset
+public import Mathlib.Data.Finset.Lattice.Fold
+public import Mathlib.Basic.Real.Basic
+public import Mathlib.Tactic.Linarith
 
 /-!
 # EconCSLib.MechanismDesign.Auction.VCG
@@ -39,6 +42,8 @@ VCGTransferMechanism                              -- same rule viewed as Mechani
 ```
 -/
 
+@[expose] public section
+
 namespace MultipleParameterMechanism
 
 section vcg
@@ -55,9 +60,11 @@ def socialWelfare (v : ∀ _ : I, Valuation A ℝ) (a : A) : ℝ :=
 noncomputable def maxSocialWelfare (v : ∀ _ : I, Valuation A ℝ) : ℝ :=
   Finset.sup' Finset.univ Finset.univ_nonempty (socialWelfare v)
 
+omit [Fintype A] in
 /-- There exists an allocation maximizing reported social welfare. -/
-lemma exists_efficientAllocation (v : ∀ _ : I, Valuation A ℝ) :
+lemma exists_efficientAllocation [Finite A] (v : ∀ _ : I, Valuation A ℝ) :
     ∃ a : A, ∀ b : A, socialWelfare v b ≤ socialWelfare v a := by
+  let := Fintype.ofFinite A
   classical
   obtain ⟨a, _ha_mem, ha⟩ :=
     Finset.exists_mem_eq_sup' (s := (Finset.univ : Finset A))
@@ -142,10 +149,12 @@ lemma maxWelfareWithout_update_self
   exact Finset.sup'_congr Finset.univ_nonempty rfl
     (fun a _ => welfareWithout_update_self v i report a)
 
+omit [Fintype A] in
 /-- There exists an allocation maximizing the reported welfare of agents other
 than `i`. -/
-lemma exists_withoutAllocation (v : ∀ _ : I, Valuation A ℝ) (i : I) :
+lemma exists_withoutAllocation [Finite A] (v : ∀ _ : I, Valuation A ℝ) (i : I) :
     ∃ a : A, ∀ b : A, welfareWithout v i b ≤ welfareWithout v i a := by
+  let := Fintype.ofFinite A
   classical
   obtain ⟨a, _ha_mem, ha⟩ :=
     Finset.exists_mem_eq_sup' (s := (Finset.univ : Finset A))

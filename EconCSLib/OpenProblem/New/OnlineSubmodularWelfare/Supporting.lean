@@ -1,15 +1,19 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.OpenProblem.New.OnlineSubmodularWelfare.Problem
+public import EconCSLib.OpenProblem.New.OnlineSubmodularWelfare.Problem
 
 /-!
 # OnlineSubmodularWelfare: supporting material
 
 Auxiliary definitions and lemmas for the problem statement.
 -/
+
+@[expose] public section
 
 section
 
@@ -79,8 +83,11 @@ open WordRAM.FiniteData
 
 /-- Public dimensions and a bound on each rational scalar reply. -/
 structure OnlineParameters where
+  /-- Public number of agents. -/
   agents : ℕ
+  /-- Public number of items. -/
   items : ℕ
+  /-- Bit budget for encoded values. -/
   valueBits : ℕ
 
 /-- The represented domain is stated separately from unrestricted real valuations. -/
@@ -138,9 +145,13 @@ def decodeOnlineStep (agents : ℕ) : List ℕ → Option (Fin agents × Code)
 
 /-- One complete driver execution, with explicit invocation and buffer costs. -/
 structure OnlineWordRAMResult (agents items : ℕ) where
+  /-- Allocation returned by the implementation. -/
   output : Option (List (Fin items × Fin agents))
+  /-- Computation cost of the execution. -/
   cost : ℕ
+  /-- Number of queries issued. -/
   queries : ℕ
+  /-- Number of random bits read. -/
   randomBits : ℕ
 
 /-- Prefix-by-prefix execution; the next arrival is unavailable until the current owner is

@@ -1,13 +1,15 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.MechanismDesign.Auction.Myerson
-import EconCSLib.Foundation.Argmax
-import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-import Mathlib.Data.Fintype.Pi
-import Mathlib.Data.Finset.Sort
+public import EconCSLib.MechanismDesign.Auction.Myerson
+public import EconCSLib.Foundation.Argmax
+public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Data.Fintype.Pi
+public import Mathlib.Data.Finset.Sort
 
 /-!
 # EconCSLib.MechanismDesign.Auction.Knapsack
@@ -62,6 +64,8 @@ MechanismWithTransfers I (fun _ => U) (I → U) U   -- scalar reports and alloca
   `dynamicProgrammingOptimalAllocation_optimal` proves it maximizes social
   welfare among all feasible binary allocations
 -/
+
+@[expose] public section
 
 open scoped BigOperators
 
@@ -141,19 +145,22 @@ def binaryRespectsCapacity (A : KnapsackAuction I U) (x : BinaryAllocation I) : 
   A.binaryLoad x ≤ A.totalCapacity
 
 /-- The finite list of binary allocations satisfying the knapsack constraint. -/
-noncomputable def feasibleBinaryAllocations (A : KnapsackAuction I U) : List (BinaryAllocation I) := by
+noncomputable def feasibleBinaryAllocations (A : KnapsackAuction I U) : List (BinaryAllocation I) :=
+    by
   classical
-  exact ((Finset.univ : Finset (BinaryAllocation I)).filter fun x => A.binaryRespectsCapacity x).toList
+  exact ((Finset.univ : Finset (BinaryAllocation I)).filter fun x =>
+    A.binaryRespectsCapacity x).toList
 
 /-- Social welfare of a binary allocation profile at valuation profile `b`. -/
 def binarySocialWelfare (b : I → U) (x : BinaryAllocation I) : U :=
   ∑ i, b i * binaryToAllocation x i
 
-omit [DecidableEq I] in
+omit [DecidableEq I] [IsStrictOrderedRing U] in
 lemma zeroBinaryRespectsCapacity (A : KnapsackAuction I U) (hW : 0 ≤ A.totalCapacity) :
     A.binaryRespectsCapacity (fun _ => false) := by
   simp [binaryRespectsCapacity, binaryLoad, binaryToAllocation, hW]
 
+omit [IsStrictOrderedRing U] in
 lemma feasibleBinaryAllocations_nonempty (A : KnapsackAuction I U) (hW : 0 ≤ A.totalCapacity) :
     A.feasibleBinaryAllocations ≠ [] := by
   classical
@@ -164,6 +171,7 @@ lemma feasibleBinaryAllocations_nonempty (A : KnapsackAuction I U) (hW : 0 ≤ A
   rw [hnil] at hmem
   simp at hmem
 
+omit [IsStrictOrderedRing U] in
 /-- A welfare-maximizing feasible binary allocation, chosen using `List.argMaxOn`
 on the finite space of feasible `0/1` allocations. -/
 lemma exists_welfareMaximizer
@@ -185,6 +193,7 @@ lemma exists_welfareMaximizer
       · intro y hy
         exact hxmax y (by simpa [xs, h] using hy)
 
+/-- Choose a feasible allocation attaining maximal social welfare. -/
 noncomputable def welfareMaximizer
     (A : KnapsackAuction I U) (b : I → U) (hW : 0 ≤ A.totalCapacity) : BinaryAllocation I := by
   exact Classical.choose (A.exists_welfareMaximizer b hW)
@@ -194,11 +203,13 @@ noncomputable def maximalSocialWelfare
     (A : KnapsackAuction I U) (b : I → U) (hW : 0 ≤ A.totalCapacity) : U :=
   binarySocialWelfare b (A.welfareMaximizer b hW)
 
+omit [IsStrictOrderedRing U] in
 lemma welfareMaximizer_mem_feasibleBinaryAllocations
     (A : KnapsackAuction I U) (b : I → U) (hW : 0 ≤ A.totalCapacity) :
     A.welfareMaximizer b hW ∈ A.feasibleBinaryAllocations := by
   exact (Classical.choose_spec (A.exists_welfareMaximizer b hW)).1
 
+omit [IsStrictOrderedRing U] in
 lemma welfareMaximizer_ge
     (A : KnapsackAuction I U) (b : I → U) (hW : 0 ≤ A.totalCapacity)
     {x : BinaryAllocation I}
@@ -206,6 +217,7 @@ lemma welfareMaximizer_ge
     binarySocialWelfare b x ≤ binarySocialWelfare b (A.welfareMaximizer b hW) := by
   exact (Classical.choose_spec (A.exists_welfareMaximizer b hW)).2 x hx
 
+omit [LinearOrder U] [IsStrictOrderedRing U] in
 lemma binarySocialWelfare_update
     (b : I → U) (i : I) (θ : U) (x : BinaryAllocation I) :
     binarySocialWelfare (Function.update b i θ) x =
@@ -369,14 +381,14 @@ noncomputable def fractionalGreedyAllocation
     (A : KnapsackAuction I U) (b : I → U) : I → U :=
   A.fractionalGreedyList b (A.sortedAgentsByRatio b) A.totalCapacity
 
-omit [LinearOrder I] in
+omit [LinearOrder I] [IsStrictOrderedRing U] in
 lemma BinaryRespectsCapacity_of_mem_feasibleBinaryAllocations
     (A : KnapsackAuction I U) {x : BinaryAllocation I}
     (hx : x ∈ A.feasibleBinaryAllocations) :
     A.binaryRespectsCapacity x := by
   classical
   unfold feasibleBinaryAllocations at hx
-  simp at hx
+  simp only [Finset.mem_toList, Finset.mem_filter, Finset.mem_univ, true_and] at hx
   exact hx
 
 omit [DecidableEq I] [LinearOrder I] in
@@ -487,7 +499,8 @@ lemma natBinarySocialWelfare_eq_add_of_true
         Finset.sum (Finset.univ.erase i) (fun j => if x j = true then b j else 0) := by
     rw [natBinarySocialWelfare, ← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ i)]
     have hs :
-        Finset.sum (Finset.univ.erase i) (fun j => if Function.update x i false j = true then b j else 0) =
+        Finset.sum (Finset.univ.erase i) (fun j => if Function.update x i false j = true then b j
+          else 0) =
           Finset.sum (Finset.univ.erase i) (fun j => if x j = true then b j else 0) := by
       refine Finset.sum_congr rfl ?_
       intro j hj
@@ -508,7 +521,8 @@ lemma natBinaryLoad_eq_add_of_true
         Finset.sum (Finset.univ.erase i) (fun j => if x j = true then w j else 0) := by
     rw [natBinaryLoad, ← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ i)]
     have hs :
-        Finset.sum (Finset.univ.erase i) (fun j => if Function.update x i false j = true then w j else 0) =
+        Finset.sum (Finset.univ.erase i) (fun j => if Function.update x i false j = true then w j
+          else 0) =
           Finset.sum (Finset.univ.erase i) (fun j => if x j = true then w j else 0) := by
       refine Finset.sum_congr rfl ?_
       intro j hj
@@ -526,11 +540,13 @@ lemma natBinarySocialWelfare_update_true_of_false
       b i + natBinarySocialWelfare b x := by
   have htail :
       natBinarySocialWelfare b x =
-        Finset.sum (Finset.univ.erase i) (fun j => if Function.update x i true j = true then b j else 0) := by
+        Finset.sum (Finset.univ.erase i) (fun j => if Function.update x i true j = true then b j
+          else 0) := by
     rw [natBinarySocialWelfare, ← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ i)]
     have hs :
         Finset.sum (Finset.univ.erase i) (fun j => if x j = true then b j else 0) =
-          Finset.sum (Finset.univ.erase i) (fun j => if Function.update x i true j = true then b j else 0) := by
+          Finset.sum (Finset.univ.erase i) (fun j => if Function.update x i true j = true then b j
+            else 0) := by
       refine Finset.sum_congr rfl ?_
       intro j hj
       have hji : j ≠ i := by simpa using hj
@@ -547,11 +563,13 @@ lemma natBinaryLoad_update_true_of_false
       w i + natBinaryLoad w x := by
   have htail :
       natBinaryLoad w x =
-        Finset.sum (Finset.univ.erase i) (fun j => if Function.update x i true j = true then w j else 0) := by
+        Finset.sum (Finset.univ.erase i) (fun j => if Function.update x i true j = true then w j
+          else 0) := by
     rw [natBinaryLoad, ← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ i)]
     have hs :
         Finset.sum (Finset.univ.erase i) (fun j => if x j = true then w j else 0) =
-          Finset.sum (Finset.univ.erase i) (fun j => if Function.update x i true j = true then w j else 0) := by
+          Finset.sum (Finset.univ.erase i) (fun j => if Function.update x i true j = true then w j
+            else 0) := by
       refine Finset.sum_congr rfl ?_
       intro j hj
       have hji : j ≠ i := by simpa using hj
@@ -596,13 +614,14 @@ lemma dpSolveList_supportedOn (w b : I → Nat) :
         let takeTail := dpSolveList w b items (capacity - w i)
         let take := Function.update takeTail i true
         by_cases hchoose : natBinarySocialWelfare b take ≥ natBinarySocialWelfare b skip
-        · simp [dpSolveList, hwi, skip, takeTail, take, hchoose]
+        · simp only [dpSolveList, hwi, ↓reduceIte, ge_iff_le, hchoose, takeTail, skip, take]
           intro j hj
           by_cases hji : j = i
           · subst hji
             simp
-          · exact List.mem_cons.2 (.inr (ih (capacity - w i) j (by simpa [take, Function.update, hji] using hj)))
-        · simp [dpSolveList, hwi, skip, takeTail, take, hchoose]
+          · exact List.mem_cons.2 (.inr (ih (capacity - w i) j (by simpa [take, Function.update,
+              hji] using hj)))
+        · simp only [dpSolveList, hwi, ↓reduceIte, ge_iff_le, hchoose, takeTail, skip, take]
           intro j hj
           exact List.mem_cons.2 (.inr (ih capacity j hj))
       · intro j hj
@@ -632,12 +651,12 @@ lemma dpSolveList_feasible (w b : I → Nat) :
           exact eq_false_of_supportedOn_of_not_mem
             (dpSolveList_supportedOn w b items (capacity - w i)) hi_not_mem
         by_cases hchoose : natBinarySocialWelfare b take ≥ natBinarySocialWelfare b skip
-        · simp [dpSolveList, hwi, skip, takeTail, take, hchoose]
+        · simp only [dpSolveList, hwi, ↓reduceIte, ge_iff_le, hchoose, take, takeTail, skip]
           rw [natBinaryLoad_update_true_of_false w htakeTailFalse]
           calc
             w i + natBinaryLoad w takeTail ≤ w i + (capacity - w i) := Nat.add_le_add_left htail _
             _ = capacity := Nat.add_sub_of_le hwi
-        · simp [dpSolveList, hwi, skip, takeTail, take, hchoose]
+        · simp only [dpSolveList, hwi, ↓reduceIte, ge_iff_le, hchoose, take, takeTail, skip]
           exact ih capacity
       · simpa [dpSolveList, hwi] using ih capacity
 
@@ -666,7 +685,8 @@ lemma dpSolveList_optimal (w b : I → Nat) :
             supportedOn_update_false hsupp
           have hloadTail : natBinaryLoad w (Function.update x i false) ≤ capacity - w i := by
             rw [natBinaryLoad_eq_add_of_true w hxi] at hload
-            exact (Nat.le_sub_iff_add_le hwi).2 (by simpa [Nat.add_comm, Nat.add_left_comm, Nat.add_assoc] using hload)
+            exact (Nat.le_sub_iff_add_le hwi).2 (by simpa [Nat.add_comm, Nat.add_left_comm,
+              Nat.add_assoc] using hload)
           have hoptTail :
               natBinarySocialWelfare b (Function.update x i false) ≤
                 natBinarySocialWelfare b takeTail :=
@@ -683,7 +703,8 @@ lemma dpSolveList_optimal (w b : I → Nat) :
           · simpa [dpSolveList, hwi, skip, takeTail, take, hchoose] using hx
           · have htake_le_skip : natBinarySocialWelfare b take ≤ natBinarySocialWelfare b skip :=
               le_of_not_ge hchoose
-            exact le_trans hx (by simpa [dpSolveList, hwi, skip, takeTail, take, hchoose] using htake_le_skip)
+            exact le_trans hx (by simpa [dpSolveList, hwi, skip, takeTail, take,
+              hchoose] using htake_le_skip)
         · have hxiFalse : x i = false := by
             cases hxib : x i with
             | false => rfl
@@ -824,7 +845,8 @@ termination_by items _ => items.length
 
 /-- The ratio-sorted fractional greedy allocation on natural-number data. -/
 noncomputable def natFractionalGreedyAllocation (w b : I → Nat) (capacity : Nat) : I → ℝ :=
-  natFractionalGreedyList w ((natAuctionData w capacity).sortedAgentsByRatio (realBidOfNat b)) capacity
+  natFractionalGreedyList w ((natAuctionData w capacity).sortedAgentsByRatio (realBidOfNat b))
+    capacity
 
 /-- Welfare of the ratio-sorted fractional greedy allocation. -/
 noncomputable def natFractionalGreedyValue (w b : I → Nat) (capacity : Nat) : ℝ :=
@@ -999,7 +1021,8 @@ lemma natFractionalGreedyList_le_integralGreedyList_plus_highest
                 highestBidValue b := by
               have hnonneg :
                   (0 : ℝ) ≤
-                    (natBinarySocialWelfare b (integralGreedyList w (i :: items) remaining) : ℝ) := by
+                    (natBinarySocialWelfare b (integralGreedyList w (i :: items) remaining) : ℝ) :=
+                      by
                 positivity
               exact le_add_of_nonneg_left hnonneg
 
@@ -1030,11 +1053,13 @@ lemma dynamicProgrammingOptimalAllocation_fractionalFeasible
       (binaryToAllocation (dynamicProgrammingOptimalAllocation w b capacity)) := by
   constructor
   · intro i
-    by_cases hxi : dynamicProgrammingOptimalAllocation w b capacity i <;> simp [binaryToAllocation, hxi]
+    by_cases hxi : dynamicProgrammingOptimalAllocation w b capacity i <;> simp [binaryToAllocation,
+      hxi]
   · have hfeas :=
       dynamicProgrammingOptimalAllocation_feasible (w := w) (b := b) (capacity := capacity)
     simpa [natAuctionData, natBinaryLoad, binaryToAllocation] using
-      (show ((natBinaryLoad w (dynamicProgrammingOptimalAllocation w b capacity) : Nat) : ℝ) ≤ capacity by
+      (show ((natBinaryLoad w (dynamicProgrammingOptimalAllocation w b capacity) : Nat) : ℝ)
+        ≤ capacity by
         exact_mod_cast hfeas)
 
 /-- The ratio-sorted integral greedy algorithm, compared with the highest
@@ -1072,9 +1097,11 @@ theorem integralGreedy_halfApprox_dpOptimal
   have hsum_le_twomax :
       ((integralGreedyValue w b capacity : Nat) : ℝ) + highestBidValue b ≤
         2 * max (integralGreedyValue w b capacity) (highestBidValue b) := by
-    have h1 : ((integralGreedyValue w b capacity : Nat) : ℝ) ≤ max (integralGreedyValue w b capacity) (highestBidValue b) := by
+    have h1 : ((integralGreedyValue w b capacity : Nat) : ℝ) ≤ max (integralGreedyValue w b
+        capacity) (highestBidValue b) := by
       exact_mod_cast le_max_left _ _
-    have h2 : (highestBidValue b : ℝ) ≤ max (integralGreedyValue w b capacity) (highestBidValue b) := by
+    have h2 : (highestBidValue b : ℝ) ≤ max (integralGreedyValue w b capacity) (highestBidValue
+        b) := by
       exact_mod_cast le_max_right _ _
     have h12 := add_le_add h1 h2
     simpa [two_mul] using h12

@@ -1,11 +1,13 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import Mathlib.Algebra.Order.Group.Defs
-import Mathlib.Tactic.Abel
-import Mathlib.Tactic.Linarith
+public import Mathlib.Algebra.Order.Group.Defs
+public import Mathlib.Tactic.Abel
+public import Mathlib.Tactic.Linarith
 
 /-!
 # EconCSLib.Foundation.OrderedGroup
@@ -74,6 +76,8 @@ before applying order lemmas.
 
 ## Game-theory-specific lemmas
 -/
+
+@[expose] public section
 
 variable {U : Type*} [AddCommGroup U] [LinearOrder U] [IsOrderedAddMonoid U]
 

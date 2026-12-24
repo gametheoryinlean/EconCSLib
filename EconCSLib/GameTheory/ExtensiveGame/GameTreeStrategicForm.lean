@@ -1,10 +1,12 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.GameTheory.ExtensiveGame.GameTreeNE
-import EconCSLib.GameTheory.StrategicGame.NashEquilibrium
+public import EconCSLib.GameTheory.ExtensiveGame.GameTreeNE
+public import EconCSLib.GameTheory.StrategicGame.NashEquilibrium
 
 /-!
 # EconCSLib.GameTheory.ExtensiveGame.GameTreeStrategicForm
@@ -32,6 +34,8 @@ positions share a decision. Position-indexed strategies are in
   exactly root-scoped Nash in the original tree.
 -/
 
+@[expose] public section
+
 namespace GameTree
 
 variable {N U : Type*}
@@ -40,7 +44,7 @@ variable [DecidableEq N]
 /-- A single player's pure strategy in the normal form of a `GameTree`:
     a complete contingent plan choosing a child at every possible node value,
     so equal subtrees at distinct positions share a choice. -/
-def PlayerStrategy (N U : Type*) : Type _ :=
+abbrev PlayerStrategy (N U : Type*) : Type _ :=
   (m : N) → (h : GameTree N U) → (t : List (GameTree N U)) →
     { c : GameTree N U // c ∈ h :: t }
 
@@ -62,18 +66,19 @@ theorem profileStrategy_deviate_variant (σ : N → PlayerStrategy N U)
   intro m h t hmi
   simp [profileStrategy, hmi]
 
-set_option backward.isDefEq.respectTransparency false in
 /-- Any global `i`-variant tree strategy can be represented by deviating player
     `i`'s normal-form contingent plan. -/
 theorem profileStrategy_deviate_eq_of_variant (σ : N → PlayerStrategy N U)
     (i : N) (τ : Strategy N U) (hτ : IVariant i (profileStrategy σ) τ) :
     profileStrategy (Function.update σ i (τ : PlayerStrategy N U)) = τ := by
   funext m h t
+  change Function.update σ i (τ : PlayerStrategy N U) m m h t = τ m h t
   by_cases hmi : m = i
   · subst hmi
-    simp [profileStrategy]
-  · simp [profileStrategy, hmi]
-    exact hτ m h t hmi
+    exact congrArg (fun x : PlayerStrategy N U => x m h t) (Function.update_self m
+      (τ : PlayerStrategy N U) σ)
+  · exact (congrArg (fun x : PlayerStrategy N U => x m h t)
+      (Function.update_of_ne hmi (τ : PlayerStrategy N U) σ)).trans (hτ m h t hmi)
 
 variable [TotalPreorder U]
 

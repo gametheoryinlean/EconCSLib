@@ -1,9 +1,11 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.SocialChoice.Voting.VotingRules
+public import EconCSLib.SocialChoice.Voting.VotingRules
 
 /-!
 # EconCSLib.SocialChoice.Voting.ProfileSurgery
@@ -14,6 +16,8 @@ The main construction is `zProfile P Q R`, the Muller-Satterthwaite splice:
 alternatives in `R` are ranked above alternatives outside `R`; inside `R` the
 ballot follows `P`, and outside `R` it follows `Q`.
 -/
+
+@[expose] public section
 
 namespace SocialChoice
 namespace Voting
@@ -50,7 +54,8 @@ private theorem zKey_injective [Fintype A] (P Q : LinearOrder A) (R : Set A)
     exact rank_injective Q hr
 
 /-- Splice two ballots across a set of alternatives. -/
-noncomputable def zBallot [Fintype A] (P Q : LinearOrder A) (R : Set A)
+@[instance_reducible, no_expose] noncomputable def zBallot [Fintype A] (P Q : LinearOrder A)
+    (R : Set A)
     [∀ a : A, Decidable (a ∈ R)] : LinearOrder A :=
   ballotFromInjective (inferInstance : LinearOrder Nat) (zKey P Q R) (zKey_injective P Q R)
 

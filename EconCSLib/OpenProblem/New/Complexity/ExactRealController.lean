@@ -1,16 +1,14 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.OpenProblem.New.Complexity.WordRAM.Machine
-import Mathlib.Data.Rat.Cast.Order
-import Mathlib.Data.Real.Basic
-import Mathlib.Data.Fintype.Basic
-
-
-
-section
+public import EconCSLib.OpenProblem.New.Complexity.WordRAM.Machine
+public import Mathlib.Data.Rat.Cast.Order
+public import Mathlib.Basic.Real.Basic
+public import Mathlib.Data.Fintype.Basic
 
 /-!
 # A finite exact-real arithmetic controller
@@ -25,6 +23,10 @@ external instruction emits only a tag and four register identifiers, without a
 continuation or cost function. The interpreter specifies the operation and charges
 request and response copying. Unit-cost exact-real arithmetic is a model convention.
 -/
+
+@[expose] public section
+section
+
 namespace EconCSLib.OpenProblem.New.ExactRealController
 
 /-- Finite syntax with rational, not arbitrary-real, literals. -/
@@ -46,6 +48,7 @@ inductive Instruction (Operation : Type)
 
 /-- One finite instruction array, uniform across public input dimensions. -/
 structure Program (Operation : Type) [Fintype Operation] where
+  /-- Encoded controller program. -/
   code : Array (Instruction Operation)
 
 /-- Preserve positions and jump targets when invoking the original word core. -/
@@ -59,8 +62,11 @@ def Program.wordProgram {Operation : Type} [Fintype Operation]
 /-- Natural cells use the bounded word core. Real registers and memory are separate banks;
 dynamic real-memory addresses come from word registers. -/
 structure State where
+  /-- Discrete machine configuration. -/
   machine : WordRAM.MachineState
+  /-- Contents of the real registers. -/
   registers : ℕ → ℝ
+  /-- Real-valued memory indexed by address. -/
   memory : ℕ → ℝ
 
 /-- Canonical public inputs only; all remaining cells start at zero. -/
@@ -75,6 +81,7 @@ def initialCost {Operation : Type} [Fintype Operation]
     (program : Program Operation) (wordInput : List ℕ) (realInput : List ℝ) : ℕ :=
   program.code.size + wordInput.length + realInput.length + 1
 
+/-- Advance the instruction pointer of the controller. -/
 def State.advance (state : State) : State :=
   { state with machine := { state.machine with pc := state.machine.pc + 1 } }
 
@@ -88,9 +95,11 @@ def State.setWord (width : ℕ) (state : State) (destination value : ℕ) : Stat
 def State.setReal (state : State) (destination : ℕ) (value : ℝ) : State :=
   { state with registers := Function.update state.registers destination value }
 
+/-- Read a consecutive block of machine words. -/
 def readWords (memory : ℕ → ℕ) (start length : ℕ) : List ℕ :=
   (List.range length).map fun offset => memory (start + offset)
 
+/-- Read a consecutive block of real values. -/
 def readReals (memory : ℕ → ℝ) (start length : ℕ) : List ℝ :=
   (List.range length).map fun offset => memory (start + offset)
 
@@ -108,15 +117,21 @@ inductive Status (Operation : Type)
   | faulted
   | request (operation : Operation) (a b c d : ℕ)
 
+/-- Result of a controller step with its status and cost. -/
 structure StepResult (Operation : Type) where
+  /-- Controller state after the step. -/
   state : State
+  /-- Continuation, termination or external operation requested by the step. -/
   status : Status Operation
+  /-- Resource charge for the step. -/
   cost : ℕ
 
-private def continuing {Operation : Type} (state : State) : StepResult Operation :=
+/-- Advance to the next instruction and charge one step. -/
+def continuing {Operation : Type} (state : State) : StepResult Operation :=
   ⟨state.advance, .running, 1⟩
 
-private def fault {Operation : Type} (state : State) (cost : ℕ := 1) :
+/-- End local execution with a fault and record the supplied cost. -/
+def fault {Operation : Type} (state : State) (cost : ℕ := 1) :
     StepResult Operation := ⟨state, .faulted, cost⟩
 
 @[simp] theorem continuing_state {Operation : Type} (state : State) :

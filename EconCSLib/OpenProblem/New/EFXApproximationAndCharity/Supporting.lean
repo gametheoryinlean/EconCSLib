@@ -1,15 +1,19 @@
 /-
 Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: EconCSLib contributors
 -/
+module
 
-import EconCSLib.OpenProblem.New.EFXApproximationAndCharity.Problem
+public import EconCSLib.OpenProblem.New.EFXApproximationAndCharity.Problem
 
 /-!
 # EFXApproximationAndCharity: supporting material
 
 Auxiliary definitions and lemmas for the problem statement.
 -/
+
+@[expose] public section
 
 section
 
@@ -120,7 +124,8 @@ theorem resetEmpty_admissible {n m : ℕ} {kind : FunctionClass}
         · have bound := admissible.2.2 i S T
           rw [hi] at bound
           have hn := admissible.1 i ∅
-          simp only [resetEmpty, if_neg hs, if_neg ht, if_neg hu, if_pos hi, add_zero]
+          simp only [resetEmpty, ite_eq_right hs, ite_eq_right ht, ite_eq_right hu, ite_eq_left hi,
+            add_zero]
           linarith
         · simpa [resetEmpty, hs, ht, hu, hi] using admissible.2.2 i S T
 
