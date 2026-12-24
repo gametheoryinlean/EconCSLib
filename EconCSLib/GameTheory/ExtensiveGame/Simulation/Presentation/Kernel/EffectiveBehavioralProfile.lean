@@ -69,7 +69,12 @@ variable
 /-- Local analytic representation certificates for one effective profile.
 
 The target analytic information, realization, and policy are explicit
-semantic inputs.  They are not used to compute the finite policy. -/
+semantic inputs.  They are not used to compute the finite policy.
+
+The analytic policy is zero at terminal prefixes and a probability at live
+ones, so its information must separate the two. An executable profile may hide
+terminal status; such a profile needs a finer analytic information statistic,
+since `analyticInformation` need not equal the executable one. -/
 structure AnalyticRepresentation
     [abstractActionMeasurable :
       ∀ time,
