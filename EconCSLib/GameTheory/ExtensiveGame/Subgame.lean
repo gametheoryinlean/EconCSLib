@@ -3,7 +3,7 @@ Copyright (c) 2026 EconCSLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 
-import EconCSLib.GameTheory.ExtensiveGame.Play
+import EconCSLib.GameTheory.ExtensiveGame.Strategy
 import EconCSLib.GameTheory.ExtensiveGame.Execution.Reachability
 
 /-!
@@ -75,5 +75,50 @@ theorem reachableSubgameAt_next (G : ExtensiveGame iota U) (root : G.State)
     (s : (G.reachableSubgameAt root).State)
     (a : (G.reachableSubgameAt root).Action s) :
     (G.reachableSubgameAt root).next s a = ⟨G.next s.1 a, s.2.step' a⟩ := rfl
+
+variable {iota : Type*}
+
+/-! ### Subgame simp lemmas -/
+
+@[simp]
+theorem subgameAt_init (G : ExtensiveGame iota U) (s : G.State) :
+    (G.subgameAt s).init = s := rfl
+
+@[simp]
+theorem subgameAt_mover (G : ExtensiveGame iota U) (s t : G.State) :
+    (G.subgameAt s).mover t = G.mover t := rfl
+
+@[simp]
+theorem subgameAt_payoff (G : ExtensiveGame iota U) (s t : G.State) (i : iota) :
+    (G.subgameAt s).payoff t i = G.payoff t i := rfl
+
+@[simp]
+theorem subgameAt_next (G : ExtensiveGame iota U) (s t : G.State)
+    (a : G.Action t) :
+    (G.subgameAt s).next t a = G.next t a := rfl
+
+instance subgameAt_action_fintype (G : ExtensiveGame iota U) (root : G.State)
+    [inst : (s : G.State) -> Fintype (G.Action s)] :
+    (s : (G.subgameAt root).State) -> Fintype ((G.subgameAt root).Action s) :=
+  inst
+
+instance subgameAt_isEmpty_decidable (G : ExtensiveGame iota U) (root : G.State)
+    [inst : (s : G.State) -> Decidable (IsEmpty (G.Action s))] :
+    (s : (G.subgameAt root).State) ->
+      Decidable (IsEmpty ((G.subgameAt root).Action s)) :=
+  inst
+
+instance reachableSubgameAt_action_fintype (G : ExtensiveGame iota U)
+    (root : G.State) [inst : (s : G.State) -> Fintype (G.Action s)] :
+    (s : (G.reachableSubgameAt root).State) ->
+      Fintype ((G.reachableSubgameAt root).Action s) :=
+  fun s => inst s.1
+
+instance reachableSubgameAt_isEmpty_decidable (G : ExtensiveGame iota U)
+    (root : G.State)
+    [inst : (s : G.State) -> Decidable (IsEmpty (G.Action s))] :
+    (s : (G.reachableSubgameAt root).State) ->
+      Decidable (IsEmpty ((G.reachableSubgameAt root).Action s)) :=
+  fun s => inst s.1
 
 end ExtensiveGame

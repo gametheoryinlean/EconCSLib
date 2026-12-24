@@ -13,8 +13,10 @@ uses:
 lean:
   modules:
     - EconCSLib.GameTheory.ExtensiveGame.GameTreeSPE
+    - EconCSLib.GameTheory.ExtensiveGame.GameTreePositional
   declarations:
-    - IsSubgamePerfect
+    - GameTree.IsSubgamePerfect
+    - GameTree.IsStandardSubgamePerfect
 verification:
   definition: accepted
   proof: not_applicable
@@ -32,6 +34,18 @@ of the subgame $G[p]$.
 
 This strengthens Nash equilibrium by requiring optimality after every possible
 history, including histories not reached by the equilibrium play.
+
+## Formalization scope
+
+`GameTree.IsStandardSubgamePerfect` is this definition for pure
+position-indexed strategies: positions are index paths from the root, and
+deviations may depend on the whole history. `GameTree.IsSubgamePerfect`
+and `GameTree.IsSubgamePerfectOn` use structural strategies, which choose by
+the value of the continuation tree, so equal continuation trees share a
+choice. `GameTree.Strategy.RealizedBy.isSubgamePerfectOn_iff` shows that
+`IsSubgamePerfectOn` is the standard definition read for such strategies.
+Standard equilibria that choose unequal child trees at equal continuation trees
+have no structural counterpart. Different indices can denote the same child.
 
 ## References
 

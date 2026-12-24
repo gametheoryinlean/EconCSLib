@@ -22,3 +22,12 @@ game-theory and EconCS (economics and computer science) library.
 - **2026** — in March, Ma Jiajun and Bei Xiaohui decided to go ahead and
   re-founded the project as `EconCSLib` under
   [`gametheoryinlean`](https://github.com/gametheoryinlean).
+
+## Extensive-game API migration
+
+Bounded execution now stops at terminal states. The old total-chooser
+`Play` interface has been retired. Stochastic trees use normalized laws and
+position-indexed policies, and imperfect-information strategies choose
+abstract actions. The [migration guide](design/efg-api-migration.md)
+lists the changed signatures and the explicit import for legacy real-simplex
+behavior strategies.

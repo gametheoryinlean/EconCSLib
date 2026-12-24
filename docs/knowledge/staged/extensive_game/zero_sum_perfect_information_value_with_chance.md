@@ -20,6 +20,10 @@ lean:
     - ZeroSumChance.GameTree.DStrategy
     - ZeroSumChance.GameTree.outcome
     - ZeroSumChance.GameTree.value_prop
+    - ZeroSumChance.GameTree.MinStrategy
+    - ZeroSumChance.GameTree.outcome_MinStrategy_le_value
+    - ZeroSumChance.GameTree.saddle_bounds
+    - ZeroSumChance.GameTree.saddle_value
 verification:
   statement: accepted
   proof: accepted
@@ -49,19 +53,26 @@ set.
 
 ## Lean status
 
-Implemented in `EconCSLib.ExtensiveGame.ZeroSumGameTreeWithChance` (EG-L6, #220).
+The Lean proof covers binary trees with rational payoffs and probabilities
+and structural strategies in
+`EconCSLib.GameTheory.ExtensiveGame.ZeroSumGameTreeWithChance`.
 The key declarations are:
 
 - `ZeroSumChance.GameTree` — binary game tree with `Leaf`, `Pnode`, `Nnode`.
 - `ZeroSumChance.GameTree.value` — backward-induction value (computable).
-- `ZeroSumChance.GameTree.DStrategy` — A's dominant strategy.
+- `ZeroSumChance.GameTree.DStrategy` — A's maximin strategy.
 - `ZeroSumChance.GameTree.outcome` — payoff under a strategy pair.
 - `ZeroSumChance.GameTree.value_prop` — `t.value ≤ t.outcome DStrategy SB`.
+- `ZeroSumChance.GameTree.MinStrategy` — B's strategy that holds A to the value.
+- `ZeroSumChance.GameTree.saddle_bounds` and `saddle_value` — the two
+  inequalities and the resulting saddle-point value identity.
 
 The ℚ-valued port requires no vNM theorem; rational arithmetic handles chance
-averaging directly. The fully general n-player + arbitrary utility version
-remains in `EconCSLib.ExtensiveGame.StochasticGameTree` and is blocked on
-vNM (EG-L3 #181).
+averaging directly. The general n-player stochastic tree lives in
+`EconCSLib.GameTheory.ExtensiveGame.StochasticGameTree`, which has payoffs in
+a generic carrier `K`, evaluated over a division semiring of characteristic
+zero such as `ℚ` or `ℝ`, and no
+equilibrium theorem yet; see [[game_theory.extensive_game.perfect_information.kuhn_spe_existence_with_chance]].
 
 ## References
 
