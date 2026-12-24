@@ -136,6 +136,9 @@
     "EconCSLib.GameTheory.ExtensiveGame.Observed.WellFormed",
     "EconCSLib.GameTheory.ExtensiveGame.PositionalSolver",
     "EconCSLib.GameTheory.ExtensiveGame.Relations.Preservation",
+    "EconCSLib.GameTheory.ExtensiveGame.Simulation.Presentation.Chance.Countable",
+    "EconCSLib.GameTheory.ExtensiveGame.Simulation.Presentation.Chance.FiniteExecution",
+    "EconCSLib.GameTheory.ExtensiveGame.Simulation.Presentation.Kernel.EffectiveBehavioralProfile",
     "EconCSLib.GameTheory.ExtensiveGame.StochasticGameTree",
     "EconCSLib.GameTheory.ExtensiveGame.Structural.History",
     "EconCSLib.GameTheory.ExtensiveGame.Winning.Basic",
@@ -313,6 +316,151 @@
       ]
     },
     {
+      "declaration": "Examples.ObservedChanceMeasurableUncountableBoundary.AnalyticArena",
+      "reason": "The real-action history arena inherits the Borel model's transition kernel.",
+      "bridge_lemmas": [
+        "Examples.ObservedChanceMeasurableUncountableBoundary.compiled_player_kernel_exact"
+      ]
+    },
+    {
+      "declaration": "Examples.ObservedChanceMeasurableUncountableBoundary.abstractKernel",
+      "reason": "The Boolean information tag selects the observed finite-law measure or zero in a measurable kernel.",
+      "bridge_lemmas": [
+        "Examples.ObservedChanceMeasurableUncountableBoundary.abstractKernel_false",
+        "Examples.ObservedChanceMeasurableUncountableBoundary.abstractKernel_true"
+      ]
+    },
+    {
+      "declaration": "Examples.ObservedChanceMeasurableUncountableBoundary.abstractMeasure",
+      "reason": "The root profile's finite list becomes a sum of weighted Dirac measures used by the two-tag kernel.",
+      "bridge_lemmas": [
+        "Examples.ObservedChanceMeasurableUncountableBoundary.abstractKernel_false",
+        "Examples.ObservedChanceMeasurableUncountableBoundary.abstractKernel_true"
+      ]
+    },
+    {
+      "declaration": "Examples.ObservedChanceMeasurableUncountableBoundary.eventPathLaw",
+      "reason": "The compiled profile induces an infinite trajectory measure on recorded history-action pairs from the root.",
+      "bridge_lemmas": [
+        "Examples.ObservedChanceMeasurableUncountableBoundary.statePathLaw_eq_map_eventPathLaw"
+      ]
+    },
+    {
+      "declaration": "Examples.ObservedChanceMeasurableUncountableBoundary.measurableHistoryModel",
+      "reason": "The history and bundle codes transport Borel structure and induce a measure-valued append transition.",
+      "bridge_lemmas": [
+        "Examples.ObservedChanceMeasurableUncountableBoundary.compiled_player_kernel_exact"
+      ]
+    },
+    {
+      "declaration": "Examples.ObservedChanceMeasurableUncountableBoundary.policy",
+      "reason": "Compilation binds the finite profile's measure at the observed tag with a concrete realization kernel.",
+      "bridge_lemmas": [
+        "Examples.ObservedChanceMeasurableUncountableBoundary.compiled_player_kernel_exact"
+      ]
+    },
+    {
+      "declaration": "Examples.ObservedChanceMeasurableUncountableBoundary.presentation",
+      "reason": "The Borel presentation packages measurable kernels with exact player-action equations.",
+      "bridge_lemmas": [
+        "Examples.ObservedChanceMeasurableUncountableBoundary.compiled_player_kernel_exact"
+      ]
+    },
+    {
+      "declaration": "Examples.ObservedChanceMeasurableUncountableBoundary.realization",
+      "reason": "The realization stores the decoding kernel used by the profile's compiled player action law.",
+      "bridge_lemmas": [
+        "Examples.ObservedChanceMeasurableUncountableBoundary.compiled_player_kernel_exact"
+      ]
+    },
+    {
+      "declaration": "Examples.ObservedChanceMeasurableUncountableBoundary.realizationKernel",
+      "reason": "Decoding real actions uses a restricted deterministic kernel with zero mass at terminal prefixes.",
+      "bridge_lemmas": [
+        "Examples.ObservedChanceMeasurableUncountableBoundary.realizationKernel_apply_nonterminal",
+        "Examples.ObservedChanceMeasurableUncountableBoundary.realizationKernel_apply_terminal"
+      ]
+    },
+    {
+      "declaration": "Examples.ObservedChanceMeasurableUncountableBoundary.statePathLaw",
+      "reason": "Projecting the joint event measure forgets actions and leaves a measure on complete histories.",
+      "bridge_lemmas": [
+        "Examples.ObservedChanceMeasurableUncountableBoundary.statePathLaw_eq_map_eventPathLaw"
+      ]
+    },
+    {
+      "declaration": "Examples.ObservedChanceRealizedPresentationBoundary.presentation",
+      "reason": "The realized Unit policy supplies measurable kernels whose two-step marginal agrees with the finite execution.",
+      "bridge_lemmas": [
+        "Examples.ObservedChanceRealizedPresentationBoundary.realized_two_step_state_law_exact"
+      ]
+    },
+    {
+      "declaration": "Examples.ObservedKernelProfileAssemblyBoundary.AnalyticArena",
+      "reason": "The two-stage arena retains the discrete history model's measure-valued transitions.",
+      "bridge_lemmas": [
+        "Examples.ObservedKernelProfileAssemblyBoundary.realization_legal_at_player"
+      ]
+    },
+    {
+      "declaration": "Examples.ObservedKernelProfileAssemblyBoundary.baselineKernel",
+      "reason": "Every tagged input selects the Dirac measure at the interval's left endpoint.",
+      "bridge_lemmas": [
+        "Examples.ObservedKernelProfileAssemblyBoundary.baselineKernel_apply"
+      ]
+    },
+    {
+      "declaration": "Examples.ObservedKernelProfileAssemblyBoundary.baselineProfile",
+      "reason": "The baseline profile packages the point-mass kernels for both players.",
+      "bridge_lemmas": [
+        "Examples.ObservedKernelProfileAssemblyBoundary.baselineProfile_kernel"
+      ]
+    },
+    {
+      "declaration": "Examples.ObservedKernelProfileAssemblyBoundary.deviatedProfile",
+      "reason": "The unilateral substitution replaces only the second player's action measure with interval volume.",
+      "bridge_lemmas": [
+        "Examples.ObservedKernelProfileAssemblyBoundary.first_player_kernel_unchanged",
+        "Examples.ObservedKernelProfileAssemblyBoundary.second_player_kernel_eq_volume"
+      ]
+    },
+    {
+      "declaration": "Examples.ObservedKernelProfileAssemblyBoundary.historyModel",
+      "reason": "The discrete history model represents two-stage append by measurable kernels in the comparison of player profiles.",
+      "bridge_lemmas": [
+        "Examples.ObservedKernelProfileAssemblyBoundary.first_player_kernel_unchanged"
+      ]
+    },
+    {
+      "declaration": "Examples.ObservedKernelProfileAssemblyBoundary.presentation",
+      "reason": "The two-stage presentation supplies measurable action realizations for player-profile assembly.",
+      "bridge_lemmas": [
+        "Examples.ObservedKernelProfileAssemblyBoundary.split_reassembly_compiledPolicy_exact"
+      ]
+    },
+    {
+      "declaration": "Examples.ObservedKernelProfileAssemblyBoundary.realization",
+      "reason": "The deterministic realization kernel is stored in the presentation carried through profile splitting and reassembly.",
+      "bridge_lemmas": [
+        "Examples.ObservedKernelProfileAssemblyBoundary.split_reassembly_compiledPolicy_exact"
+      ]
+    },
+    {
+      "declaration": "Examples.ObservedKernelProfileAssemblyBoundary.realizationKernel",
+      "reason": "Each tagged stage sends its abstract action to a Dirac measure at that history's unique legal bundle.",
+      "bridge_lemmas": [
+        "Examples.ObservedKernelProfileAssemblyBoundary.realizationKernel_apply_first",
+        "Examples.ObservedKernelProfileAssemblyBoundary.realizationKernel_apply_second"
+      ]
+    },
+    {
+      "declaration": "Examples.ObservedKernelProfileAssemblyBoundary.secondPlayerStrategy",
+      "reason": "The second player's replacement is unit-interval volume, a non-atomic measure on abstract actions.",
+      "bridge_lemmas": [
+        "Examples.ObservedKernelProfileAssemblyBoundary.secondPlayerStrategy_kernel"
+      ]
+    },
+    {
       "declaration": "Examples.RealizedInformationBoundary.unitAbstractKernel",
       "reason": "A Boolean terminal tag selects either the Unit point mass or the zero measure.",
       "bridge_lemmas": [
@@ -333,6 +481,100 @@
       "reason": "The latest event state determines the Dirac bundle kernel for a Unit action.",
       "bridge_lemmas": [
         "Examples.RealizedInformationBoundary.unitRealization_kernel_apply"
+      ]
+    },
+    {
+      "declaration": "ExtensiveGame.ObservedChanceGame.AnalyticHistoryArena",
+      "reason": "The lifted history arena carries an analytic transition kernel whose finite marginal agrees with discrete execution.",
+      "bridge_lemmas": [
+        "ExtensiveGame.ObservedChanceGame.AnalyticPresentation.compiled_finite_state_law"
+      ]
+    },
+    {
+      "declaration": "ExtensiveGame.ObservedChanceGame.MeasurableHistoryModel.discrete",
+      "reason": "The discrete chance model uses the measurable embedding of the history kernel on complete histories.",
+      "bridge_lemmas": [
+        "ExtensiveGame.ObservedChanceGame.MeasurableHistoryModel.discrete_toArena"
+      ]
+    },
+    {
+      "declaration": "ExtensiveGame.ObservedChanceGame.MeasurablePresentation.compiledPolicy",
+      "reason": "Compilation embeds the finite player and chance action laws into measurable kernels at legal prefixes.",
+      "bridge_lemmas": [
+        "ExtensiveGame.ObservedChanceGame.MeasurablePresentation.compiledPolicy_kernel_of_chance",
+        "ExtensiveGame.ObservedChanceGame.MeasurablePresentation.compiledPolicy_kernel_of_mover",
+        "ExtensiveGame.ObservedChanceGame.MeasurablePresentation.compiledPolicy_kernel_eq_finiteEventPolicy"
+      ]
+    },
+    {
+      "declaration": "ExtensiveGame.ObservedChanceGame.MeasurablePresentation.eventPathMeasure",
+      "reason": "The recorded event measure generated by a finite observed profile is preserved by the general kernel-profile adapter.",
+      "bridge_lemmas": [
+        "ExtensiveGame.ObservedChanceGame.MeasurablePresentation.toKernelBehavioralProfile_eventPathMeasure",
+        "ExtensiveGame.ObservedChanceGame.MeasurablePresentation.measure_finitePrefixLawFrom_eq_eventPathMeasure_map_frestrictLe"
+      ]
+    },
+    {
+      "declaration": "ExtensiveGame.ObservedChanceGame.MeasurablePresentation.statePathMeasure",
+      "reason": "Projecting the finite-law profile's trajectory measure to states agrees with the kernel-profile adapter.",
+      "bridge_lemmas": [
+        "ExtensiveGame.ObservedChanceGame.MeasurablePresentation.toKernelBehavioralProfile_statePathMeasure",
+        "ExtensiveGame.ObservedChanceGame.MeasurablePresentation.measure_finitePrefixLawFrom_map_states_eq_statePathMeasure_map_frestrictLe"
+      ]
+    },
+    {
+      "declaration": "ExtensiveGame.ObservedGame.MeasurableHistoryModel.discrete",
+      "reason": "The discrete observed model turns deterministic history append into a measure-valued transition.",
+      "bridge_lemmas": [
+        "ExtensiveGame.ObservedGame.MeasurableHistoryModel.discrete_toArena"
+      ]
+    },
+    {
+      "declaration": "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile.compiledPolicy",
+      "reason": "Compilation takes the realized measurable action kernel and preserves the fixed chance law.",
+      "bridge_lemmas": [
+        "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile.compiledPolicy_kernel",
+        "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile.compiledPolicy_kernel_of_chance",
+        "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile.effective_compiledPolicy_analyticallyRealizedBy"
+      ]
+    },
+    {
+      "declaration": "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile.absoluteEventPathMeasureFromPrefix",
+      "reason": "The compiled kernel trajectory is a measure on paths extending the supplied finite joint event prefix at its original time.",
+      "bridge_lemmas": [
+        "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile.absoluteEventPathMeasureFromPrefix_map_frestrictLe",
+        "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile.absoluteEventPathMeasureFromPrefix_initial"
+      ]
+    },
+    {
+      "declaration": "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile.eventPathMeasure",
+      "reason": "The profile generates a joint measure on complete history-action paths from the supplied initial history.",
+      "bridge_lemmas": [
+        "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile.statePathMeasure_eq_map_eventPathMeasure",
+        "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile.effective_measure_finitePrefixLawFrom_eq_eventPathMeasure_map_frestrictLe"
+      ]
+    },
+    {
+      "declaration": "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile.statePathMeasure",
+      "reason": "The profile's state measure is the pushforward of the joint trajectory measure under the executable event-state projection.",
+      "bridge_lemmas": [
+        "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile.statePathMeasure_eq_map_eventPathMeasure",
+        "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.KernelBehavioralProfile.effective_measure_finitePrefixLawFrom_map_states_eq_statePathMeasure_map_frestrictLe"
+      ]
+    },
+    {
+      "declaration": "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.absolutePrefixKernelBehavioralCompletePathLawSemantics",
+      "reason": "The supplied event prefix fixes the initial state and absolute policy clock. The adapter projects the continued trajectory measure to future states and finite coordinates.",
+      "bridge_lemmas": [
+        "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.absolutePrefixKernelBehavioralCompletePathLawSemantics_coordinate_one"
+      ]
+    },
+    {
+      "declaration": "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.freshRestartKernelBehavioralCompletePathLawSemantics",
+      "reason": "The assembled policy starts at time zero from the current history. The adapter packages the trajectory measure and its finite-coordinate pushforwards.",
+      "bridge_lemmas": [
+        "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.freshRestartKernelBehavioralCompletePathLawSemantics_realizesExecution",
+        "ExtensiveGame.ObservedGame.MeasurableKernelPresentation.freshRestartKernelBehavioralCompletePathLawSemantics_coordinate_one"
       ]
     },
     {
