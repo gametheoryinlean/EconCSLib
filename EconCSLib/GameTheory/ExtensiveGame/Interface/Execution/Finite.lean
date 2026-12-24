@@ -25,6 +25,7 @@ public import EconCSLib.GameTheory.ExtensiveGame.Execution.Discrete.Continuation
 public import EconCSLib.GameTheory.ExtensiveGame.Execution.FiniteCompletePath
 public import EconCSLib.GameTheory.ExtensiveGame.Execution.FinitePayoff
 public import EconCSLib.GameTheory.ExtensiveGame.Execution.Truncation
+public import EconCSLib.GameTheory.ExtensiveGame.Execution.TruncationBound
 
 /-!
 # Finite-horizon execution

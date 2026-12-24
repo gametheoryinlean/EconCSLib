@@ -119,3 +119,30 @@ histories. Proof irrelevance of reachability alone cannot establish it.
 Objectives, representation relations and the historical real simplex
 profiles stay outside the root import and need the explicit imports
 listed above.
+
+## Represented decisions
+
+In `ControlledObservedGame`, apply a pure strategy to a `RepresentedInfo`
+coordinate carrying a witness of a live decision. The witness uses
+`IsDecision` (an available action). A mover label by itself is insufficient.
+Keep the raw strategy space only when indexing every declared label, including
+unused labels. `AllDecisionInfoRepresented.nonempty_pureProfile` concerns
+the raw space. `ControlledObservedGame.nonempty_pureProfile` instead
+provides a represented profile without a no-junk hypothesis. Use
+`ActionPresentation.firstProfile` to execute the first available choice
+given an explicit ordering of abstract actions. A finite list of reachable
+actions does not supply the global terminal test required by the general discrete executor.
+
+A compiler should supply `PreservesRootAndTerminality` on its history
+map in addition to the law equations. `PreservesRoot` alone admits a map
+from an infinite loop to a single terminal state. Terminal mover labels
+are ignored in execution. Strict structural isomorphisms compare the
+entire stored mover field on histories, including terminal histories.
+Use `normalizeTerminalMovers` to clear them before comparison.
+With decidable terminality, `normalizePureProfileEquiv` reindexes pure plans
+without changing the action chosen at any live decision.
+
+Use `CrossGameBoundedCompleteHistoryDistributionRealization` to transport
+distributions. Exact realizations convert via `toDistribution`. For one
+same-game cutoff use `SameDistributionAt`. The exact-law interfaces also
+constrain the atom list, so splitting or reordering a positive atom can invalidate them.

@@ -5,7 +5,8 @@ Authors: EconCSLib contributors
 -/
 module
 
-public import EconCSLib.GameTheory.ExtensiveGame.Observed.Controlled.Infrastructure.WellFormed
+public import EconCSLib.GameTheory.ExtensiveGame.Observed.Controlled.Infrastructure.Finite
+public import EconCSLib.GameTheory.ExtensiveGame.Observed.Controlled.Law.Discrete
 
 /-!
 # Decision-information realization regressions
@@ -53,9 +54,13 @@ def withJunkInfo :
 This is the intended negative regression: the wide carrier alone makes no
 standard-EFG well-formedness claim. -/
 theorem no_pureStrategy_with_junk :
-    ¬ Nonempty (withJunkInfo.PureStrategy ()) := by
+    ¬ Nonempty (withJunkInfo.RawPureStrategy ()) := by
   rintro ⟨strategy⟩
   exact PEmpty.elim (strategy true)
+
+/-- The empty action type at `true` does not block strategies on real decisions. -/
+theorem representedProfile_with_junk : Nonempty withJunkInfo.PureProfile :=
+  _root_.ExtensiveGame.ControlledObservedGame.nonempty_pureProfile
 
 /-- The negative example cannot satisfy the explicit no-junk certificate. -/
 theorem junk_not_allDecisionInfoRepresented :
@@ -78,7 +83,37 @@ pure-profile carrier, with no terminal-mover normalization assumption. -/
 theorem completeInformation_has_pureProfile :
     Nonempty
       (_root_.ExtensiveGame.ControlledObservedGame.completeInformation
-        loopingBase).PureProfile :=
+        loopingBase).RawPureProfile :=
   completeInformation_has_no_junk.nonempty_pureProfile
+
+/-- A one-state terminal counterpart of the decision loop. -/
+def stopped : _root_.ExtensiveGame.ControlledObservedGame Unit :=
+  .completeInformation {
+    State := Unit
+    Action := fun _ => Empty
+    next := fun _ a => nomatch a
+    init := ()
+    mover := fun _ => none }
+
+/-- A rooted history map can erase every step of a nonterminating loop. -/
+def collapse (_ : withJunkInfo.base.History) : stopped.base.History :=
+  ⟨(), Arena.History.nil⟩
+
+example : collapse ⟨(), Arena.History.nil⟩ = ⟨stopped.base.init, Arena.History.nil⟩ := rfl
+
+example : ¬ _root_.ExtensiveGame.ControlledObservedGame.PreservesRootAndTerminality
+    (G := withJunkInfo) (H := stopped) collapse := by
+  intro cert
+  exact ((cert.terminal_iff ⟨(), Arena.History.nil⟩).mpr ⟨Empty.elim⟩).false ()
+
+/-- A single action is available at every represented decision of the loop. -/
+abbrev loop := _root_.ExtensiveGame.ControlledObservedGame.completeInformation loopingBase
+
+/-- Explicit order on the available actions. -/
+def ordered : loop.ActionPresentation :=
+  fun _ _ => ⟨0, ⟨fun _ => 0, fun _ => (), fun _ => rfl, fun i => by omega⟩⟩
+
+example : ordered.firstProfile ()
+    (loop.representedInfoAt ⟨(), Arena.History.nil⟩ () rfl ⟨()⟩) = () := rfl
 
 end EconCSLib.Examples.ExtensiveGame.ObservedInfoRealization

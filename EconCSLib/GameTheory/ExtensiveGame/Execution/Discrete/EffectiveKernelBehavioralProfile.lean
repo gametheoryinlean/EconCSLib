@@ -22,7 +22,10 @@ model while replacing both stages by exact rational finite laws:
 realization, executable terminal test, chance classifier, and concrete chance
 law.  `EffectiveKernelBehavioralProfile` supplies only the abstract strategy
 laws and proves that their concrete realization agrees with the fixed chance
-law at chance prefixes.
+law at chance prefixes. A strategy law is required at every information value
+of a nonterminal prefix, reachable or not. Terminal prefixes add no requirement,
+so a terminal and a nonterminal prefix may share an information value. The
+opt-in `SharedTerminalObservation` example runs such a profile.
 
 The profile compiles through `EventInformation.RealizedActionPolicy`, then
 reuses the ordinary finite event-history executor and coherent effective path
@@ -79,8 +82,8 @@ structure EffectiveKernelPresentation (A : KernelArena) where
 
 /-- An executable behavioral profile over a fixed finite-law presentation.
 
-`abstractLaw?` is killed at represented terminal information and normalized
-at every represented nonterminal information value.  At a chance prefix its
+`abstractLaw?` is normalized at every represented nonterminal information
+value and unconstrained elsewhere.  At a chance prefix its
 finite abstract law, after the fixed history-dependent realization, must be
 equivalent to the presentation's concrete chance law.  No equality of abstract
 chance laws is imposed: distinct abstract laws may have the same concrete
@@ -95,12 +98,6 @@ structure EffectiveKernelBehavioralProfile
       Option
         (FiniteLaw
           (presentation.realization.AbstractAction time))
-  /-- Every represented terminal prefix has killed abstract action mass. -/
-  terminal_none :
-    ∀ time history,
-      IsEmpty (A.Action history.latestState) →
-        abstractLaw? time
-          (presentation.information.informationAt time history) = none
   /-- Every represented nonterminal prefix has a finite abstract law. -/
   nonterminal_isSome :
     ∀ time history,
@@ -152,7 +149,6 @@ realization into the reusable finite realized-action policy. -/
 def toRealizedActionPolicy :
     EventInformation.RealizedActionPolicy presentation.realization where
   abstractLaw? := profile.abstractLaw?
-  terminal_none := profile.terminal_none
   nonterminal_isSome := profile.nonterminal_isSome
 
 @[simp]
