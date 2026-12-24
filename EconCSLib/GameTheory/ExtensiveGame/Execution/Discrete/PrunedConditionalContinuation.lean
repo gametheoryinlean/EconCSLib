@@ -17,8 +17,11 @@ impossible observations and on the ordered list of positive output atoms.
 `prunedExpectRat` returns the same exact rational expectation as `expectRat`
 without allocating a combined output law.
 
-Both evaluators retain whole posterior values, so the same interface works
-for complete histories, state prefixes and action-recording prefixes.
+Both evaluators retain whole posterior values. They are specialized below to
+the policies of `ConditionalContinuation`: `prunedConditionalLawFrom` and
+`prunedConditionalExpectedPayoffFrom` for complete Arena histories, and
+`prunedConditionalPrefixLawFrom` for state and action-recording prefixes.
+Prefer these when an excluded branch is expensive to continue.
 -/
 
 @[expose] public section
@@ -84,3 +87,105 @@ theorem prunedExpectRat_eq_expectRat (prior : FiniteLaw α) (observe : α → β
         (FiniteLaw.equivalent_iff_expectRat.mp posterior.dropZeroWeights_equivalent _)
 
 end FiniteConditionalContinuation
+
+namespace Arena.StochasticHistoryPolicy
+
+variable {A : Arena} {start : A.State} {Observation : Type*}
+variable [DecidableEq Observation]
+variable [(state : A.State) → Decidable (A.IsTerminal state)]
+
+/-- `conditionalLawFrom` without running the policy on histories of zero
+posterior weight. -/
+def prunedConditionalLawFrom (policy : A.StochasticHistoryPolicy start)
+    (prior : FiniteLaw (A.HistoryFrom start))
+    (observe : A.HistoryFrom start → Observation) (observed : Observation)
+    (steps : ℕ) : Option (FiniteLaw (A.HistoryFrom start)) :=
+  FiniteConditionalContinuation.prunedLaw prior observe observed fun history =>
+    A.stochasticHistoryLawFrom policy history steps
+
+/-- Pruning preserves the conditional history law. -/
+theorem prunedConditionalLawFrom_equivalent
+    (policy : A.StochasticHistoryPolicy start)
+    (prior : FiniteLaw (A.HistoryFrom start))
+    (observe : A.HistoryFrom start → Observation) (observed : Observation)
+    (steps : ℕ) :
+    Option.Rel FiniteLaw.Equivalent
+      (policy.prunedConditionalLawFrom prior observe observed steps)
+      (policy.conditionalLawFrom prior observe observed steps) :=
+  FiniteConditionalContinuation.prunedLaw_equivalent _ _ _ _
+
+/-- `conditionalExpectedPayoffFrom` without running the policy on histories
+of zero posterior weight. -/
+def prunedConditionalExpectedPayoffFrom
+    (policy : A.StochasticHistoryPolicy start)
+    (prior : FiniteLaw (A.HistoryFrom start))
+    (observe : A.HistoryFrom start → Observation) (observed : Observation)
+    (steps : ℕ) (payoff : A.HistoryFrom start → ℚ) : Option ℚ :=
+  FiniteConditionalContinuation.prunedExpectRat prior observe observed
+    (fun history => A.stochasticHistoryLawFrom policy history steps) payoff
+
+/-- Pruning preserves the exact conditional payoff. -/
+theorem prunedConditionalExpectedPayoffFrom_eq
+    (policy : A.StochasticHistoryPolicy start)
+    (prior : FiniteLaw (A.HistoryFrom start))
+    (observe : A.HistoryFrom start → Observation) (observed : Observation)
+    (steps : ℕ) (payoff : A.HistoryFrom start → ℚ) :
+    policy.prunedConditionalExpectedPayoffFrom prior observe observed steps
+        payoff =
+      policy.conditionalExpectedPayoffFrom prior observe observed steps
+        payoff :=
+  FiniteConditionalContinuation.prunedExpectRat_eq_expectRat _ _ _ _ _
+
+end Arena.StochasticHistoryPolicy
+
+namespace KernelArena.StateHistoryPolicy
+
+variable {A : KernelArena} {Observation : Type*} [DecidableEq Observation]
+variable [(state : A.State) → Decidable (IsEmpty (A.Action state))]
+
+/-- `conditionalPrefixLawFrom` without running the policy on state
+prefixes of zero posterior weight. -/
+def prunedConditionalPrefixLawFrom (policy : A.StateHistoryPolicy) (start : ℕ)
+    (prior : FiniteLaw (A.StatePrefix start))
+    (observe : A.StatePrefix start → Observation) (observed : Observation)
+    (steps : ℕ) : Option (FiniteLaw (A.StatePrefix (start + steps))) :=
+  FiniteConditionalContinuation.prunedLaw prior observe observed fun history =>
+    policy.prefixLawFrom start history steps
+
+/-- Pruning preserves the conditional state-prefix law. -/
+theorem prunedConditionalPrefixLawFrom_equivalent (policy : A.StateHistoryPolicy)
+    (start : ℕ) (prior : FiniteLaw (A.StatePrefix start))
+    (observe : A.StatePrefix start → Observation) (observed : Observation)
+    (steps : ℕ) :
+    Option.Rel FiniteLaw.Equivalent
+      (policy.prunedConditionalPrefixLawFrom start prior observe observed steps)
+      (policy.conditionalPrefixLawFrom start prior observe observed steps) :=
+  FiniteConditionalContinuation.prunedLaw_equivalent _ _ _ _
+
+end KernelArena.StateHistoryPolicy
+
+namespace KernelArena.EventHistoryPolicy
+
+variable {A : KernelArena} {Observation : Type*} [DecidableEq Observation]
+variable [(state : A.State) → Decidable (IsEmpty (A.Action state))]
+
+/-- `conditionalPrefixLawFrom` without running the policy on event
+prefixes of zero posterior weight. -/
+def prunedConditionalPrefixLawFrom (policy : A.EventHistoryPolicy) (start : ℕ)
+    (prior : FiniteLaw (A.EventPrefix start))
+    (observe : A.EventPrefix start → Observation) (observed : Observation)
+    (steps : ℕ) : Option (FiniteLaw (A.EventPrefix (start + steps))) :=
+  FiniteConditionalContinuation.prunedLaw prior observe observed fun history =>
+    policy.prefixLawFrom start history steps
+
+/-- Pruning preserves the conditional event-prefix law. -/
+theorem prunedConditionalPrefixLawFrom_equivalent (policy : A.EventHistoryPolicy)
+    (start : ℕ) (prior : FiniteLaw (A.EventPrefix start))
+    (observe : A.EventPrefix start → Observation) (observed : Observation)
+    (steps : ℕ) :
+    Option.Rel FiniteLaw.Equivalent
+      (policy.prunedConditionalPrefixLawFrom start prior observe observed steps)
+      (policy.conditionalPrefixLawFrom start prior observe observed steps) :=
+  FiniteConditionalContinuation.prunedLaw_equivalent _ _ _ _
+
+end KernelArena.EventHistoryPolicy
