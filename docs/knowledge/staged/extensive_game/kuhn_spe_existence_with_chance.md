@@ -40,9 +40,7 @@ The expectation step requires von Neumann–Morgenstern utility theory so that
 
 ## Lean status
 
-Not yet implemented. Tracked by [EG-L3
-(#181)](https://github.com/gametheoryinlean/EconCSLib/issues/181). The target
-Lean module is `EconCSLib.GameTheory.ExtensiveGame.StochasticGameTree`. It
+Not yet implemented. The target Lean module is `EconCSLib.GameTheory.ExtensiveGame.StochasticGameTree`. It
 defines trees with payoffs in a generic carrier `K` and normalized
 `FiniteLaw` chance nodes, path-aware pure policies, an expected-payoff
 evaluator over a division semiring of characteristic zero with the horizon lemma

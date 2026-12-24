@@ -370,6 +370,99 @@ class LazyfillTest(unittest.TestCase):
         self.assertEqual(self.refresh(), "confirmed")
         self.assertNotIn("AI approved", self.gate["output"]["title"])
 
+    def supplement(self):
+        data = {k: v for k, v in self.payload.items() if k != "results"}
+        return dict(data, supplement=dict(model="Claude Fable 5.2",
+                                         notes={name: "Checked." for name in bot.RUBRICS}))
+
+    def prepare_protected(self):
+        self.own()
+        self.files[0]["previous_filename"] = ".github/workflows/build.yml"
+        data = self.supplement()
+        manual = {k: v for k, v in data.items() if k != "supplement"}
+        self.assertEqual(self.publish(dict(manual, protected=True)), "waiting_for_human")
+        self.writes.clear()
+        self.reads = 0
+        return data
+
+    def test_supplement_is_literal_idempotent_and_cannot_confirm(self):
+        data = self.prepare_protected()
+        data["supplement"]["notes"]["scope"] = "@someone\n## Heading [x](https://example.org)"
+        tag = bot.marker(7, self.head, data["intent"], "supplement")
+        self.comments.append(dict(id=99, user=dict(id=4), body=tag + "\nforged"))
+        with patch.object(bot, "write_check") as check:
+            self.assertEqual(self.publish(data), "supplemented")
+            self.assertEqual(self.publish(data), "already_supplemented")
+            check.assert_not_called()
+        self.assertEqual(self.writes, ["issues/7/comments"])
+        self.assertEqual(self.requests + self.threads, [])
+        text = self.comments[-1]["body"]
+        self.assertTrue(text.startswith(tag + "\n"))
+        self.assertIn("Claude Fable 5.2", text)
+        self.assertIn("Advisory only", text)
+        self.assertIn(f"/compare/{data['base']}...{self.head}", text)
+        self.assertEqual(text.count("\n- **"), 7)
+        for unsafe in ("@someone", "## Heading", "https://example.org", "/lazyfill approve"):
+            self.assertNotIn(unsafe, text)
+        self.assertEqual(self.refresh(), "waiting_for_human")
+        self.confirm()
+        self.assertEqual(self.refresh(), "confirmed")
+        self.comments.pop(0)  # The supplement cannot stand in for the original report.
+        self.assertEqual(self.refresh(), "missing_report")
+        self.assertIsNone(self.gate["conclusion"])
+
+    def test_supplement_preserves_a_confirmed_protected_decision(self):
+        data = self.prepare_protected()
+        self.confirm()
+        self.assertEqual(self.refresh(), "confirmed")
+        with patch.object(bot, "write_check") as check:
+            self.assertEqual(self.publish(data), "supplemented")
+            check.assert_not_called()
+        self.assertEqual(self.gate["conclusion"], "success")
+        self.assertEqual(bot.previous(self.pr, self.gate), "protected")
+
+    def test_supplement_requires_bot_report_protected_receipt_and_paths(self):
+        self.assertEqual(self.publish(self.supplement()), "wrong_route")
+        data = self.prepare_protected()
+        with patch.dict(self.gate, external_id=bot.receipt(self.pr) + "approved"):
+            self.assertEqual(self.publish(data), "wrong_route")
+        with patch.dict(self.files[0], previous_filename="Old.lean"):
+            self.assertEqual(self.publish(data), "wrong_route")
+        self.comments[0]["user"]["id"] = 4
+        self.assertEqual(self.publish(data), "missing_report")
+        self.assertEqual(self.writes, [])
+
+    def test_supplement_rechecks_ci_signature_and_revision(self):
+        data = self.prepare_protected()
+        signed = dict(data, signature=bot.signature(data, self.key))
+        signed["supplement"]["model"] = "Another model"
+        self.assertEqual(bot.publish(dict(self.event, client_payload=signed), self.key),
+                         "untrusted_dispatch")
+        with patch.dict(self.checks[0], conclusion="failure"):
+            self.assertEqual(self.publish(data), "ci_not_green")
+        for delta in (dict(draft=True), dict(state="closed"), dict(user=dict(id=42)),
+                      dict(head=dict(sha="c" * 40)), dict(body="Edited"),
+                      dict(base=dict(self.pr["base"], sha="c" * 40))):
+            self.reads = 0
+            with patch.dict(self.current, delta):
+                self.assertEqual(self.publish(data), "stale_report")
+                self.assertEqual(self.reads, 2)
+        self.assertEqual(self.writes, [])
+
+    def test_invalid_supplements_fail_before_any_write(self):
+        data = self.prepare_protected()
+        item = data["supplement"]
+        for field in ("invalidate", "refresh", "protected", "results"):
+            with self.assertRaises(ValueError):
+                self.publish(dict(data, **{field: True}))
+        for bad in (None, {}, dict(item, verdict="approve"), dict(item, model="@someone"),
+                    dict(item, notes={}), dict(item, notes=dict(item["notes"], reuse=" ")),
+                    dict(item, notes=dict(item["notes"], scope="&" * 15000))):
+            with self.assertRaises(ValueError):
+                self.publish(dict(data, supplement=bad))
+        self.assertEqual(self.writes, [])
+        self.assertEqual(self.gate["status"], "in_progress")
+
     def test_uncertainty_requires_human_and_never_overrides_a_rejection(self):
         self.own()
         issue = dict(file="", line=0, issue="Gap", fix="Review", evidence="Missing")

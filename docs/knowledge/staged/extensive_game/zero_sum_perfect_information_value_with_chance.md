@@ -72,7 +72,7 @@ averaging directly. The general n-player stochastic tree lives in
 `EconCSLib.GameTheory.ExtensiveGame.StochasticGameTree`, which has payoffs in
 a generic carrier `K`, evaluated over a division semiring of characteristic
 zero such as `ℚ` or `ℝ`, and no
-equilibrium theorem yet (EG-L3 #181).
+equilibrium theorem yet; see [[game_theory.extensive_game.perfect_information.kuhn_spe_existence_with_chance]].
 
 ## References
 
