@@ -155,7 +155,7 @@ def self_approved(pr, comments, report_id):
 
 
 def marker(number, head, digest, rubric=None):
-    """Identify the scoreboard, or with `rubric` that rubric's review thread."""
+    """Identify the main report, a rubric thread or a separate supplement."""
     return f"<!-- lazyfill:v2:{number}:{head}:{digest}{':' + rubric if rubric else ''} -->"
 
 
@@ -227,6 +227,10 @@ def validate_identity(payload):
         raise ValueError("Invalid report identity")
 
 
+def rubric_title(name):
+    return "API design" if name == "api-design" else name.replace("-", " ").capitalize()
+
+
 def scoreboard(results, head, guide, links):
     """Return the decision, the table and one thread per rubric that is not approved."""
     if not isinstance(results, dict) or not results or set(results) != set(RUBRICS[:len(results)]):
@@ -234,7 +238,7 @@ def scoreboard(results, head, guide, links):
     rows = ["| | Rubric | State | Summary |", "|---|---|---|---|"]
     notes, verdicts, threads = [], [], []
     for index, name in enumerate(RUBRICS):
-        title = "API design" if name == "api-design" else name.replace("-", " ").capitalize()
+        title = rubric_title(name)
         rubric = f"[{title}]({guide}#{name})"
         if name not in results:
             if verdicts[-1] != "block":
@@ -395,6 +399,55 @@ def write_check(pr, gate, decision, passed):
         raise RuntimeError("Unexpected check identity")
 
 
+def matches_report(pr, payload):
+    return (matches(pr, payload["number"], payload["head"])
+            and intent(pr) == payload["intent"] and pr["base"]["sha"] == payload["base"])
+
+
+def reread_pr(pr, payload):
+    """Recheck the reviewed revision, description and author just before posting."""
+    current = api(f"pulls/{pr['number']}")
+    if matches_report(current, payload) and current["user"]["id"] == pr["user"]["id"]:
+        return current
+    return None
+
+
+def bot_comment_id(comments, tag):
+    return next((c["id"] for c in comments if c.get("user") and c["user"]["id"] == BOT_ID
+                 and c["body"].startswith(tag + "\n")), None)
+
+
+def post_comment(number, body):
+    comment = api(f"issues/{number}/comments", data={"body": body})
+    if comment["user"]["id"] != BOT_ID:
+        raise RuntimeError("Unexpected comment author")
+
+
+def supplement_body(payload):
+    """Render advisory notes separately from all decisions and commands."""
+    validate_identity(payload)
+    if set(payload) != {"number", "head", "base", "intent", "supplement"}:
+        raise ValueError("Mixed supplement and review actions")
+    item = payload["supplement"]
+    if not isinstance(item, dict) or set(item) != {"model", "notes"}:
+        raise ValueError("Invalid supplement")
+    model, notes = item["model"], item["notes"]
+    if (not isinstance(model, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 .-]{0,63}", model)
+            or not isinstance(notes, dict) or set(notes) != set(RUBRICS)):
+        raise ValueError("Invalid model or incomplete notes")
+    head = payload["head"]
+    tag = marker(payload["number"], head, payload["intent"], "supplement")
+    lines = [tag, "## Lazyfill — supplemental AI review", "",
+             f"**Model** · {literal(model)} · [Reviewed diff]({URL}/compare/{payload['base']}...{head}) "
+             f"at `{head[:7]}`", "",
+             "Advisory only. The maintainer decides this PR. These notes leave the review check unchanged.", ""]
+    lines.extend(f"- **{rubric_title(name)}** · {literal(notes[name])}" for name in RUBRICS)
+    body = "\n".join(lines)
+    if len(body.encode()) > 60000:
+        raise ValueError("Oversized supplement")
+    return tag, body
+
+
 def publish(event, key):
     if (event["action"] != EVENT or event["repository"]["id"] != REPO_ID
             or event["repository"]["full_name"] != REPO or event["sender"]["id"] != OWNER_ID):
@@ -406,20 +459,31 @@ def publish(event, key):
     validate_identity(payload)
     number, head = payload["number"], payload["head"]
     pr = api(f"pulls/{number}")
-    if (not matches(pr, number, head) or intent(pr) != payload["intent"]
-            or pr["base"]["sha"] != payload["base"]):
+    if not matches_report(pr, payload):
         return "stale_report"
     green, gate = checks(head)
     if not green:
         return "ci_not_green"
+    # Parse supplements before any action that can mutate the check.
+    supplement = supplement_body(payload) if "supplement" in payload else None
     if payload.get("invalidate") is True:
         if gate and not previous(pr, gate):
             write_check(pr, gate, "pending", False)
         return "pending"
     comments = api(f"issues/{number}/comments?per_page=100", pages=True)
-    prefix = marker(number, head, payload["intent"]) + "\n"
-    report_id = next((c["id"] for c in comments if c.get("user") and c["user"]["id"] == BOT_ID
-                      and c["body"].startswith(prefix)), None)
+    report_id = bot_comment_id(comments, marker(number, head, payload["intent"]))
+    if supplement:
+        tag, body = supplement
+        if previous(pr, gate) != "protected" or not protected(pr):
+            return "wrong_route"
+        if report_id is None:
+            return "missing_report"
+        if bot_comment_id(comments, tag) is not None:
+            return "already_supplemented"
+        if reread_pr(pr, payload) is None:
+            return "stale_report"
+        post_comment(number, body)
+        return "supplemented"
     if payload.get("refresh") is True:
         decision = previous(pr, gate)
         if not decision or report_id is None:
@@ -434,18 +498,15 @@ def publish(event, key):
     own = pr["user"]["id"] == OWNER_ID
     passed = decision != "rejected" and (self_approved(pr, comments, report_id)
                                         or approved(number, head, pr["user"]["id"]))
-    current = api(f"pulls/{number}")
-    if (not matches(current, number, head) or current["base"]["sha"] != payload["base"]
-            or intent(current) != payload["intent"] or current["user"]["id"] != pr["user"]["id"]):
+    current = reread_pr(pr, payload)
+    if current is None:
         return "stale_report"
     if report_id is None:
         body = render(payload, post_threads(current, payload))[1]
         if own and decision != "rejected" and not passed:
             body += (f"\n\n@{OWNER} Please review this revision. To confirm, post this as a new comment."
                      f"\n\n```text\n{command(head)}\n```")
-        comment = api(f"issues/{number}/comments", data={"body": body})
-        if comment["user"]["id"] != BOT_ID:
-            raise RuntimeError("Unexpected comment author")
+        post_comment(number, body)
     if (not own and not passed and decision != "rejected" and previous(pr, gate) is None
             and not any(u["id"] == OWNER_ID for u in current["requested_reviewers"])):
         if event["sender"]["login"] != OWNER:
