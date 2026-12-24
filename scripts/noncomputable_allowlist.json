@@ -58,6 +58,7 @@
     "EconCSLib.GameTheory.ExtensiveGame.Execution.FiniteCompletePath",
     "EconCSLib.GameTheory.ExtensiveGame.Execution.FinitePayoff",
     "EconCSLib.GameTheory.ExtensiveGame.Execution.History",
+    "EconCSLib.GameTheory.ExtensiveGame.Execution.InfiniteTrajectory",
     "EconCSLib.GameTheory.ExtensiveGame.Execution.Length",
     "EconCSLib.GameTheory.ExtensiveGame.Execution.StochasticExecution",
     "EconCSLib.GameTheory.ExtensiveGame.Execution.StoppedExecution",
@@ -93,6 +94,7 @@
     "EconCSLib.GameTheory.ExtensiveGame.Observed.Controlled.Infrastructure.WellFormed",
     "EconCSLib.GameTheory.ExtensiveGame.Observed.Controlled.Law",
     "EconCSLib.GameTheory.ExtensiveGame.Observed.Controlled.Law.Discrete",
+    "EconCSLib.GameTheory.ExtensiveGame.Observed.Controlled.Law.DiscretePath",
     "EconCSLib.GameTheory.ExtensiveGame.Observed.Controlled.Morphism",
     "EconCSLib.GameTheory.ExtensiveGame.Observed.Controlled.Morphism.Core",
     "EconCSLib.GameTheory.ExtensiveGame.Observed.Controlled.Morphism.Objective",
@@ -107,6 +109,7 @@
     "EconCSLib.GameTheory.ExtensiveGame.Observed.FiniteUnfolding",
     "EconCSLib.GameTheory.ExtensiveGame.Observed.Game",
     "EconCSLib.GameTheory.ExtensiveGame.Observed.General",
+    "EconCSLib.GameTheory.ExtensiveGame.Observed.InfiniteExecution",
     "EconCSLib.GameTheory.ExtensiveGame.Observed.Kuhn",
     "EconCSLib.GameTheory.ExtensiveGame.Observed.KuhnConditioning.Core",
     "EconCSLib.GameTheory.ExtensiveGame.Observed.KuhnConditioning.Execution",
@@ -137,6 +140,7 @@
     "EconCSLib.GameTheory.ExtensiveGame.Structural.History",
     "EconCSLib.GameTheory.ExtensiveGame.Winning.Basic",
     "EconCSLib.GameTheory.ExtensiveGame.Winning.BasicCompat",
+    "EconCSLib.GameTheory.ExtensiveGame.Winning.Chance",
     "EconCSLib.GameTheory.ExtensiveGame.Winning.Determinacy",
     "EconCSLib.GameTheory.ExtensiveGame.Winning.DeterminacyCompat",
     "EconCSLib.GameTheory.ExtensiveGame.Winning.Topology",
@@ -162,6 +166,9 @@
     "EconCSLib.Math.Probability.FiniteLaw.Product",
     "EconCSLib.Math.Probability.FiniteLaw.Prune",
     "EconCSLib.Math.Probability.FiniteMarkovChain",
+    "EconCSLib.Math.Probability.JointPrefixes",
+    "EconCSLib.Math.Probability.KernelInvariant",
+    "EconCSLib.Math.Probability.PMF.ToMeasure",
     "EconCSLib.Math.Probability.RationalIntervalUnion"
   ],
   "legacy_noncomputable_sections": {
@@ -179,6 +186,57 @@
       "declaration": "CoalitionalGame.shapleyWeight",
       "reason": "baseline",
       "bridge_lemmas": []
+    },
+    {
+      "declaration": "EconCSLib.Examples.ExtensiveGame.ContinuousKernelBoundary.continuousArena",
+      "reason": "The single legal action produces unit-interval volume as the transition measure at every state.",
+      "bridge_lemmas": [
+        "EconCSLib.Examples.ExtensiveGame.ContinuousKernelBoundary.continuousArena_nextMeasure"
+      ]
+    },
+    {
+      "declaration": "EconCSLib.Examples.ExtensiveGame.ContinuousKernelBoundary.continuousPolicy",
+      "reason": "The unique action defines a measurable deterministic kernel on legal bundles whose stopped step yields unit-interval volume.",
+      "bridge_lemmas": [
+        "EconCSLib.Examples.ExtensiveGame.ContinuousKernelBoundary.continuousPolicy_stepKernel",
+        "EconCSLib.Examples.ExtensiveGame.ContinuousKernelBoundary.continuousPolicy_coordinateMeasure_succ"
+      ]
+    },
+    {
+      "declaration": "EconCSLib.Examples.ExtensiveGame.EventHistoryKernelBoundary.eventArena",
+      "reason": "The constant state update becomes a measurable deterministic kernel on the one-state Boolean-action arena.",
+      "bridge_lemmas": [
+        "EconCSLib.Examples.ExtensiveGame.EventHistoryKernelBoundary.transitionLaw_eq_kernel"
+      ]
+    },
+    {
+      "declaration": "EconCSLib.Examples.ExtensiveGame.EventHistoryKernelBoundary.eventPolicy",
+      "reason": "The action read from the recorded prefix becomes a Dirac measure on action bundles.",
+      "bridge_lemmas": [
+        "EconCSLib.Examples.ExtensiveGame.EventHistoryKernelBoundary.actionLaw_eq_kernel"
+      ]
+    },
+    {
+      "declaration": "EconCSLib.Examples.ExtensiveGame.HistoryDependentKernelBoundary.historyArena",
+      "reason": "The Boolean action determines the next state, represented by a measurable deterministic kernel.",
+      "bridge_lemmas": [
+        "EconCSLib.Examples.ExtensiveGame.HistoryDependentKernelBoundary.transitionLaw_eq_kernel"
+      ]
+    },
+    {
+      "declaration": "EconCSLib.Examples.ExtensiveGame.HistoryDependentKernelBoundary.historyPolicy",
+      "reason": "The policy returns a Dirac measure at the action recovered from the prefix's first state.",
+      "bridge_lemmas": [
+        "EconCSLib.Examples.ExtensiveGame.HistoryDependentKernelBoundary.actionLaw_eq_kernel"
+      ]
+    },
+    {
+      "declaration": "EconCSLib.Examples.ExtensiveGame.ObservedEventKernelBoundary.blindFalsePolicy",
+      "reason": "The blind choice is represented by a deterministic kernel concentrated at the false bundle.",
+      "bridge_lemmas": [
+        "EconCSLib.Examples.ExtensiveGame.ObservedEventKernelBoundary.blindFalsePolicy_pullback_compiles_exactly",
+        "EconCSLib.Examples.ExtensiveGame.ObservedEventKernelBoundary.blindFalsePolicy_eq_measure"
+      ]
     },
     {
       "declaration": "EconCSLib.StrategicGame.Examples.diagonalGameStrategy",
@@ -234,6 +292,50 @@
       ]
     },
     {
+      "declaration": "Examples.NonmeasurableFiberLegalityBoundary.arena",
+      "reason": "The Boolean arena equips a deterministic transition kernel with trivial measurable spaces.",
+      "bridge_lemmas": [
+        "Examples.NonmeasurableFiberLegalityBoundary.falseFiber_not_measurable"
+      ]
+    },
+    {
+      "declaration": "Examples.NonmeasurableFiberLegalityBoundary.badKernel",
+      "reason": "A constant measure at a bundle based at true exposes the difference between outer mass and almost-sure legality.",
+      "bridge_lemmas": [
+        "Examples.NonmeasurableFiberLegalityBoundary.no_actionPolicy_with_badKernel"
+      ]
+    },
+    {
+      "declaration": "Examples.ObservedChanceKernelBridgeBoundary.liftedArena",
+      "reason": "The complete histories of the absent-minded game carry the measurable embedding of the finite history kernel.",
+      "bridge_lemmas": [
+        "Examples.ObservedChanceKernelBridgeBoundary.no_concrete_bundle_information_policy"
+      ]
+    },
+    {
+      "declaration": "Examples.RealizedInformationBoundary.unitAbstractKernel",
+      "reason": "A Boolean terminal tag selects either the Unit point mass or the zero measure.",
+      "bridge_lemmas": [
+        "Examples.RealizedInformationBoundary.unitAbstractKernel_false",
+        "Examples.RealizedInformationBoundary.unitAbstractKernel_true"
+      ]
+    },
+    {
+      "declaration": "Examples.RealizedInformationBoundary.unitPolicy",
+      "reason": "The realized policy composes the tagged Unit law with a measurable bundle kernel at the recorded prefix.",
+      "bridge_lemmas": [
+        "Examples.RealizedInformationBoundary.unitPolicy_compiled_nonterminal",
+        "Examples.RealizedInformationBoundary.unitPolicy_compiled_terminal"
+      ]
+    },
+    {
+      "declaration": "Examples.RealizedInformationBoundary.unitRealization",
+      "reason": "The latest event state determines the Dirac bundle kernel for a Unit action.",
+      "bridge_lemmas": [
+        "Examples.RealizedInformationBoundary.unitRealization_kernel_apply"
+      ]
+    },
+    {
       "declaration": "Fcolor",
       "reason": "baseline",
       "bridge_lemmas": []
@@ -268,6 +370,29 @@
       "reason": "Classical choice picks a member of a nonempty finite colorful room without fixing an enumeration.",
       "bridge_lemmas": [
         "IndexedLOrder.pickColorfulPoint_mem"
+      ]
+    },
+    {
+      "declaration": "KernelArena.Policy.toMeasurable",
+      "reason": "The finite policy becomes a measurable action kernel with the same active and terminal step laws.",
+      "bridge_lemmas": [
+        "KernelArena.Policy.toMeasurable_stepKernel_apply_nonterminal",
+        "KernelArena.Policy.toMeasurable_stepKernel_apply_terminal"
+      ]
+    },
+    {
+      "declaration": "KernelArena.Policy.toMeasurableKernel",
+      "reason": "Classical terminal branching and the weighted Dirac interpretation of finite action lists produce a measure-valued kernel.",
+      "bridge_lemmas": [
+        "KernelArena.Policy.toMeasurableKernel_apply_nonterminal",
+        "KernelArena.Policy.toMeasurableKernel_apply_terminal"
+      ]
+    },
+    {
+      "declaration": "KernelArena.toMeasurable",
+      "reason": "Finite rational transition lists are interpreted as measurable kernels by weighted sums of Dirac measures.",
+      "bridge_lemmas": [
+        "KernelArena.toMeasurable_nextMeasure"
       ]
     },
     {
@@ -359,6 +484,198 @@
       "declaration": "MatrixGame.value",
       "reason": "baseline",
       "bridge_lemmas": []
+    },
+    {
+      "declaration": "MeasurableKernelArena.ActionPolicy.actionStepKernel",
+      "reason": "Kernel composition binds a stationary policy's action measure to the arena transition.",
+      "bridge_lemmas": [
+        "MeasurableKernelArena.ActionPolicy.actionStepKernel_apply",
+        "KernelArena.Policy.toMeasurable_actionStepKernel_eq_measure"
+      ]
+    },
+    {
+      "declaration": "MeasurableKernelArena.ActionPolicy.coordinateMeasure",
+      "reason": "Evaluation at a finite time pushes the trajectory measure to the state law computed by the discrete executor for embedded policies.",
+      "bridge_lemmas": [
+        "MeasurableKernelArena.ActionPolicy.coordinateMeasure_eq_endpointMeasure",
+        "KernelArena.Policy.toMeasurable_coordinateMeasure"
+      ]
+    },
+    {
+      "declaration": "MeasurableKernelArena.ActionPolicy.endpointKernel",
+      "reason": "Iterating the stopped step uses composition of measurable kernels. For embedded policies the endpoint agrees with the executable finite state law.",
+      "bridge_lemmas": [
+        "MeasurableKernelArena.ActionPolicy.endpointKernel_succ",
+        "KernelArena.Policy.toMeasurable_endpointMeasure"
+      ]
+    },
+    {
+      "declaration": "MeasurableKernelArena.ActionPolicy.endpointMeasure",
+      "reason": "Evaluating the iterated kernel produces a state measure at the selected horizon, recovering the executable stopped endpoint for discrete policies.",
+      "bridge_lemmas": [
+        "KernelArena.Policy.toMeasurable_endpointMeasure"
+      ]
+    },
+    {
+      "declaration": "MeasurableKernelArena.ActionPolicy.pathMeasure",
+      "reason": "The Ionescu–Tulcea trajectory is an infinite measure built from the stopped latest-state kernel. Its discrete-policy marginals agree with finite execution.",
+      "bridge_lemmas": [
+        "MeasurableKernelArena.ActionPolicy.pathMeasure_eq_trajMeasure",
+        "KernelArena.Policy.toMeasurable_coordinateMeasure"
+      ]
+    },
+    {
+      "declaration": "MeasurableKernelArena.ActionPolicy.pathStepKernel",
+      "reason": "The stopped kernel is composed with latest-state evaluation to act on measurable history prefixes.",
+      "bridge_lemmas": [
+        "MeasurableKernelArena.ActionPolicy.pathStepKernel_comp"
+      ]
+    },
+    {
+      "declaration": "MeasurableKernelArena.ActionPolicy.prefixMeasure",
+      "reason": "The joint finite-prefix measure is a pushforward of the trajectory and agrees with the corresponding partial trajectory kernel.",
+      "bridge_lemmas": [
+        "MeasurableKernelArena.ActionPolicy.prefixMeasure_eq_partialTraj",
+        "Arena.pathLaw_eq_of_executable_jointPrefixes"
+      ]
+    },
+    {
+      "declaration": "MeasurableKernelArena.ActionPolicy.stepKernel",
+      "reason": "The measurable terminal set separates the Dirac self-loop from action sampling followed by the transition kernel.",
+      "bridge_lemmas": [
+        "MeasurableKernelArena.ActionPolicy.stepKernel_apply_nonterminal",
+        "MeasurableKernelArena.ActionPolicy.stepKernel_apply_terminal"
+      ]
+    },
+    {
+      "declaration": "MeasurableKernelArena.EventHistoryActionPolicy.absolutePathMeasureFromPrefix",
+      "reason": "The trajectory kernel extends the supplied finite prefix to an infinite probability measure at the original time.",
+      "bridge_lemmas": [
+        "MeasurableKernelArena.EventHistoryActionPolicy.absolutePathMeasureFromPrefix_map_frestrictLe"
+      ]
+    },
+    {
+      "declaration": "MeasurableKernelArena.EventHistoryActionPolicy.actionStepKernel",
+      "reason": "Kernel composition records the selected action together with the next state and recovers both marginal laws.",
+      "bridge_lemmas": [
+        "MeasurableKernelArena.EventHistoryActionPolicy.actionStepKernel_map_action",
+        "MeasurableKernelArena.EventHistoryActionPolicy.actionStepKernel_map_state"
+      ]
+    },
+    {
+      "declaration": "MeasurableKernelArena.EventHistoryActionPolicy.coordinateMeasure",
+      "reason": "Evaluating the joint trajectory measure at a time gives the latest-event pushforward of the finite prefix.",
+      "bridge_lemmas": [
+        "MeasurableKernelArena.EventHistoryActionPolicy.coordinateMeasure_eq_map_prefix"
+      ]
+    },
+    {
+      "declaration": "MeasurableKernelArena.EventHistoryActionPolicy.pathMeasure",
+      "reason": "The infinite joint event law uses the trajectory kernel starting at a Dirac initial event.",
+      "bridge_lemmas": [
+        "MeasurableKernelArena.EventHistoryActionPolicy.pathMeasure_eq_trajMeasure"
+      ]
+    },
+    {
+      "declaration": "MeasurableKernelArena.EventHistoryActionPolicy.pathStepKernel",
+      "reason": "A measurable terminal split selects either a Dirac self-loop or the policy and recorded transition kernels.",
+      "bridge_lemmas": [
+        "MeasurableKernelArena.EventHistoryActionPolicy.pathStepKernel_apply_nonterminal",
+        "MeasurableKernelArena.EventHistoryActionPolicy.pathStepKernel_apply_terminal"
+      ]
+    },
+    {
+      "declaration": "MeasurableKernelArena.EventHistoryActionPolicy.prefixMeasure",
+      "reason": "Restricting the joint path measure to a finite prefix agrees with the partial trajectory kernel.",
+      "bridge_lemmas": [
+        "MeasurableKernelArena.EventHistoryActionPolicy.prefixMeasure_eq_partialTraj"
+      ]
+    },
+    {
+      "declaration": "MeasurableKernelArena.EventHistoryActionPolicy.stateCoordinateMeasure",
+      "reason": "Projecting a trajectory measure to one state agrees with projecting the corresponding event marginal.",
+      "bridge_lemmas": [
+        "MeasurableKernelArena.EventHistoryActionPolicy.stateCoordinateMeasure_eq_coordinateMeasure_map_state"
+      ]
+    },
+    {
+      "declaration": "MeasurableKernelArena.EventHistoryActionPolicy.statePathMeasure",
+      "reason": "The state-path pushforward forgets recorded actions and agrees with the original history policy under its event lift.",
+      "bridge_lemmas": [
+        "MeasurableKernelArena.HistoryActionPolicy.toEventHistoryActionPolicy_statePathMeasure"
+      ]
+    },
+    {
+      "declaration": "MeasurableKernelArena.EventHistoryActionPolicy.tailEventPathMeasureFromPrefix",
+      "reason": "Shifting the trajectory measure makes the next recorded transition its first future marginal.",
+      "bridge_lemmas": [
+        "MeasurableKernelArena.EventHistoryActionPolicy.tailEventPathMeasureFromPrefix_coordinate_one"
+      ]
+    },
+    {
+      "declaration": "MeasurableKernelArena.EventHistoryActionPolicy.tailStatePathMeasureFromPrefix",
+      "reason": "The shifted measure is pushed forward along event-state projection while preserving the one-step law.",
+      "bridge_lemmas": [
+        "MeasurableKernelArena.EventHistoryActionPolicy.tailStatePathMeasureFromPrefix_coordinate_one_of_nonterminal"
+      ]
+    },
+    {
+      "declaration": "MeasurableKernelArena.EventInformation.RealizedActionPolicy.realizedKernel",
+      "reason": "The second marginal of a kernel composition product binds the abstract action distribution to the realization at its prefix.",
+      "bridge_lemmas": [
+        "MeasurableKernelArena.EventInformation.RealizedActionPolicy.realizedKernel_apply"
+      ]
+    },
+    {
+      "declaration": "MeasurableKernelArena.EventInformation.RealizedActionPolicy.toEventHistoryActionPolicy",
+      "reason": "The event-history policy stores the realized kernel for sampling legal concrete bundles.",
+      "bridge_lemmas": [
+        "MeasurableKernelArena.EventInformation.RealizedActionPolicy.toEventHistoryActionPolicy_kernel_apply"
+      ]
+    },
+    {
+      "declaration": "MeasurableKernelArena.HistoryActionPolicy.actionStepKernel",
+      "reason": "The measure-valued next-state kernel binds the choice from the full finite history to the arena transition.",
+      "bridge_lemmas": [
+        "MeasurableKernelArena.HistoryActionPolicy.actionStepKernel_apply"
+      ]
+    },
+    {
+      "declaration": "MeasurableKernelArena.HistoryActionPolicy.coordinateMeasure",
+      "reason": "The state marginal is a measure obtained by evaluating the latest state of a finite prefix.",
+      "bridge_lemmas": [
+        "MeasurableKernelArena.HistoryActionPolicy.coordinateMeasure_eq_map_prefix"
+      ]
+    },
+    {
+      "declaration": "MeasurableKernelArena.HistoryActionPolicy.pathMeasure",
+      "reason": "The infinite history-policy law uses the trajectory kernel and recovers the stationary law under the history lift.",
+      "bridge_lemmas": [
+        "MeasurableKernelArena.ActionPolicy.toHistoryActionPolicy_pathMeasure"
+      ]
+    },
+    {
+      "declaration": "MeasurableKernelArena.HistoryActionPolicy.pathStepKernel",
+      "reason": "The latest-state terminal test selects either the history-dependent transition kernel or a point mass.",
+      "bridge_lemmas": [
+        "MeasurableKernelArena.HistoryActionPolicy.pathStepKernel_apply_nonterminal",
+        "MeasurableKernelArena.HistoryActionPolicy.pathStepKernel_apply_terminal"
+      ]
+    },
+    {
+      "declaration": "MeasurableKernelArena.HistoryActionPolicy.prefixMeasure",
+      "reason": "Restricting the history-policy trajectory measure gives the finite partial-trajectory kernel.",
+      "bridge_lemmas": [
+        "MeasurableKernelArena.HistoryActionPolicy.prefixMeasure_eq_partialTraj"
+      ]
+    },
+    {
+      "declaration": "MeasurableKernelArena.recordedTransition",
+      "reason": "The transition kernel records its action alongside the successor state using a measurable product and map.",
+      "bridge_lemmas": [
+        "MeasurableKernelArena.recordedTransition_map_action",
+        "MeasurableKernelArena.recordedTransition_map_state"
+      ]
     },
     {
       "declaration": "MinimaxLoomis.E",

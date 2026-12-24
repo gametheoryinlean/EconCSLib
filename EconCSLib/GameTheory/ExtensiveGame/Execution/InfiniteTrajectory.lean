@@ -35,7 +35,7 @@ variable {A : Arena} {start : A.State}
 
 namespace MarginalNotation
 
-/-- Weighted Dirac interpretation of a finite marginal. -/
+/-- Dirac interpretation for statements about supplied path marginals. -/
 scoped macro "finiteLawMeasure(" law:term ")" : term =>
   `(($law).atoms.foldr
       (fun atom rest =>
