@@ -62,6 +62,8 @@ pure-strategy saddle inequalities and the exact value identity.
 * `ZeroSumChance.GameTree.outcome_MinStrategy_le_value` —
   `t.outcome SA MinStrategy ≤ t.value`.
 * `ZeroSumChance.GameTree.saddle_bounds` and `saddle_value`.
+* `ZeroSumChance.GameTree.commitment_le_observation` and `commitment_lt_observation_iff`
+  compare choosing an action before and after a binary draw.
 
 ## References
 
@@ -248,6 +250,63 @@ theorem saddle_value (t : GameTree) :
   le_antisymm (outcome_MinStrategy_le_value DStrategy)
     (value_prop MinStrategy)
 
+/-! ### Value of observing Nature's move -/
+
+/-- Player A can only gain by choosing after Nature's public draw. The two
+actions have the same chance law, and the four continuations are arbitrary. -/
+theorem commitment_le_observation (p : Set.Icc (0 : ℚ) 1) (x y z w : GameTree) :
+    (Pnode .A (Nnode p x y) (Nnode p z w)).value ≤
+      (Nnode p (Pnode .A x z) (Pnode .A y w)).value := by
+  simp only [value]
+  apply max_le
+  · exact add_le_add (mul_le_mul_of_nonneg_left (le_max_left _ _) p.property.1)
+      (mul_le_mul_of_nonneg_left (le_max_left _ _) (sub_nonneg.mpr p.property.2))
+  · exact add_le_add (mul_le_mul_of_nonneg_left (le_max_right _ _) p.property.1)
+      (mul_le_mul_of_nonneg_left (le_max_right _ _) (sub_nonneg.mpr p.property.2))
+
+/-- The gain from observing the draw is strict exactly when both outcomes
+have positive probability and the strictly better action switches between them. -/
+theorem commitment_lt_observation_iff (p : Set.Icc (0 : ℚ) 1) (x y z w : GameTree) :
+    (Pnode .A (Nnode p x y) (Nnode p z w)).value <
+        (Nnode p (Pnode .A x z) (Pnode .A y w)).value ↔
+      0 < (p : ℚ) ∧ (p : ℚ) < 1 ∧
+        ((x.value < z.value ∧ w.value < y.value) ∨
+         (z.value < x.value ∧ y.value < w.value)) := by
+  simp only [value]
+  constructor
+  · intro h
+    have hp : 0 < (p : ℚ) := lt_of_le_of_ne p.property.1 (by
+      intro he
+      simp [← he] at h)
+    have hq : (p : ℚ) < 1 := lt_of_le_of_ne p.property.2 (by
+      intro he
+      simp [he] at h)
+    refine ⟨hp, hq, ?_⟩
+    have left : x.value ≤ z.value → w.value < y.value := by
+      intro hx
+      by_contra! hy
+      rw [max_eq_right hx, max_eq_right hy] at h
+      exact (not_lt_of_ge (le_max_right _ _)) h
+    have right : z.value ≤ x.value → y.value < w.value := by
+      intro hx
+      by_contra! hy
+      rw [max_eq_left hx, max_eq_left hy] at h
+      exact (not_lt_of_ge (le_max_left _ _)) h
+    rcases lt_trichotomy x.value z.value with hx | hx | hx
+    · exact Or.inl ⟨hx, left hx.le⟩
+    · exact False.elim ((left hx.le).not_ge (right hx.ge).le)
+    · exact Or.inr ⟨hx, right hx.le⟩
+  · rintro ⟨hp, hq, h⟩
+    have hq' := sub_pos.mpr hq
+    rw [max_lt_iff]
+    rcases h with ⟨hx, hy⟩ | ⟨hx, hy⟩
+    · rw [max_eq_right hx.le, max_eq_left hy.le]
+      exact ⟨add_lt_add_left (mul_lt_mul_of_pos_left hx hp) _,
+        add_lt_add_right (mul_lt_mul_of_pos_left hy hq') _⟩
+    · rw [max_eq_left hx.le, max_eq_right hy.le]
+      exact ⟨add_lt_add_right (mul_lt_mul_of_pos_left hy hq') _,
+        add_lt_add_left (mul_lt_mul_of_pos_left hx hp) _⟩
+
 end GameTree
 
 /-! ### Notation helpers -/
@@ -276,6 +335,12 @@ example : T.value = 3 := by decide
 
 example : T'.value = 3 := by
   norm_num [T', T, PUInterval, GameTree.value, min_def, max_def]
+
+-- Guess a fair bit. Committing wins half the time, observing wins every time.
+example :
+    ([A [N (1/2 : ℚ), [L 1], [L 0]], [N (1/2 : ℚ), [L 0], [L 1]]]).value = 1/2 ∧
+    ([N (1/2 : ℚ), [A [L 1], [L 0]], [A [L 0], [L 1]]]).value = 1 := by
+  decide +kernel
 
 end Example
 
